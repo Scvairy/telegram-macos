@@ -16,7 +16,7 @@ import Foundation
 }
 
 public enum LoomCompilerXPCInterface {
-    public static let serviceName = "ru.keepcoder.Telegram.LoomCompile"
+    public static let serviceName = "me.scvairy.Timgram.macos.LoomCompile"
     public static let bundleName = "LoomCompileService.xpc"
     public static let maximumSourceBytes = 512 * 1024
     public static let maximumPreludeBytes = 512 * 1024

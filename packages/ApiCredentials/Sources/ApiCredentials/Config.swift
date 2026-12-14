@@ -2,17 +2,23 @@ import Cocoa
 
 public final class ApiEnvironment {
     public static var apiId:Int32 {
-        return 9
+        guard let value = (Bundle.main.object(forInfoDictionaryKey: "TimgramApiId") as? String).flatMap(Int32.init), value != 0 else {
+            fatalError("TimgramApiId is missing: copy Telegram-Mac/Secrets.example.xcconfig to Telegram-Mac/Secrets.xcconfig and fill it in")
+        }
+        return value
     }
     public static var apiHash:String {
-        return "3975f648bb682ee889f35483bc618d1c"
+        guard let value = Bundle.main.object(forInfoDictionaryKey: "TimgramApiHash") as? String, !value.isEmpty, !value.hasPrefix("$(") else {
+            fatalError("TimgramApiHash is missing: copy Telegram-Mac/Secrets.example.xcconfig to Telegram-Mac/Secrets.xcconfig and fill it in")
+        }
+        return value
     }
     
     public static var bundleId: String {
-        return "ru.keepcoder.Telegram"
+        return "me.scvairy.Timgram.macos"
     }
     public static var teamId: String {
-        return "6N38VWS5BX"
+        return "BELQ2VF8T9"
     }
     
     

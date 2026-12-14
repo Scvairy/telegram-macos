@@ -106,5 +106,13 @@
 	<string>${DSA_PEM_FILE}</string>
 	<key>SUPublicEDKey</key>
 	<string>1kFPVqhl5OcffO9FgaRP375S+5Lqr6T0mIcXla57QGA=</string>
+	<key>TelegramDisableUpdateChannel</key>
+	<true/>
+	<key>TimgramApiHash</key>
+	<string>$(TIMGRAM_API_HASH)</string>
+	<key>TimgramApiId</key>
+	<string>$(TIMGRAM_API_ID)</string>
+	<key>TimgramDisableUpdates</key>
+	<true/>
 </dict>
 </plist>

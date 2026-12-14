@@ -1952,6 +1952,9 @@ private func updateInstallNeedsAuthorization() -> Bool {
 }
 
 private var updatesManagedByAdministrator: Bool {
+    if Bundle.main.object(forInfoDictionaryKey: "TimgramDisableUpdates") as? Bool == true {
+        return true
+    }
     let defaults = UserDefaults.standard
     return defaults.objectIsForced(forKey: managedDisableUpdatesKey) && defaults.bool(forKey: managedDisableUpdatesKey)
 }

@@ -67,7 +67,7 @@ struct Connection {
             return;
         }
 #endif
-        value = xpc_connection_create("org.telegram.calls.RemoteVideo", queue);
+        value = xpc_connection_create("me.scvairy.Timgram.macos.RemoteVideo", queue);
     }
     ~Connection() { xpc_connection_cancel(value); }
 };
