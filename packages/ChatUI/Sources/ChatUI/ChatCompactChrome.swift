@@ -82,6 +82,10 @@ enum ChatCompactChrome {
 
     static func historyPeer(_ message: Message, chatPeerId: PeerId, chatPeer: Peer?, mode: ChatMode) -> Peer? {
         guard chatPeerId == message.id.peerId else {
+            // TIMGRAM: pre-upgrade messages retain the original group ID in supergroup history.
+            if let group = message.peers[message.id.peerId] as? TelegramGroup, group.migrationReference?.peerId == chatPeerId {
+                return group
+            }
             return localConversation(mode) ? message.peers[message.id.peerId] : nil
         }
         return message.peers[message.id.peerId] ?? chatPeer.flatMap { $0.id == message.id.peerId ? $0 : nil }
