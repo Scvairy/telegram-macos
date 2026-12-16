@@ -388,7 +388,12 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
                         text = string
                         range = textRange
                     }
-                    scroll = .center(id: ChatHistoryEntryId.message(focusMessage), innerId: nil, animated: false, focus: .init(focus: mustToFocus, string: text, range: range), inset: 0)
+                    // TIMGRAM: align the handed-off message at the bottom without highlighting it.
+                    if mustToFocus, TimgramHandoffAnchor.takeBottom(focusMessage.id) {
+                        scroll = .bottom(id: ChatHistoryEntryId.message(focusMessage), innerId: nil, animated: false, focus: .init(focus: false), inset: 0)
+                    } else {
+                        scroll = .center(id: ChatHistoryEntryId.message(focusMessage), innerId: nil, animated: false, focus: .init(focus: mustToFocus, string: text, range: range), inset: 0)
+                    }
                 } else {
                     scroll = .none(nil)
                 }

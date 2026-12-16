@@ -589,6 +589,7 @@
 		D07450EE233D61B800769D7F /* keychain.tgs in Resources */ = {isa = PBXBuildFile; fileRef = D07450E4233D61B700769D7F /* keychain.tgs */; };
 		D0830FC424127473006198E7 /* new_folder.tgs in Resources */ = {isa = PBXBuildFile; fileRef = D0830FC324127468006198E7 /* new_folder.tgs */; };
 		D098C7191D7E175A007784E4 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D098C7181D7E175A007784E4 /* AppDelegate.swift */; };
+		AD01ACADB420CB61005AA101 /* TIMGRAM: TimgramHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD01ACADB420CB61005AA102 /* TIMGRAM: TimgramHandoff.swift */; };
 		D098C71B1D7E175A007784E4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D098C71A1D7E175A007784E4 /* Assets.xcassets */; };
 		D098C71E1D7E175A007784E4 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = D098C71C1D7E175A007784E4 /* MainMenu.xib */; };
 		D0A1B2C3D4E5F60000000006 /* WalletContext in Frameworks */ = {isa = PBXBuildFile; productRef = D0A1B2C3D4E5F60000000004 /* WalletContext */; };
@@ -1822,6 +1823,7 @@
 		D0983E182568373E00467703 /* AppCenterCrashes.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = AppCenterCrashes.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D098C7151D7E175A007784E4 /* Timgram.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Timgram.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D098C7181D7E175A007784E4 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		AD01ACADB420CB61005AA102 /* TIMGRAM: TimgramHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimgramHandoff.swift; sourceTree = "<group>"; };
 		D098C71A1D7E175A007784E4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D098C71F1D7E175A007784E4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D098C7381D7E1A62007784E4 /* Telegram-Mac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Telegram-Mac.entitlements"; sourceTree = "<group>"; };
@@ -3266,6 +3268,7 @@
 			children = (
 				5D1C475964FAD1AA5BF7E679 /* main.swift */,
 				D098C7181D7E175A007784E4 /* AppDelegate.swift */,
+				AD01ACADB420CB61005AA102 /* TIMGRAM: TimgramHandoff.swift */,
 				E5A1B2C3D4E5F60718293A04 /* OfflineAccountSeed.swift */,
 				E5A1B2C3D4E5F60718293A06 /* LaunchTimeline.swift */,
 				F343E34DDD8D6F666FD8EEA8 /* AgentScripting.swift */,
@@ -5171,6 +5174,7 @@
 				B7C01561D53BD120AD191077 /* TelegramAccountAuxiliaryMethods.swift in Sources */,
 				9F7D422C222415C9007B68BB /* SharedAccountContext.swift in Sources */,
 				D098C7191D7E175A007784E4 /* AppDelegate.swift in Sources */,
+				AD01ACADB420CB61005AA101 /* TIMGRAM: TimgramHandoff.swift in Sources */,
 				E5A1B2C3D4E5F60718293A03 /* OfflineAccountSeed.swift in Sources */,
 				E5A1B2C3D4E5F60718293A05 /* LaunchTimeline.swift in Sources */,
 				C2BB120A1ED87C5A00BDE46A /* ControllerExtension.swift in Sources */,

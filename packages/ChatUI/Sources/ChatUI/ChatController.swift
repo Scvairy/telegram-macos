@@ -1850,7 +1850,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
             switch data.initialAnchor {
             case .automatic:
                 if let messageId = self.focusTarget?.messageId {
-                    location = .InitialSearch(location: .id(messageId, self.focusTarget?.string, self.focusTarget?.range), count: count, cachedAnchor: self.focusTarget?.cachedAnchor == true)
+                    location = .InitialSearch(location: TimgramHandoffAnchor.searchLocation(messageId, string: self.focusTarget?.string, range: self.focusTarget?.range), count: count, cachedAnchor: self.focusTarget?.cachedAnchor == true) // TIMGRAM: load around the handed-off message date.
                     (genericView.history as? ChatLoomHistoryModel)?.positionBridge.openingTarget = { item in
                         (item as? ChatHistoryMessageRow)?.messages.contains(where: { $0.id == messageId }) == true
                     }
@@ -1864,7 +1864,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
             if self.chatInteraction.hiddenChatsFloor != nil {
                 location = .Scroll(index: .upperBound, anchorIndex: .upperBound, sourceIndex: .upperBound, scrollPosition: .down(false), count: 200, animated: false)
             } else if let messageId = self.focusTarget?.messageId {
-                location = .InitialSearch(location: .id(messageId, self.focusTarget?.string, self.focusTarget?.range), count: count, cachedAnchor: self.focusTarget?.cachedAnchor == true)
+                location = .InitialSearch(location: TimgramHandoffAnchor.searchLocation(messageId, string: self.focusTarget?.string, range: self.focusTarget?.range), count: count, cachedAnchor: self.focusTarget?.cachedAnchor == true) // TIMGRAM: load around the handed-off message date.
                 (genericView.history as? ChatLoomHistoryModel)?.positionBridge.openingTarget = { item in
                     (item as? ChatHistoryMessageRow)?.messages.contains(where: { $0.id == messageId }) == true
                 }
@@ -3101,6 +3101,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
     }
 
     public override func viewWillDisappear(_ animated: Bool) {
+        // TIMGRAM: end this chat’s offer when leaving it.
+        Handoff.resign(owner: self)
         setImageDecodeVisible(false)
         chatInteraction.mediaSendFlight?.cancel()
         cancelAlwaysUseAIRequest()
@@ -3195,6 +3197,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
             agentOpenReported = true
             observe(peer.id, peer.displayTitle, .chatOpened)
         }
+        // TIMGRAM: publish the visible chat or topic and its reading position.
+        publishTimgramHandoff()
 
         updateBubblesBackButton()
 

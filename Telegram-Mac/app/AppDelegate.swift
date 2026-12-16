@@ -2321,6 +2321,11 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
                     self.processSpotlightAction(identifier)
                 }
             }
+        } else if let target = Handoff.target(from: userActivity) {
+            // TIMGRAM: resume Handoff, using Spotlight routing when the account is not active.
+            self.continueHandoff(target, shared: sharedContextOnce) { [weak self] recordId in
+                self?.processSpotlightAction(SpotlightIdentifier(recordId: recordId, source: .peerId(target.peerId)))
+            }
         }
         
         return true

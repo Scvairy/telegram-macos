@@ -1337,6 +1337,8 @@ public class PeerInfoController<Context: AccountContextProtocol>: EditableViewCo
     
     public override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // TIMGRAM: offer peer info, excluding topics and the account’s own profile.
+        Handoff.publishInfo(owner: self, accountPeerId: context.peerId, peerId: peerId, isTopic: threadInfo != nil)
         mediaController?.setProfileActive(true)
         isAnalyticsVisible = true
         window?.set(handler: { [weak self] _ -> KeyHandlerResult in
@@ -1470,6 +1472,8 @@ public class PeerInfoController<Context: AccountContextProtocol>: EditableViewCo
     
     
     public override func viewWillDisappear(_ animated: Bool) {
+        // TIMGRAM: withdraw this profile’s Handoff offer.
+        Handoff.resign(owner: self)
         mediaController?.setProfileActive(false)
         loomEditFocusToRestore = nil
         _userArguments?.setEmojiPermissionRequestsActive(false)
