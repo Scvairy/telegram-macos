@@ -3144,10 +3144,10 @@
   },
   {
     "name": "timgramSettings",
-    "summary": "Timgram's own settings page: Ghostgram's ghost mode for the current account and Timgram's Mac preferences.",
+    "summary": "Timgram's own settings page: Ghostgram's ghost mode for the current account, Ghostgram's saving of deleted messages and edits, and Timgram's Mac preferences.",
     "functions": [
-      {"name": "state","kind": "source","access": "app","summary": "Source: a record with ready, ghostMode (ghost mode is on for the current account), hideReadReceipts, hideStoryViews, hideOnline, hideTyping (the parts of ghost mode, applied only while it is on) and rememberLastFolder (the chat list reopens the folder that was open when the app quit, for all accounts). Updates after every change."},
-      {"name": "toggle","parameters": ["field"],"kind": "action","access": "app","summary": "Flips one switch named as in the state record (ghostMode, hideReadReceipts, hideStoryViews, hideOnline, hideTyping, rememberLastFolder)."}
+      {"name": "state","kind": "source","access": "app","summary": "Source: a record with ready, ghostMode (ghost mode is on for the current account), hideReadReceipts, hideStoryViews, hideOnline, hideTyping (the parts of ghost mode, applied only while it is on), antiDelete, keepOwn, keepSelfDestructing, secretChats, keepMedia, editHistory, excludeGroups, excludeChannels, excludeBots (Ghostgram keeps deleted messages and previous versions of edited ones in the chat, for all accounts on this Mac) and rememberLastFolder (the chat list reopens the folder that was open when the app quit, for all accounts). Updates after every change."},
+      {"name": "toggle","parameters": ["field"],"kind": "action","access": "app","summary": "Flips one switch named as in the state record (ghostMode, hideReadReceipts, hideStoryViews, hideOnline, hideTyping, antiDelete, keepOwn, keepSelfDestructing, secretChats, keepMedia, editHistory, excludeGroups, excludeChannels, excludeBots, rememberLastFolder)."}
     ]
   },
   {

@@ -6,7 +6,7 @@ meta swipeBackUsesDistanceThreshold = true
 
 import timgramSettings
 
-state data = ["ready": false, "ghostMode": false, "hideReadReceipts": false, "hideStoryViews": false, "hideOnline": false, "hideTyping": false, "rememberLastFolder": false] from timgramSettings.state()
+state data = ["ready": false, "ghostMode": false, "hideReadReceipts": false, "hideStoryViews": false, "hideOnline": false, "hideTyping": false, "antiDelete": false, "keepOwn": false, "keepSelfDestructing": false, "secretChats": false, "keepMedia": false, "editHistory": false, "excludeGroups": false, "excludeChannels": false, "excludeBots": false, "rememberLastFolder": false] from timgramSettings.state()
 
 on toggle(id) { timgramSettings.toggle(id) }
 
@@ -28,6 +28,37 @@ SettingsScreen {
             }
         }
         Footer(text: l10n("Timgram.Settings.GhostMode.Info"))
+        SectionGap()
+        Header(text: l10n("Timgram.Settings.AntiDelete.Header"))
+        Card {
+            SwitchRow(title: l10n("Timgram.Settings.AntiDelete.Enabled"), on: data.antiDelete, id: "antiDelete")
+            RowSeparator()
+            SwitchRow(title: l10n("Timgram.Settings.AntiDelete.KeepOwn"), on: data.keepOwn, id: "keepOwn")
+            RowSeparator()
+            SwitchRow(title: l10n("Timgram.Settings.AntiDelete.KeepSelfDestructing"), on: data.keepSelfDestructing, id: "keepSelfDestructing")
+            RowSeparator()
+            SwitchRow(title: l10n("Timgram.Settings.AntiDelete.EditHistory"), on: data.editHistory, id: "editHistory")
+            if data.antiDelete || data.keepOwn || data.keepSelfDestructing {
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.AntiDelete.KeepMedia"), on: data.keepMedia, id: "keepMedia")
+            }
+            if data.antiDelete || data.keepOwn || data.keepSelfDestructing || data.editHistory {
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.AntiDelete.SecretChats"), on: data.secretChats, id: "secretChats")
+            }
+        }
+        Footer(text: l10n("Timgram.Settings.AntiDelete.Info"))
+        if data.antiDelete || data.keepOwn || data.keepSelfDestructing || data.editHistory {
+            SectionGap()
+            Header(text: l10n("Timgram.Settings.AntiDelete.Exclude.Header"))
+            Card {
+                SwitchRow(title: l10n("Timgram.Settings.AntiDelete.ExcludeGroups"), on: data.excludeGroups, id: "excludeGroups")
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.AntiDelete.ExcludeChannels"), on: data.excludeChannels, id: "excludeChannels")
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.AntiDelete.ExcludeBots"), on: data.excludeBots, id: "excludeBots")
+            }
+        }
         SectionGap()
         Header(text: l10n("Timgram.Settings.Folders.Header"))
         Card { SwitchRow(title: l10n("Timgram.Folders.RememberLast"), on: data.rememberLastFolder, id: "rememberLastFolder") }

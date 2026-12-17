@@ -27,9 +27,12 @@ final class TimgramSettingsFlowTests: XCTestCase {
         runtime.perform(action: try XCTUnwrap(row.style.onTap), on: row)
     }
 
-    private static func state(ghostMode: Bool) -> Value {
-        var fields: [String: Value] = ["ready": .bool(true), "ghostMode": .bool(ghostMode)]
-        for key in ["hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping", "rememberLastFolder"] {
+    private static let antiDeleteBase = ["antiDelete", "keepOwn", "keepSelfDestructing", "editHistory"]
+
+    private static func state(ghostMode: Bool, antiDelete: Bool = false) -> Value {
+        var fields: [String: Value] = ["ready": .bool(true), "ghostMode": .bool(ghostMode), "antiDelete": .bool(antiDelete)]
+        for key in ["hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping", "rememberLastFolder", "keepOwn", "keepSelfDestructing",
+                    "secretChats", "keepMedia", "editHistory", "excludeGroups", "excludeChannels", "excludeBots"] {
             fields[key] = .bool(false)
         }
         return .record(fields)
@@ -68,9 +71,21 @@ final class TimgramSettingsFlowTests: XCTestCase {
         let h = Harness()
         let runtime = try runtime(h)
         h.push?(Self.state(ghostMode: false))
-        XCTAssertEqual(ids(runtime), ["ghostMode", "rememberLastFolder"])
+        XCTAssertEqual(ids(runtime), ["ghostMode"] + Self.antiDeleteBase + ["rememberLastFolder"])
         h.push?(Self.state(ghostMode: true))
-        XCTAssertEqual(ids(runtime), ["ghostMode", "hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping", "rememberLastFolder"])
+        XCTAssertEqual(ids(runtime), ["ghostMode", "hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping"] + Self.antiDeleteBase + ["rememberLastFolder"])
+    }
+
+    func testDeletedMessageOptionsShowOnlyWhileSaving() throws {
+        let h = Harness()
+        let runtime = try runtime(h)
+        h.push?(Self.state(ghostMode: false, antiDelete: true))
+        XCTAssertEqual(ids(runtime), ["ghostMode"] + Self.antiDeleteBase + ["keepMedia", "secretChats", "excludeGroups", "excludeChannels", "excludeBots", "rememberLastFolder"])
+        for id in ["antiDelete", "keepMedia", "excludeBots"] {
+            try tap(runtime, id)
+        }
+        pump(runtime)
+        XCTAssertEqual(h.calls, ["toggle antiDelete", "toggle keepMedia", "toggle excludeBots"])
     }
 
     func testSwitchesToggleTheirSetting() throws {

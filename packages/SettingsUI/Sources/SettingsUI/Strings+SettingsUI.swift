@@ -1192,6 +1192,18 @@ enum L {
     enum timgram {
         static var foldersRememberLast: String { Localization.translate(key: "Timgram.Folders.RememberLast", hash: 0xef90484e0a97ba51) }
         static var foldersRememberLastInfo: String { Localization.translate(key: "Timgram.Folders.RememberLast.Info", hash: 0x1a6bf99eb3d40cdd) }
+        static var settingsAntiDeleteEditHistory: String { Localization.translate(key: "Timgram.Settings.AntiDelete.EditHistory", hash: 0x21b3c01b6898c628) }
+        static var settingsAntiDeleteEnabled: String { Localization.translate(key: "Timgram.Settings.AntiDelete.Enabled", hash: 0xcf6136d595997f70) }
+        static var settingsAntiDeleteExcludeBots: String { Localization.translate(key: "Timgram.Settings.AntiDelete.ExcludeBots", hash: 0x2f958d91cd3f4324) }
+        static var settingsAntiDeleteExcludeChannels: String { Localization.translate(key: "Timgram.Settings.AntiDelete.ExcludeChannels", hash: 0xa57f17dc0bde0181) }
+        static var settingsAntiDeleteExcludeGroups: String { Localization.translate(key: "Timgram.Settings.AntiDelete.ExcludeGroups", hash: 0x52a23d24fb7ea4c8) }
+        static var settingsAntiDeleteExcludeHeader: String { Localization.translate(key: "Timgram.Settings.AntiDelete.Exclude.Header", hash: 0x248e65334a29ef91) }
+        static var settingsAntiDeleteHeader: String { Localization.translate(key: "Timgram.Settings.AntiDelete.Header", hash: 0xbb121d3168b9f79f) }
+        static var settingsAntiDeleteInfo: String { Localization.translate(key: "Timgram.Settings.AntiDelete.Info", hash: 0xed0e85f25c8d7f50) }
+        static var settingsAntiDeleteKeepMedia: String { Localization.translate(key: "Timgram.Settings.AntiDelete.KeepMedia", hash: 0xff1eca0ffee78ce9) }
+        static var settingsAntiDeleteKeepOwn: String { Localization.translate(key: "Timgram.Settings.AntiDelete.KeepOwn", hash: 0x9fe607f7d78dffe8) }
+        static var settingsAntiDeleteKeepSelfDestructing: String { Localization.translate(key: "Timgram.Settings.AntiDelete.KeepSelfDestructing", hash: 0x9504929fa4ecdeea) }
+        static var settingsAntiDeleteSecretChats: String { Localization.translate(key: "Timgram.Settings.AntiDelete.SecretChats", hash: 0x73698d2df88804e0) }
         static var settingsFoldersHeader: String { Localization.translate(key: "Timgram.Settings.Folders.Header", hash: 0x31d369684dc7dc56) }
         static var settingsGhostMode: String { Localization.translate(key: "Timgram.Settings.GhostMode", hash: 0x7b7400f1db1d786c) }
         static var settingsGhostModeHeader: String { Localization.translate(key: "Timgram.Settings.GhostMode.Header", hash: 0x0faa76b485075fa8) }

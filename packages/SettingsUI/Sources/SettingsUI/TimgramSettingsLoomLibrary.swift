@@ -17,17 +17,30 @@ enum TimgramSettingsLoomLibrary {
         "hideTyping": GGGhostSettings.hideTyping,
     ]
 
+    private static let antiDeleteSwitches: [String: GGSetting<Bool>] = [
+        "antiDelete": GGAntiDeleteSettings.enabled,
+        "keepOwn": GGAntiDeleteSettings.keepOwn,
+        "keepSelfDestructing": GGAntiDeleteSettings.keepSelfDestructing,
+        "secretChats": GGAntiDeleteSettings.secretChats,
+        "keepMedia": GGAntiDeleteSettings.keepMedia,
+        "editHistory": GGAntiDeleteSettings.editHistory,
+        "excludeGroups": GGAntiDeleteSettings.excludeGroups,
+        "excludeChannels": GGAntiDeleteSettings.excludeChannels,
+        "excludeBots": GGAntiDeleteSettings.excludeBots,
+    ]
+
     static func make(context: any AccountContextProtocol) -> LoomLibraries {
         let libraries = LoomLibraries([LoomTelegramLibraries.timgramSettings])
         let account = context.account.id.gg
 
         libraries.implementSource("timgramSettings.state") { _, _, update in
             let ghost = combineLatest(ghostSwitches.map { key, setting in setting.signal(for: account) |> map { (key, $0) } })
+            let antiDelete = combineLatest(antiDeleteSwitches.map { key, setting in setting.signal |> map { (key, $0) } })
             let rememberLast = Promise<Bool>()
             let stopObserving = TimgramLastFolder.observeEnabled { rememberLast.set(.single($0)) }
-            let disposable = (combineLatest(ghost, rememberLast.get()) |> deliverOnMainQueue).start(next: { ghost, rememberLast in
+            let disposable = (combineLatest(ghost, antiDelete, rememberLast.get()) |> deliverOnMainQueue).start(next: { ghost, antiDelete, rememberLast in
                 var fields: [String: Value] = ["ready": .bool(true), "rememberLastFolder": .bool(rememberLast)]
-                for (key, value) in ghost {
+                for (key, value) in ghost + antiDelete {
                     fields[key] = .bool(value)
                 }
                 update(.record(fields))
@@ -43,6 +56,8 @@ enum TimgramSettingsLoomLibrary {
                 TimgramLastFolder.setEnabled(!TimgramLastFolder.isEnabled)
             } else if let setting = ghostSwitches[field] {
                 setting.set(!setting.value(for: account), for: account)
+            } else if let setting = antiDeleteSwitches[field] {
+                setting.set(!setting.value)
             }
         }
         return libraries

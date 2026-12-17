@@ -34,6 +34,7 @@ ScrollView(anchor: .bottom) {
                 if b.kind == "unsupported" {
                     UnsupportedWarningRow(s: b, x: x, k: row.k ?? row % 4294967296, h: height)
                 } else {
+                    // TIMGRAM: rows of messages anti-delete kept are faded by "gga" (TimgramDeletedMessages.swift).
                     InteractiveRow(x: x, k: row.k ?? row % 4294967296, h: height) {
                         if b.svc || b.vm {
                             if b.svc {
@@ -73,7 +74,7 @@ ScrollView(anchor: .bottom) {
                                 DrawnReply(reply: b.reply, key: row.k, selecting: x && x.ck, ins: row.ins)
                             }
                         }
-                    }.onHover { if !b.svc { chromeHover = hovering ? row.k : (chromeHover == row.k ? -1 : chromeHover) } }
+                    }.opacity(b.gga ?? 1).onHover { if !b.svc { chromeHover = hovering ? row.k : (chromeHover == row.k ? -1 : chromeHover) } }
                 }
             } else if b {
                 ZStack(alignment: .topLeading) {

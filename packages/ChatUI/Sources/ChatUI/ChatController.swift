@@ -3280,6 +3280,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
 
         readMetricsManager?.resume()
         setVisibleRefreshActive(true)
+        // TIMGRAM: put back archived media of the deleted messages anti-delete kept in this chat.
+        TimgramDeletedMessages.restoreMedia(account: context.account, peerId: chatLocation.peerId)
 
         updateBubblesBackButton()
 
