@@ -247,7 +247,7 @@ enum ChatLoomDrawnRichActions {
             ChatNavigationHooks.shared.openBrowserTab(layout.context, .instantView(url: layout.content.url, webPage: layout.parent.media[0] as! TelegramMediaWebpage, anchor: extractAnchor(from: layout.parent.text, matching: layout.content.url)))
             return
         }
-        if layout.isGalleryAssemble {
+        if layout.isGalleryAssemble || (layout.content.file?.isVideo == true && !layout.isStory && layout.wallpaper == nil && layout.themeLink == nil) { // TIMGRAM: article previews with a Telegram video (YouTube Shorts) open it natively.
             showChatGallery(context: layout.context, message: layout.parent, layout.historySource, type: .alone, chatMode: layout.chatInteraction.mode, chatLocation: layout.chatInteraction.chatLocation, cachedPeerData: layout.chatInteraction.presentation.cachedData, analyticsContext: layout.chatInteraction.captureAnalyticsContext())
         } else if layout.isStory {
             layout.openStory()
