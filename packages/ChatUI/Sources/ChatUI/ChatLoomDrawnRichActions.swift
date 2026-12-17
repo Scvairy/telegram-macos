@@ -31,6 +31,10 @@ enum ChatLoomDrawnRichActions {
             layout.invokeAction(morphSource: morph)
             return true
         }
+        if let file = layout.media as? TelegramMediaFile, file.isVideo, !file.isInstantVideo, let parameters = layout.parameters, !isPending(layout.parent), layout.parent.id.peerId.namespace != Namespaces.Peer.SecretChat { // TIMGRAM: link preview videos (YouTube) open the media viewer instead of only downloading.
+            show(file, parent: layout.parent, parameters: parameters)
+            return true
+        }
         return node(layout.media, parent: layout.parent, parameters: layout.parameters, context: layout.context)
     }
 
