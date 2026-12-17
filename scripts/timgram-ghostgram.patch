@@ -1,0 +1,42 @@
+diff --git a/submodules/TelegramCore/Package.swift b/submodules/TelegramCore/Package.swift
+index 8d61e6b..090b1f1 100644
+--- a/submodules/TelegramCore/Package.swift
++++ b/submodules/TelegramCore/Package.swift
+@@ -32,4 +32,5 @@ let package = Package(
+         // The Lean sync core: run SyncCore/generate-swiftpm.sh first (its sources are generated).
+         .package(name: "LeanSyncCore", path: "./SyncCore"),
++        .package(name: "GGCore", path: "../../Ghostgram/GGCore"),
+     ],
+     targets: [
+@@ -52,5 +53,6 @@ let package = Package(
+                            .product(name: "EncryptionProvider", package: "EncryptionProvider", condition: nil),
+                            .product(name: "MediaPreuploadRegistry", package: "MediaPreuploadRegistry", condition: nil),
+-                           .product(name: "LeanSyncCoreC", package: "LeanSyncCore", condition: nil)],
++                           .product(name: "LeanSyncCoreC", package: "LeanSyncCore", condition: nil),
++                           .product(name: "GGCore", package: "GGCore", condition: nil)],
+             path: "Sources",
+             swiftSettings: [
+diff --git a/submodules/TelegramCore/Sources/Ghostgram/GGCoreBridge b/submodules/TelegramCore/Sources/Ghostgram/GGCoreBridge
+new file mode 120000
+index 0000000..c2140f1
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Ghostgram/GGCoreBridge
+@@ -0,0 +1 @@
++../../../../Ghostgram/GGCore/Bridge/TelegramCore
+\ No newline at end of file
+diff --git a/submodules/TelegramCore/Sources/Ghostgram/GGExtras b/submodules/TelegramCore/Sources/Ghostgram/GGExtras
+new file mode 120000
+index 0000000..58a8eb2
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Ghostgram/GGExtras
+@@ -0,0 +1 @@
++../../../../Ghostgram/Features/Extras/Core
+\ No newline at end of file
+diff --git a/submodules/TelegramCore/Sources/Ghostgram/GGHooks b/submodules/TelegramCore/Sources/Ghostgram/GGHooks
+new file mode 120000
+index 0000000..6b9a359
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Ghostgram/GGHooks
+@@ -0,0 +1 @@
++../../../../Ghostgram/GGHooks/Core
+\ No newline at end of file

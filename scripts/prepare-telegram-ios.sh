@@ -7,6 +7,8 @@ patch="$scripts_dir/telegram-ios-macos.patch"
 # TIMGRAM: apply recents independently to already-prepared Telegram checkouts.
 recents="$scripts_dir/timgram-recents.patch"
 recovery="$scripts_dir/timgram-postbox-recovery.patch"
+# TIMGRAM: the submodule is Ghostgram; this links its core into TelegramCore's SwiftPM target.
+ghostgram="$scripts_dir/timgram-ghostgram.patch"
 engine="$ios/third-party/mtproto-engine"
 engine_revision=f2807beb89bc0d33dd4613a1d6297fa1096f7362
 
@@ -18,7 +20,10 @@ fi
 case "$#:${1-}" in
     0:) ;;
     1:--reverse)
-        # TIMGRAM: reverse the independent Postbox and recents patches before the base patch.
+        # TIMGRAM: reverse the independent Ghostgram, Postbox and recents patches before the base patch.
+        if git -C "$ios" apply --reverse --check "$ghostgram" 2>/dev/null; then
+            git -C "$ios" apply --reverse --whitespace=nowarn "$ghostgram"
+        fi
         if git -C "$ios" apply --reverse --check "$recovery" 2>/dev/null; then
             git -C "$ios" apply --reverse --whitespace=nowarn "$recovery"
         fi
@@ -48,6 +53,11 @@ fi
 # TIMGRAM: recover stale merged operation queues on prepared and new checkouts.
 if ! git -C "$ios" apply --reverse --check "$recovery" 2>/dev/null; then
     git -C "$ios" apply --whitespace=nowarn "$recovery"
+fi
+
+# TIMGRAM: only a Ghostgram checkout has the GGCore package; plain Telegram-iOS builds without it.
+if [ -f "$ios/Ghostgram/GGCore/Package.swift" ] && ! git -C "$ios" apply --reverse --check "$ghostgram" 2>/dev/null; then
+    git -C "$ios" apply --whitespace=nowarn "$ghostgram"
 fi
 
 if [ "$(git -C "$engine" rev-parse HEAD)" != "$engine_revision" ]; then

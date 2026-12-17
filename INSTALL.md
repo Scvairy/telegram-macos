@@ -58,6 +58,13 @@ built, run `sh scripts/prepare-telegram-ios.sh` before opening Xcode.
 Run `sh scripts/prepare-telegram-ios.sh --reverse` before switching the
 Telegram-iOS revision.
 
+<!-- TIMGRAM: Timgram pins the submodule to Ghostgram instead; keep this paragraph on upstream updates. -->
+Timgram pins the submodule to `main` of [Scvairy/ghostgram](https://github.com/Scvairy/ghostgram),
+which is the public Telegram-iOS release plus Ghostgram's changes. Framework preparation then also
+applies `scripts/timgram-ghostgram.patch`, which adds Ghostgram's `GGCore` package to TelegramCore and
+compiles the Ghostgram hook sources into it. A plain Telegram-iOS checkout builds without that step.
+To take a newer Telegram-iOS release, merge it into Ghostgram first, then move the pin.
+
 Two of the submodules are this app's own projects:
 
 - `packages/Loom`: Loom, the UI engine almost every screen is written in
