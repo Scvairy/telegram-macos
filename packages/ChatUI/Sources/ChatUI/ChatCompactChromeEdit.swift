@@ -14,6 +14,8 @@ extension ChatCompactChrome {
         let frame: CGRect?
         let lead: CGFloat
         let fullDateSuffix: String
+        // TIMGRAM: trash can and self-destruct icons before the label, framed like it (TimgramDeletedMessages.swift).
+        var icons: [ChatLoomTextBubble.Check] = []
     }
 
     static func supportsEdit(_ message: Message, interaction: ChatInteraction) -> Bool {

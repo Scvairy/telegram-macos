@@ -433,6 +433,10 @@ final class ChatCompactCardItem: HostedRowItem, ChatHistoryMessageRow, ChatCompa
         if isBubbled, let edit = self.chrome.edit, let label = edit.label, let frame = edit.frame {
             let origin = frame.offsetBy(dx: geometry.stampFrame.minX + (pin?.frame.maxX ?? 0), dy: geometry.stampFrame.minY).origin
             guard chrome.add("le", label, at: origin) != nil else { return nil }
+            // TIMGRAM: trash can and self-destruct icons beside the time (TimgramDeletedMessages.swift).
+            for icon in edit.icons {
+                guard chrome.mark(icon.image, frame: icon.frame.offsetBy(dx: geometry.stampFrame.minX + (pin?.frame.maxX ?? 0), dy: geometry.stampFrame.minY)) else { return nil }
+            }
             chrome.families.insert(.status)
         }
         if let compactForward {

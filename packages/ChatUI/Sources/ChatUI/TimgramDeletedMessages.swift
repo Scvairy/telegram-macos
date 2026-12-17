@@ -15,19 +15,16 @@ enum TimgramDeletedMessages {
         return group.allSatisfy(\.ggIsDeleted)
     }
 
-    static let deletedMark = "\u{1F5D1}\u{FE0F}"
-    static let selfDestructingMark = "\u{1F4A3}"
-
-    static func label(_ message: Message, group: [Message] = [], edited: String?) -> String? {
-        var marks: [String] = []
-        if (group.isEmpty ? [message] : group).contains(where: TimgramSecretMedia.showsAsRegular) {
-            marks.append(selfDestructingMark)
+    static func iconNames(_ message: Message, group: [Message] = []) -> [String] {
+        let messages = group.isEmpty ? [message] : group
+        var names: [String] = []
+        if let shown = messages.first(where: TimgramSecretMedia.showsAsRegular) {
+            names.append(shown.autoclearTimeout?.timeout == viewOnceTimeout ? "Icon_OnceView" : "Icon_SecretTimer")
         }
         if isDeleted(message, group: group) {
-            marks.append(deletedMark)
+            names.append("menu_delete")
         }
-        guard !marks.isEmpty else { return nil }
-        return (marks + [edited].compactMap { $0 }).joined(separator: " ")
+        return names
     }
 
     static func alpha(_ row: ChatHistoryMessageRow?) -> Double? {
@@ -40,17 +37,31 @@ enum TimgramDeletedMessages {
 
 extension ChatCompactChrome {
     static func timgramMarkedEdit(_ message: Message, interaction: ChatInteraction, presentation: TelegramPresentationTheme, isIncoming: Bool, lead: CGFloat, isList: Bool,
-                                   color: NSColor?, group: [Message]) -> Edit?? {
+                                  color: NSColor?, group: [Message]) -> Edit?? {
         guard !interaction.isLogInteraction, !message.isScheduledMessage else { return nil }
+        let names = TimgramDeletedMessages.iconNames(message, group: group)
+        guard !names.isEmpty else { return nil }
+        let gray = color ?? (isList ? presentation.colors.grayText : presentation.chat.grayText(isIncoming, true))
+        let side: CGFloat = isList ? 15 : 14
+        let bounds = NSMakeSize(.greatestFiniteMagnitude, ChatCompactRowGeometry.rightHeight).bounds
+        var x = lead
+        var icons: [ChatLoomTextBubble.Check] = []
+        for name in names {
+            guard let image = ChatLoomDrawnRichTextImages.named(name, color: gray) else { continue }
+            var rect = bounds.focus(NSMakeSize(side, side))
+            rect.origin.x = x + 2
+            icons.append(ChatLoomTextBubble.Check(image: image, frame: rect))
+            x = rect.maxX
+        }
+        guard !icons.isEmpty else { return nil }
         let attribute = group.compactMap(\.editedAttribute).min(by: { $0.date < $1.date }) ?? message.editedAttribute
         let edited = attribute.flatMap { $0.isHidden ? nil : (primaryEdit(message, interaction: interaction, group: group)?.label ?? L.chat.messageEdited) }
         let suffix = attribute.map { " (\(DateSelectorUtil.chatFullDateFormatter.string(from: Date(timeIntervalSince1970: TimeInterval($0.date)))))" } ?? ""
-        guard let text = TimgramDeletedMessages.label(message, group: group, edited: edited) else { return nil }
-        let string = NSAttributedString.initialize(string: text, color: color ?? (isList ? presentation.colors.grayText : presentation.chat.grayText(isIncoming, true)), font: isList ? .normal(.short) : .normal(.small))
+        let string = NSAttributedString.initialize(string: edited ?? "\u{2009}", color: gray, font: isList ? .normal(.short) : .normal(.small))
         guard let label = line(string, interactions: TextViewInteractions()) else { return .some(nil) }
-        var rect = NSMakeSize(.greatestFiniteMagnitude, ChatCompactRowGeometry.rightHeight).bounds.focus(label.layoutSize)
-        rect.origin.x = lead + 2
-        return Edit(label: label, frame: rect, lead: rect.maxX, fullDateSuffix: suffix)
+        var rect = bounds.focus(label.layoutSize)
+        rect.origin.x = x + (edited == nil ? 0 : 2)
+        return Edit(label: label, frame: rect, lead: rect.maxX, fullDateSuffix: suffix, icons: icons)
     }
 }
 

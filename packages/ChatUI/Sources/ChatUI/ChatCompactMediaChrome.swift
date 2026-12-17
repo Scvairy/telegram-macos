@@ -179,6 +179,8 @@ extension ChatCompactMediaChromeRow {
         }
         if let edit = mediaChrome.edit, let label = edit.label, let frame = edit.frame {
             _ = add("le", label, at: frame.offsetBy(dx: chromeStamp.minX + chromeStampLeading, dy: chromeStamp.minY).origin)
+            // TIMGRAM: trash can and self-destruct icons beside the time (TimgramDeletedMessages.swift).
+            chrome.marks += edit.icons.map { .init(image: $0.image, frame: $0.frame.offsetBy(dx: chromeStamp.minX + chromeStampLeading, dy: chromeStamp.minY)) }
             chrome.families.insert(.status)
         }
         if let paid = mediaChrome.paid {
