@@ -1,0 +1,50 @@
+import Foundation
+import GGCore
+import GGFeaturesShared
+import InAppSettings
+import LoomCore
+import LoomTelegram
+import SwiftSignalKit
+import TelegramContext
+import TelegramCore
+
+enum TimgramSettingsLoomLibrary {
+    private static let ghostSwitches: [String: GGAccountSetting<Bool>] = [
+        "ghostMode": GGGhostSettings.isEnabled,
+        "hideReadReceipts": GGGhostSettings.hideReadReceipts,
+        "hideStoryViews": GGGhostSettings.hideStoryViews,
+        "hideOnline": GGGhostSettings.hideOnline,
+        "hideTyping": GGGhostSettings.hideTyping,
+    ]
+
+    static func make(context: any AccountContextProtocol) -> LoomLibraries {
+        let libraries = LoomLibraries([LoomTelegramLibraries.timgramSettings])
+        let account = context.account.id.gg
+
+        libraries.implementSource("timgramSettings.state") { _, _, update in
+            let ghost = combineLatest(ghostSwitches.map { key, setting in setting.signal(for: account) |> map { (key, $0) } })
+            let rememberLast = Promise<Bool>()
+            let stopObserving = TimgramLastFolder.observeEnabled { rememberLast.set(.single($0)) }
+            let disposable = (combineLatest(ghost, rememberLast.get()) |> deliverOnMainQueue).start(next: { ghost, rememberLast in
+                var fields: [String: Value] = ["ready": .bool(true), "rememberLastFolder": .bool(rememberLast)]
+                for (key, value) in ghost {
+                    fields[key] = .bool(value)
+                }
+                update(.record(fields))
+            })
+            return {
+                disposable.dispose()
+                stopObserving()
+            }
+        }
+        libraries.implementAction("timgramSettings.toggle") { args, _ in
+            let field = args.first?.text ?? ""
+            if field == "rememberLastFolder" {
+                TimgramLastFolder.setEnabled(!TimgramLastFolder.isEnabled)
+            } else if let setting = ghostSwitches[field] {
+                setting.set(!setting.value(for: account), for: account)
+            }
+        }
+        return libraries
+    }
+}

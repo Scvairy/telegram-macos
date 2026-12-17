@@ -58,6 +58,10 @@ public enum SettingsLoomScreens {
         LoomScreenRegistry.register("settings.general", bundle: .module) { context, _ in
             GeneralSettingsLoomLibrary.make(context: context)
         }
+        // TIMGRAM: Timgram's own settings, Ghostgram's included.
+        LoomScreenRegistry.register("settings.timgram", bundle: .module) { context, _ in
+            TimgramSettingsLoomLibrary.make(context: context)
+        }
         LoomScreenRegistry.register("settings.language", bundle: .module) { context, _ in
             LanguageLoomLibrary.make(context: context)
         }

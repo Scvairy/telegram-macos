@@ -31,6 +31,8 @@ enum SettingsRootAction {
     case bot(AttachMenuBot)
     case proxy
     case general
+    // TIMGRAM: Timgram's own settings page.
+    case timgram
     case notifications
     case privacy(AccountPrivacySettings?, TwoStepVeriticationAccessConfiguration?)
     case data
@@ -65,6 +67,7 @@ enum SettingsRootAction {
         case let .bot(bot): return "bot:\(bot.peer.id.toInt64())"
         case .proxy: return "proxy"
         case .general: return "general"
+        case .timgram: return "timgram"
         case .notifications: return "notifications"
         case .privacy: return "privacy"
         case .data: return "data"
@@ -99,6 +102,7 @@ enum SettingsRootAction {
         case "wallet": return source.showsWallet ? .wallet : nil
         case "proxy": return source.proxyStatus != nil ? .proxy : nil
         case "general": return .general
+        case "timgram": return .timgram
         case "notifications": return .notifications
         case "privacy": return .privacy(source.privacy, source.twoStep)
         case "data": return .data
@@ -284,6 +288,10 @@ extension SettingsRootLoom {
             }
         case .general:
             if let controller = LoomScreens.controller("settings.general", context: context) {
+                presentController(controller, main: true)
+            }
+        case .timgram:
+            if let controller = LoomScreens.controller("settings.timgram", context: context) {
                 presentController(controller, main: true)
             }
         case .notifications:

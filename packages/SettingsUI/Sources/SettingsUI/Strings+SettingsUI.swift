@@ -1189,6 +1189,20 @@ enum L {
         static func years(_ p1: Int) -> String { Localization.translate(key: "Timer.Years_other", pluralHashes: .init(zeroHolder: 0x6e7a3fc1aa83d539, zero: 0x321cf298a8cdf2d2, one: 0x7ac6aeed3111aaaf, two: 0x3d94a802ceea1597, few: 0xebb0f0d4e89d9d7e, many: 0x5ebadda502c67554, other: 0xfc0b1d8b6ded4095), [p1]) }
     }
 
+    enum timgram {
+        static var foldersRememberLast: String { Localization.translate(key: "Timgram.Folders.RememberLast", hash: 0xef90484e0a97ba51) }
+        static var foldersRememberLastInfo: String { Localization.translate(key: "Timgram.Folders.RememberLast.Info", hash: 0x1a6bf99eb3d40cdd) }
+        static var settingsFoldersHeader: String { Localization.translate(key: "Timgram.Settings.Folders.Header", hash: 0x31d369684dc7dc56) }
+        static var settingsGhostMode: String { Localization.translate(key: "Timgram.Settings.GhostMode", hash: 0x7b7400f1db1d786c) }
+        static var settingsGhostModeHeader: String { Localization.translate(key: "Timgram.Settings.GhostMode.Header", hash: 0x0faa76b485075fa8) }
+        static var settingsGhostModeHideOnline: String { Localization.translate(key: "Timgram.Settings.GhostMode.HideOnline", hash: 0xd0dfc32adb1dc254) }
+        static var settingsGhostModeHideReadReceipts: String { Localization.translate(key: "Timgram.Settings.GhostMode.HideReadReceipts", hash: 0x7322724664dd79f0) }
+        static var settingsGhostModeHideStoryViews: String { Localization.translate(key: "Timgram.Settings.GhostMode.HideStoryViews", hash: 0xfdd0a19b5214ea35) }
+        static var settingsGhostModeHideTyping: String { Localization.translate(key: "Timgram.Settings.GhostMode.HideTyping", hash: 0x72c3a6d0efdcb47d) }
+        static var settingsGhostModeInfo: String { Localization.translate(key: "Timgram.Settings.GhostMode.Info", hash: 0x3926ee19c9d4f36d) }
+        static var settingsTitle: String { Localization.translate(key: "Timgram.Settings.Title", hash: 0xe5ed72e0b2ecb1a8) }
+    }
+
     enum twoStep {
         static var authEmailSkip: String { Localization.translate(key: "TwoStep.AuthEmailSkip", hash: 0x0cbe22f1030d0db5) }
     }

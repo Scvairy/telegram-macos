@@ -99,6 +99,8 @@
   "SettingsUI -> HiddenChatHooks": "Applies hidden chat visibility and activity restrictions.",
   "ShareUI -> FeatureNavigation": "Uses typed feature navigation actions or one of their input and result types.",
   "ShareUI -> HiddenChatHooks": "Applies hidden chat visibility and activity restrictions.",
+  "SharedCore -> GGCore": "Timgram: Ghostgram's settings and hook points, linked once for the app and every package.",
+  "SharedCore -> GGFeaturesShared": "Timgram: Ghostgram's settings and TelegramCore handlers (ghost mode) that the app starts at launch.",
   "ShortPeerRow -> ChatActivityGeometry": "Uses shared frame geometry to animate peer activity.",
   "SidebarUI -> HiddenChatHooks": "Applies hidden chat visibility and activity restrictions.",
   "SidebarUI -> PeerAvatarHooks": "Uses the shared peer avatar source or its image names.",

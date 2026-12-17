@@ -79,13 +79,6 @@ enum ChatListFiltersLoomLibrary {
         libraries.implementAction("folders.setTags") { args, _ in
             context.engine.peers.updateChatListFiltersDisplayTags(isEnabled: args.first?.isTruthy == true)
         }
-        // TIMGRAM: the last-folder switch on this screen.
-        libraries.implementSource("folders.rememberLast") { _, _, update in
-            TimgramLastFolder.observeEnabled { update(.bool($0)) }
-        }
-        libraries.implementAction("folders.setRememberLast") { args, _ in
-            TimgramLastFolder.setEnabled(args.first?.isTruthy == true)
-        }
         libraries.implementAction("folders.tagsPremium") { _, _ in
             showModalText(for: context.window, text: L.chatList.folderPremiumAlert, button: L.alert.learnMore, callback: { _ in
                 environment.showFolderTagsPremium()

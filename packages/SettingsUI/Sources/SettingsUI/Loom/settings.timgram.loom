@@ -1,0 +1,36 @@
+title "Timgram.Settings.Title"
+meta analytics = "settings.timgram"
+meta ready = "data"
+meta commandBackKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import timgramSettings
+
+state data = ["ready": false, "ghostMode": false, "hideReadReceipts": false, "hideStoryViews": false, "hideOnline": false, "hideTyping": false, "rememberLastFolder": false] from timgramSettings.state()
+
+on toggle(id) { timgramSettings.toggle(id) }
+
+SettingsScreen {
+    if data.ready {
+        SectionGap()
+        Header(text: l10n("Timgram.Settings.GhostMode.Header"))
+        Card {
+            SwitchRow(title: l10n("Timgram.Settings.GhostMode"), on: data.ghostMode, id: "ghostMode")
+            if data.ghostMode {
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.GhostMode.HideReadReceipts"), on: data.hideReadReceipts, id: "hideReadReceipts")
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.GhostMode.HideStoryViews"), on: data.hideStoryViews, id: "hideStoryViews")
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.GhostMode.HideOnline"), on: data.hideOnline, id: "hideOnline")
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.GhostMode.HideTyping"), on: data.hideTyping, id: "hideTyping")
+            }
+        }
+        Footer(text: l10n("Timgram.Settings.GhostMode.Info"))
+        SectionGap()
+        Header(text: l10n("Timgram.Settings.Folders.Header"))
+        Card { SwitchRow(title: l10n("Timgram.Folders.RememberLast"), on: data.rememberLastFolder, id: "rememberLastFolder") }
+        Footer(text: l10n("Timgram.Folders.RememberLast.Info"))
+    }
+}

@@ -941,6 +941,8 @@ screens:
     description: "Storage used by one chat."
   settings.storage_usage.exceptions:
     description: "Per-chat exceptions to how long media is kept."
+  settings.timgram:
+    description: "Timgram's own settings: ghost mode and Mac preferences."
   share.extension:
     description: "Share from another app: pick chats and add a comment."
   share.extension_logged_out:

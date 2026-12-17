@@ -26,6 +26,7 @@ import ObjcUtils
 import TGModernGrowingTextView
 import FoundationUtils
 import GZIP
+import GGCore
 import InAppSettings
 import ThemeSettings
 import ColorPalette
@@ -2179,6 +2180,8 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
     
     
     func applicationDidResignActive(_ notification: Notification) {
+        // TIMGRAM: write Ghostgram's changed settings, as its iOS host does when it leaves the foreground.
+        GGSettingsStore.shared.flush()
         updatePeerPresence()
         if let start = analyticsForegroundStart {
             analyticsForegroundStart = nil
@@ -2191,6 +2194,8 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
     }
     
     func applicationWillTerminate(_ notification: Notification) {
+        // TIMGRAM: write Ghostgram's changed settings before quitting.
+        GGSettingsStore.shared.flush()
         TelegramLoomPlugins.shutdown()
         MediaBoxPlaintextLeaseStore.shared.purgeAll()
         disarmCrashMarker()

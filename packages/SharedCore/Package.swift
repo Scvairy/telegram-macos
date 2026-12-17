@@ -28,6 +28,9 @@ let package = Package(
         .package(name: "FoundationUtils", path: "../FoundationUtils"),
         .package(name: "IdentifiedEquatable", path: "../IdentifiedEquatable"),
         .package(name: "GZIP", path: "../GZIP"),
+        // TIMGRAM: Ghostgram's core and the parts of its features below the UI, shared with iOS.
+        .package(name: "GGCore", path: "../../submodules/telegram-ios/Ghostgram/GGCore"),
+        .package(name: "GGFeaturesShared", path: "../../submodules/telegram-ios/Ghostgram/Features/Shared"),
         .package(name: "ImageDecodeXPC", path: "../ImageDecodeXPC"),
         .package(name: "InAppSettings", path: "../InAppSettings"),
         .package(name: "InputView", path: "../InputView"),
@@ -92,6 +95,8 @@ let package = Package(
                 .product(name: "FoundationUtils", package: "FoundationUtils"),
                 .product(name: "IdentifiedEquatable", package: "IdentifiedEquatable"),
                 .product(name: "GZIP", package: "GZIP"),
+                .product(name: "GGCore", package: "GGCore"),
+                .product(name: "GGFeaturesShared", package: "GGFeaturesShared"),
                 .product(name: "ImageDecodeXPC", package: "ImageDecodeXPC"),
                 .product(name: "InAppSettings", package: "InAppSettings"),
                 .product(name: "InputView", package: "InputView"),

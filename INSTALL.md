@@ -62,7 +62,8 @@ Telegram-iOS revision.
 Timgram pins the submodule to `main` of [Scvairy/ghostgram](https://github.com/Scvairy/ghostgram),
 which is the public Telegram-iOS release plus Ghostgram's changes. Framework preparation then also
 applies `scripts/timgram-ghostgram.patch`, which adds Ghostgram's `GGCore` package to TelegramCore and
-compiles the Ghostgram hook sources into it. A plain Telegram-iOS checkout builds without that step.
+compiles the Ghostgram hook sources into it. `SharedCore` also links `GGCore` and `GGFeaturesShared`, which the app
+starts at launch (Settings ▸ Timgram shows their settings), so the app needs the Ghostgram checkout.
 To take a newer Telegram-iOS release, merge it into Ghostgram first, then move the pin.
 
 Two of the submodules are this app's own projects:

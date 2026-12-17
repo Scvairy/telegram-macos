@@ -153,6 +153,7 @@ extension LoomTelegramLibraries {
     public static let galleryThumbs = library("galleryThumbs")
     public static let galleryVideo = library("galleryVideo")
     public static let generalSettings = library("generalSettings")
+    public static let timgramSettings = library("timgramSettings")
     public static let gifPanel = library("gifPanel")
     public static let giftCrafting = library("giftCrafting")
     public static let giftLink = library("giftLink")

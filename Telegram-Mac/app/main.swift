@@ -9,6 +9,8 @@ import ApiCredentials
 import CrashRecoveryUI
 import LockdownMode
 import SharedCore
+import GGCore
+import GGFeaturesShared
 import LocalAnimations
 import TelegramMediaResources
 import MediaDecodeXPC
@@ -39,6 +41,11 @@ guard let timgramProfile = ApiEnvironment.containerURL, TimgramProfileLock.acqui
 MediaDecodeClient.shared.prewarm()
 
 SharedCore.initializeOpenSSL()
+// TIMGRAM: start Ghostgram's settings and TelegramCore handlers in this profile before any account starts.
+GGCore.bootstrap(GGCoreEnvironment(appGroupPath: timgramProfile.path, process: .app))
+GGFeaturesShared.registerForApp()
+GGCore.runGlobalMigrations()
+GGHookRegistry.freeze()
 #if DEBUG
 if let profile = ApiEnvironment.isolatedTestProfile, let defaults = UserDefaults(suiteName: "me.scvairy.Timgram.macos.isolated." + profile) {
     let standard: @convention(block) (AnyObject) -> UserDefaults = { _ in defaults }
