@@ -44,6 +44,8 @@ public final class ApiEnvironment {
             }
             for value in sequence {
                 if let value = value as? String {
+                    // TIMGRAM: profile locks belong to the group, outside migrated data.
+                    if value.hasPrefix(".timgram-profile-") { continue }
                     if !prefixList.contains(value) && !value.hasPrefix("debug-") {
                         try? FileManager.default.moveItem(at: legacy.appendingPathComponent(value), to: containerURL.appendingPathComponent(value))
                     }

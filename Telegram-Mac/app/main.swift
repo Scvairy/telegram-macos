@@ -31,6 +31,11 @@ if let value = getenv("MallocSpaceEfficient"), String(cString: value) == "1" {
     }
 }
 
+// TIMGRAM: take ownership before crash markers, migration or any database access.
+guard let timgramProfile = ApiEnvironment.containerURL, TimgramProfileLock.acquire(timgramProfile) else {
+    exit(EXIT_FAILURE)
+}
+
 MediaDecodeClient.shared.prewarm()
 
 SharedCore.initializeOpenSSL()
