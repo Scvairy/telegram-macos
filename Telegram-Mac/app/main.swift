@@ -16,6 +16,7 @@ import TelegramMediaResources
 import MediaDecodeXPC
 #if !APP_STORE
 import SettingsUI
+import ChatUI
 
 LoomDeveloperMCPLaunch.runIfRequested()
 #endif
@@ -44,6 +45,8 @@ SharedCore.initializeOpenSSL()
 // TIMGRAM: start Ghostgram's settings and TelegramCore handlers in this profile before any account starts.
 GGCore.bootstrap(GGCoreEnvironment(appGroupPath: timgramProfile.path, process: .app))
 GGFeaturesShared.registerForApp()
+// TIMGRAM: self-destructing photos and videos open like ordinary media, unconsumed, as in Ghostgram for iOS.
+TimgramSecretMedia.register()
 GGCore.runGlobalMigrations()
 GGHookRegistry.freeze()
 #if DEBUG

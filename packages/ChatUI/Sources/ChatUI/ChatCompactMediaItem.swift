@@ -122,7 +122,7 @@ class ChatCompactMediaItem: HostedRowItem, ChatCompactMediaHostedRow, ChatCompac
               !interaction.isMemberTagPreview,
               ChatCompactChrome.admitsMediaMessage(message, mode: interaction.mode, delivery: delivery, allowsPrivateContent: allowsPrivateContent),
               message.media.count == 1, ChatCompactForward.supports(message),
-              message.autoclearTimeout == nil || allowsViewOnce,
+              message.autoclearTimeout == nil || allowsViewOnce || TimgramSecretMedia.showsAsRegular(message), // TIMGRAM: Ghostgram shows self-destructing media as ordinary media.
               allowsPrivateContent || message.activeEphemeralReplacementMessage == nil,
               !ChatCompactChrome.hidesSecretMediaTimer(message),
               !data.isFakeMessage else { return false }

@@ -172,7 +172,7 @@ final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow,
               !interaction.isMemberTagPreview,
               ChatCompactChrome.admitsMediaMessage(message, mode: interaction.mode, delivery: true, allowsPrivateContent: false),
               render == .list ? ChatCompactForward.supports(message) : ChatCompactForward.supportsHiddenName(message) || ChatCompactForward.supports(message),
-              message.autoclearTimeout == nil || file.isVoice,
+              message.autoclearTimeout == nil || file.isVoice || TimgramSecretMedia.showsAsRegular(message), // TIMGRAM: Ghostgram shows self-destructing media as ordinary media.
               message.activeEphemeralReplacementMessage == nil,
               !ChatCompactChrome.hidesSecretMediaTimer(message),
               let chat = ChatCompactChrome.chat(message, interaction: interaction, isIncoming: message.isIncoming(interaction.interactionContext.account, render == .bubble), verified: true, status: true),
