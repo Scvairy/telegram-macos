@@ -125,7 +125,7 @@ private func mediaForMessage(message: Message, postbox: Postbox) -> Media? {
             }
         } else if let webpage = media as? TelegramMediaWebpage {
             if case let .Loaded(content) = webpage.content {
-                if GalleryHooks.shared.isExternalVideoPlayable(content) {
+                if GalleryHooks.shared.isExternalVideoPlayable(content), content.file?.isVideo != true { // TIMGRAM: open YouTube previews that carry a Telegram video natively.
                     return nil
                 } else {
                     if let file = content.file, lockdownFileRule(file, scope: .extended) != .allow {
@@ -184,7 +184,7 @@ fileprivate func itemFor(entry: ChatHistoryEntry, context: any AccountContextPro
                     if file.mimeType.hasPrefix("image/") {
                         return MGalleryPhotoItem(context, .message(entry), pagerSize)
                     } else if file.isVideo && file.isAnimated {
-                        return MGalleryGIFItem(context, .message(entry), pagerSize)
+                        return timgramGalleryGIFItem(context, .message(entry), pagerSize) // TIMGRAM: open GIFs in the video player for playback controls.
                     } else if file.isVideoFile {
                         return MGalleryVideoItem(context, .message(entry), pagerSize)
                     }
@@ -196,7 +196,7 @@ fileprivate func itemFor(entry: ChatHistoryEntry, context: any AccountContextPro
                     if file.mimeType.hasPrefix("image/") {
                         return MGalleryPhotoItem(context, .message(entry), pagerSize)
                     } else if file.isVideo && file.isAnimated {
-                        return MGalleryGIFItem(context, .message(entry), pagerSize)
+                        return timgramGalleryGIFItem(context, .message(entry), pagerSize) // TIMGRAM: open GIFs in the video player for playback controls.
                     } else if file.isVideoFile {
                         return MGalleryVideoItem(context, .message(entry), pagerSize)
                     }
@@ -582,7 +582,7 @@ public class GalleryViewer: NSResponder {
                     inserted.append((media.index, MGalleryPhotoItem(context, .instantMedia(media, parent), pagerSize)))
                 } else if let file = media.media as? TelegramMediaFile {
                     if file.isVideo && file.isAnimated {
-                        inserted.append((media.index, MGalleryGIFItem(context, .instantMedia(media, parent), pagerSize)))
+                        inserted.append((media.index, timgramGalleryGIFItem(context, .instantMedia(media, parent), pagerSize))) // TIMGRAM: open GIFs in the video player for playback controls.
                     } else if file.isVideo {
                         inserted.append((media.index, MGalleryVideoItem(context, .instantMedia(media, parent), pagerSize)))
                     }
@@ -625,7 +625,7 @@ public class GalleryViewer: NSResponder {
                     inserted.append((i, MGalleryPhotoItem(context, .media(media, i, parent), pagerSize)))
                 } else if let file = media as? TelegramMediaFile {
                     if file.isVideo && file.isAnimated {
-                        inserted.append((i, MGalleryGIFItem(context, .media(media, i, parent), pagerSize)))
+                        inserted.append((i, timgramGalleryGIFItem(context, .media(media, i, parent), pagerSize))) // TIMGRAM: open GIFs in the video player for playback controls.
                     } else if file.isVideo || file.isVideoFile {
                         inserted.append((i, MGalleryVideoItem(context, .media(media, i, parent), pagerSize)))
                     } else if file.isGraphicFile {
@@ -897,7 +897,7 @@ public class GalleryViewer: NSResponder {
                                     inserted.append((i, MGalleryPhotoItem(context, .instantMedia(media, message), pagerSize)))
                                 } else if let file = media.media as? TelegramMediaFile {
                                     if file.isVideo && file.isAnimated {
-                                        inserted.append((i, MGalleryGIFItem(context, .instantMedia(media, message), pagerSize)))
+                                        inserted.append((i, timgramGalleryGIFItem(context, .instantMedia(media, message), pagerSize))) // TIMGRAM: open GIFs in the video player for playback controls.
                                     } else if file.isVideo || file.isVideoFile {
                                         inserted.append((i, MGalleryVideoItem(context, .instantMedia(media, message), pagerSize)))
                                     }
@@ -1192,8 +1192,7 @@ public class GalleryViewer: NSResponder {
             }
         }
         
-        if let item = pager.selectedItem as? MGalleryGIFItem, chatMode == .history {
-            let file = item.media
+        if let item = pager.selectedItem, let file = item.timgramGIFFile, chatMode == .history { // TIMGRAM: GIFs may be video items.
             if file.isAnimated && file.isVideo {
                 let reference = item.entry.fileReference(file)
                 if savedGifs.contains(where: { $0.media.fileId == file.fileId }) {
@@ -1628,7 +1627,9 @@ public class GalleryViewer: NSResponder {
                         if fast {
 
                             let text: String
-                            if item is MGalleryVideoItem {
+                            if item.timgramIsGIF { // TIMGRAM: GIFs may be video items.
+                                text = L.galleryView.fastSaveGif1
+                            } else if item is MGalleryVideoItem {
                                  text = L.galleryView.fastSaveVideo1
                             } else if item is MGalleryGIFItem {
                                 text = L.galleryView.fastSaveGif1

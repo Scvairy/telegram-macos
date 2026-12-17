@@ -512,7 +512,9 @@ public class MGalleryItem: NSObject, Comparable, Identifiable {
 
     public var accessibilityText: String {
         let kind: String
-        if accessibilityIsVideo {
+        if timgramIsGIF { // TIMGRAM: GIFs may be video items.
+            kind = L.chat.listGIF
+        } else if accessibilityIsVideo {
             kind = L.voiceOver.commonVideo
         } else if self is MGalleryGIFItem {
             kind = L.chat.listGIF

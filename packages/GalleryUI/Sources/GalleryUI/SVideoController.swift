@@ -267,7 +267,7 @@ public class SVideoController: GenericViewController<SVideoView>, PictureInPictu
         guard !(player is ReleasedVideoContentView) else {
             return
         }
-        if let duration = reference.media.duration, duration < 30 {
+        if reference.media.isAnimated || (reference.media.duration ?? 30) < 30 { // TIMGRAM: GIFs loop in the video player.
             player.setActionAtEnd(.loop({ [weak self] in
                 Queue.mainQueue().async {
                     self?.updateIdleTimer()
