@@ -226,7 +226,7 @@ Read: [START_HERE §7](START_HERE.md#7-testing) "App builds", [XCODE27.md](../XC
 
 ## Land a change
 
-1. Work in your own worktree. Commit as `tmacos` with an empty email in Dubai time (`TZ=Asia/Dubai git -c user.name=tmacos -c user.email= commit`), explicit paths, no `.loomb`, no co-author lines.
+1. Work in your own worktree. Commit with explicit paths, no `.loomb`, no co-author lines.
 2. Check that no pin moved and no submodule became a symlink (the commands in START_HERE §11).
 3. Push through the queue: `TELEGRAMMACOS=<worktree> bash tools/push-worktree.sh <sha>…` from `../loom-ui-refactoring`. Never force-push.
 

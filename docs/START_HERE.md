@@ -412,7 +412,7 @@ Or lease a warm one for anything you will build (section 7). Keep local configur
 
 **Dictator changes.** `tools/agent-harness` is the `TelegramMessenger/Dictator` submodule. `tools/wt-warm.sh --link` leaves it empty, so check it out in your worktree with `git submodule update --init --recursive -- tools/agent-harness`, commit there, push to Dictator's `main`, then stage `git add -- tools/agent-harness` in Telegram and commit the new gitlink.
 
-**Commit:** author `tmacos` with an empty email (`git -c user.name=tmacos -c user.email= commit`; `git var GIT_AUTHOR_IDENT` must start with `tmacos <>`), Dubai time (`TZ=Asia/Dubai`), no `Co-Authored-By` or "Generated with" lines. Stage explicit paths, never `git add -A`. In a worktree you share, commit only your paths: `git commit --only -m "…" -- <paths>`.
+**Commit:** no `Co-Authored-By` or "Generated with" lines. Stage explicit paths, never `git add -A`. In a worktree you share, commit only your paths: `git commit --only -m "…" -- <paths>`.
 
 **Before pushing, check that no pin moved by accident** (section 9):
 ```
