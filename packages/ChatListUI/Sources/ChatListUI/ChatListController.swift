@@ -781,6 +781,9 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
         }
         
         if changedFolder {
+            if case .plain = self.mode {
+                TimgramLastFolder.save(ChatListUIHooks.shared.chatListFilterId(data.filter), accountId: context.account.id.int64) // TIMGRAM: remember the open folder for the next launch.
+            }
             self.removeRevealStateIfNeeded(nil)
             loomRows?.scrollToTop()
             self.genericView.searchView.change(state: .None,  true)
@@ -1496,6 +1499,10 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
             }))
         default:
             var first: Bool = true
+            var timgramRestoreFolderId: Int32? = nil
+            if case .plain = mode {
+                timgramRestoreFolderId = TimgramLastFolder.savedFolderId(accountId: context.account.id.int64) // TIMGRAM: restore the last folder once its tab loads.
+            }
             let hasAgents: Signal<Bool, NoError>
             if case .plain = mode {
                 hasAgents = (.single(false) |> then((AppActions.perform(.chatListAIChats, context, ()) ?? .single([])) |> map { !$0.isEmpty })) |> distinctUntilChanged |> deliverOnMainQueue
@@ -1509,7 +1516,10 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
                     current = current.withUpdatedTabs(tabs)
                         .withUpdatedSidebar(filters.sidebar)
                         .withUpdatedShowTags(filters.showTags)
-                    if !first, let updated = tabs.first(where: { ChatListUIHooks.shared.chatListFilterId($0) == ChatListUIHooks.shared.chatListFilterId(current.filter) }) {
+                    if let restoreId = timgramRestoreFolderId, !tabs.isEmpty { // TIMGRAM: restore the last folder once its tab loads.
+                        timgramRestoreFolderId = nil
+                        current = current.withUpdatedFilter(tabs.first(where: { ChatListUIHooks.shared.chatListFilterId($0) == restoreId }))
+                    } else if !first, let updated = tabs.first(where: { ChatListUIHooks.shared.chatListFilterId($0) == ChatListUIHooks.shared.chatListFilterId(current.filter) }) {
                         current = current.withUpdatedFilter(updated)
                     } else {
                         current = current.withUpdatedFilter(nil)

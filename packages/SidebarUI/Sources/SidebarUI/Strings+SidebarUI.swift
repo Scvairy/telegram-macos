@@ -102,6 +102,11 @@ enum L {
         static var errorSomeUserTooMany: String { Localization.translate(key: "SharedFolder.Error.SomeUserTooMany", hash: 0xa83dbb433aa1d407) }
     }
 
+    enum timgram {
+        static var foldersRememberLast: String { Localization.translate(key: "Timgram.Folders.RememberLast", hash: 0xef90484e0a97ba51) }
+        static var foldersRememberLastInfo: String { Localization.translate(key: "Timgram.Folders.RememberLast.Info", hash: 0x1a6bf99eb3d40cdd) }
+    }
+
     enum unscoped {
         static var unknownError: String { Localization.translate(key: "UnknownError", hash: 0xd3270e8817544a96) }
     }

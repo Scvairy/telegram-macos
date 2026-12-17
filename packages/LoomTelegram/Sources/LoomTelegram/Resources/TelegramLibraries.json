@@ -1049,6 +1049,8 @@
       {"name": "setSidebar","parameters": ["on"],"kind": "action","access": "app","summary": "Shows the folder tabs on the left (true) or at the top (false)."},
       {"name": "setTags","parameters": ["on"],"kind": "action","access": "app","summary": "Shows or hides folder tags in the chat list (Premium)."},
       {"name": "tagsPremium","kind": "action","access": "app","summary": "Shows the notice that folder tags need Premium, with Learn More opening the Premium feature."},
+      {"name": "rememberLast","kind": "source","access": "app","returnType": "bool","summary": "Source: true while the chat list reopens the folder that was open when the app quit (a Timgram setting for all accounts)."},
+      {"name": "setRememberLast","parameters": ["on"],"kind": "action","access": "app","summary": "Turns reopening the last open folder at launch on or off (a Timgram setting for all accounts)."},
       {"name": "addChats","parameters": ["id"],"kind": "action","access": "app","summary": "Opens the chat picker that adds chats to the folder with this id."},
       {"name": "share","parameters": ["id"],"kind": "action","access": "app","summary": "Opens the sharing of the shared folder with this id."},
       {"name": "deleteShared","parameters": ["id"],"kind": "action","access": "app","summary": "Starts deleting the shared folder with this id (its own confirmation, leaving its chats)."},
