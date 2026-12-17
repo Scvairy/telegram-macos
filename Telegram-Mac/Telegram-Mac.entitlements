@@ -20,5 +20,8 @@
 	<true/>
 	<key>com.apple.security.personal-information.location</key>
 	<true/>
+	<!-- TIMGRAM: use the iOS app’s key-value store for recent emoji and stickers. -->
+	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
+	<string>BELQ2VF8T9.me.scvairy.Timgram</string>
 </dict>
 </plist>

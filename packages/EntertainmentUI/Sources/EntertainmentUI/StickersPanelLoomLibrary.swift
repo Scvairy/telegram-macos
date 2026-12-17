@@ -561,7 +561,7 @@ enum StickersPanelLoomLibrary {
         var recent: [TelegramMediaFile] = []
         for entry in recentItems {
             guard recent.count < recentLimit else { break }
-            if let file = entry.contents.get(RecentMediaItem.self)?.media._parse(), let id = file.id, !seen.contains(id), file.isStaticSticker || file.isAnimatedSticker {
+            if let file = entry.contents.get(RecentMediaItem.self)?.media._parse(), let id = file.id, !seen.contains(id), file.isStaticSticker || file.isAnimatedSticker || file.isVideoSticker { // TIMGRAM: include cloud video stickers in recents.
                 if !file.isPremiumSticker || !premiumIsBlocked {
                     seen.insert(id)
                     recent.append(file)
