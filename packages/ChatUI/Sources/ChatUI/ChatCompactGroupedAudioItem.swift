@@ -243,7 +243,7 @@ final class ChatCompactGroupedAudioItem: HostedRowItem, ChatCompactMediaHostedRo
             let parameters = track.parameters
             parameters.showMedia = { [weak self, weak parameters] message in
                 guard let self else { return }
-                showChatGallery(context: self.context, message: message, self.interactionDelegate, parameters, type: message.containsSecretMedia ? .secret : .history,
+                showChatGallery(context: self.context, message: message, self.interactionDelegate, parameters, type: TimgramSecretMedia.showsAsRegular(message) ? .alone : message.containsSecretMedia ? .secret : .history, // TIMGRAM: shown self-destructing media is not in the photo index.
                                 chatMode: self.chatInteraction.mode, chatLocation: self.chatInteraction.chatLocation, contextHolder: self.chatInteraction.contextHolder(),
                                 cachedPeerData: self.chatInteraction.presentation.cachedData, analyticsContext: self.chatInteraction.captureAnalyticsContext())
             }

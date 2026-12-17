@@ -712,7 +712,7 @@ final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow,
     var stampFrame: CGRect { layout.stamp.offsetBy(dx: listStampShift, dy: 0) }
 
     private func openGallery(_ message: Message) {
-        showChatGallery(context: context, message: message, interactionDelegate, parameters, type: message.containsSecretMedia ? .secret : .history,
+        showChatGallery(context: context, message: message, interactionDelegate, parameters, type: TimgramSecretMedia.showsAsRegular(message) ? .alone : message.containsSecretMedia ? .secret : .history, // TIMGRAM: shown self-destructing media is not in the photo index.
                         chatMode: chatInteraction.mode, chatLocation: chatInteraction.chatLocation, contextHolder: chatInteraction.contextHolder(),
                         cachedPeerData: chatInteraction.presentation.cachedData, analyticsContext: chatInteraction.captureAnalyticsContext())
     }

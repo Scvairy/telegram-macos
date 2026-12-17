@@ -1864,11 +1864,6 @@ enum L {
         static func years(_ p1: Int) -> String { Localization.translate(key: "Timer.Years_other", pluralHashes: .init(zeroHolder: 0x6e7a3fc1aa83d539, zero: 0x321cf298a8cdf2d2, one: 0x7ac6aeed3111aaaf, two: 0x3d94a802ceea1597, few: 0xebb0f0d4e89d9d7e, many: 0x5ebadda502c67554, other: 0xfc0b1d8b6ded4095), [p1]) }
     }
 
-    enum timgram {
-        static var chatDeleted: String { Localization.translate(key: "Timgram.Chat.Deleted", hash: 0xcf9977a56ba36b4a) }
-        static func chatDeletedEdited(_ p1: String) -> String { Localization.translate(key: "Timgram.Chat.DeletedEdited", hash: 0x7b2f657e07497bad, [p1]) }
-    }
-
     enum touchBar {
         static var attach: String { Localization.translate(key: "TouchBar.Attach", hash: 0x2f7f086f2eb6c790) }
     }

@@ -15,10 +15,19 @@ enum TimgramDeletedMessages {
         return group.allSatisfy(\.ggIsDeleted)
     }
 
+    static let deletedMark = "\u{1F5D1}\u{FE0F}"
+    static let selfDestructingMark = "\u{1F4A3}"
+
     static func label(_ message: Message, group: [Message] = [], edited: String?) -> String? {
-        guard isDeleted(message, group: group) else { return nil }
-        guard let edited else { return L.timgram.chatDeleted }
-        return L.timgram.chatDeletedEdited(edited)
+        var marks: [String] = []
+        if (group.isEmpty ? [message] : group).contains(where: TimgramSecretMedia.showsAsRegular) {
+            marks.append(selfDestructingMark)
+        }
+        if isDeleted(message, group: group) {
+            marks.append(deletedMark)
+        }
+        guard !marks.isEmpty else { return nil }
+        return (marks + [edited].compactMap { $0 }).joined(separator: " ")
     }
 
     static func alpha(_ row: ChatHistoryMessageRow?) -> Double? {
@@ -30,9 +39,9 @@ enum TimgramDeletedMessages {
 }
 
 extension ChatCompactChrome {
-    static func timgramDeletedEdit(_ message: Message, interaction: ChatInteraction, presentation: TelegramPresentationTheme, isIncoming: Bool, lead: CGFloat, isList: Bool,
+    static func timgramMarkedEdit(_ message: Message, interaction: ChatInteraction, presentation: TelegramPresentationTheme, isIncoming: Bool, lead: CGFloat, isList: Bool,
                                    color: NSColor?, group: [Message]) -> Edit?? {
-        guard TimgramDeletedMessages.isDeleted(message, group: group), !interaction.isLogInteraction, !message.isScheduledMessage else { return nil }
+        guard !interaction.isLogInteraction, !message.isScheduledMessage else { return nil }
         let attribute = group.compactMap(\.editedAttribute).min(by: { $0.date < $1.date }) ?? message.editedAttribute
         let edited = attribute.flatMap { $0.isHidden ? nil : (primaryEdit(message, interaction: interaction, group: group)?.label ?? L.chat.messageEdited) }
         let suffix = attribute.map { " (\(DateSelectorUtil.chatFullDateFormatter.string(from: Date(timeIntervalSince1970: TimeInterval($0.date)))))" } ?? ""
