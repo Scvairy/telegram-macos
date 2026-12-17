@@ -650,19 +650,18 @@ final class GalleryVideoLoomLibrary {
         }
 
         menu.appearance = darkPalette.appearance
-        let event = NSApp.currentEvent ?? NSEvent.mouseEvent(
-            with: .leftMouseDown,
-            location: anchorView.convert(NSPoint(x: anchorView.bounds.midX, y: anchorView.bounds.midY), to: nil),
-            modifierFlags: [],
-            timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber,
-            context: nil,
-            eventNumber: 0,
-            clickCount: 1,
-            pressure: 1
-        )
-        if let event {
-            AppMenu.show(menu: menu, event: event, for: anchorView)
+        timgramShowGalleryVideoMenu(menu, loomView: loomView, anchorView: anchorView) { // TIMGRAM: open from the pressing tap so the release keeps the menu open, and above the full-screen player.
+            NSEvent.mouseEvent(
+                with: .leftMouseDown,
+                location: anchorView.convert(NSPoint(x: anchorView.bounds.midX, y: anchorView.bounds.midY), to: nil),
+                modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 1,
+                pressure: 1
+            )
         }
     }
 
@@ -680,9 +679,7 @@ final class GalleryVideoLoomLibrary {
         menu.delegate = menu
         fillAdMenu(menu, items: items, event: event, adId: adId)
         menu.appearance = darkPalette.appearance
-        if let event = NSApp.currentEvent {
-            AppMenu.show(menu: menu, event: event, for: anchorView)
-        }
+        timgramShowGalleryVideoMenu(menu, loomView: loomView, anchorView: anchorView) { nil } // TIMGRAM: open from the pressing tap so the release keeps the menu open, and above the full-screen player.
     }
 
     private func fillAdMenu(_ menu: ContextMenu, items: [Value], event: String, adId: Int) {
