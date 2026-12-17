@@ -674,6 +674,13 @@ final class SettingsRootImages: LoomImageSource {
         switch key {
         case "headerNext": return icons.generalNext
         case "settingsGeneral": return icons.settingsGeneral
+        // TIMGRAM: the Timgram settings row shows the app's own icon.
+        case "timgramAppIcon":
+            let appIcon = NSApp.applicationIconImage.precomposed(flipVertical: true, scale: System.backingScale)
+            return generateImage(NSMakeSize(24, 24), contextGenerator: { size, ctx in
+                ctx.clear(CGRect(origin: CGPoint(), size: size))
+                ctx.draw(appIcon, in: CGRect(origin: CGPoint(), size: size).insetBy(dx: -2, dy: -2))
+            }, scale: System.backingScale)
         case "settingsGeneralActive": return icons.settingsGeneralActive
         case "settingsStories": return icons.settingsStories
         case "settingsStoriesActive": return icons.settingsStoriesActive
