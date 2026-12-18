@@ -374,7 +374,9 @@ private func fetchCachedAnimatedStickerRepresentation(account: Account, resource
                             let memoryData = malloc(bufferSize)!
                             let frameData = memoryData.assumingMemoryBound(to: UInt8.self)
                             
-                            if renderer.renderFrameIfPossible(with: 0, into: frameData, width: Int32(s.w), height: Int32(s.h), bytesPerRow: Int32(bytesPerRow)) {
+                            // TIMGRAM: the requested frame, clamped to the animation, instead of always frame 0 (notification custom emoji)
+                            let frameIndex = max(0, min(Int32(clamping: representation.frame), renderer.endFrame() - 1))
+                            if renderer.renderFrameIfPossible(with: frameIndex, into: frameData, width: Int32(s.w), height: Int32(s.h), bytesPerRow: Int32(bytesPerRow)) {
                                 image = generateImagePixel(representation.size, scale: 2, pixelGenerator: { (_, pixelData, bytesPerRow) in
                                     memcpy(pixelData, frameData, bufferSize)
                                 })

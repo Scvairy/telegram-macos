@@ -330,7 +330,11 @@ final class UNUserNotificationsNew : UNUserNotifications, UNUserNotificationCent
         content.title = notification.title ?? ""
         content.body = notification.informativeText ?? ""
         content.subtitle = notification.subtitle ?? ""
-        
+        // TIMGRAM: the body with custom emoji glyphs; macOS draws it from the private attributedBody
+        if #available(macOS 15.0, *), let identifier = notification.identifier, let body = TimgramNotificationBodies.take(for: identifier), content.responds(to: NSSelectorFromString("setAttributedBody:")) {
+            content.setValue(body, forKey: "attributedBody")
+        }
+
         if notification.hasReplyButton {
             content.categoryIdentifier = UNNotification.replyCategory
         }
