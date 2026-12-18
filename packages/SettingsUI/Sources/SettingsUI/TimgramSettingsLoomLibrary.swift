@@ -38,8 +38,10 @@ enum TimgramSettingsLoomLibrary {
             let antiDelete = combineLatest(antiDeleteSwitches.map { key, setting in setting.signal |> map { (key, $0) } })
             let rememberLast = Promise<Bool>()
             let stopObserving = TimgramLastFolder.observeEnabled { rememberLast.set(.single($0)) }
-            let disposable = (combineLatest(ghost, antiDelete, rememberLast.get()) |> deliverOnMainQueue).start(next: { ghost, antiDelete, rememberLast in
-                var fields: [String: Value] = ["ready": .bool(true), "rememberLastFolder": .bool(rememberLast)]
+            let keepReadChats = Promise<Bool>()
+            let stopObservingKeepRead = TimgramKeepReadChats.observeEnabled { keepReadChats.set(.single($0)) }
+            let disposable = (combineLatest(ghost, antiDelete, rememberLast.get(), keepReadChats.get()) |> deliverOnMainQueue).start(next: { ghost, antiDelete, rememberLast, keepReadChats in
+                var fields: [String: Value] = ["ready": .bool(true), "rememberLastFolder": .bool(rememberLast), "keepReadChats": .bool(keepReadChats)]
                 for (key, value) in ghost + antiDelete {
                     fields[key] = .bool(value)
                 }
@@ -48,12 +50,15 @@ enum TimgramSettingsLoomLibrary {
             return {
                 disposable.dispose()
                 stopObserving()
+                stopObservingKeepRead()
             }
         }
         libraries.implementAction("timgramSettings.toggle") { args, _ in
             let field = args.first?.text ?? ""
             if field == "rememberLastFolder" {
                 TimgramLastFolder.setEnabled(!TimgramLastFolder.isEnabled)
+            } else if field == "keepReadChats" {
+                TimgramKeepReadChats.setEnabled(!TimgramKeepReadChats.isEnabled)
             } else if let setting = ghostSwitches[field] {
                 setting.set(!setting.value(for: account), for: account)
             } else if let setting = antiDeleteSwitches[field] {

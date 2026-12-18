@@ -1058,6 +1058,8 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
 
         
         let hiddenChats = HiddenChatsContext.context(for: context.account)
+        // TIMGRAM: chats read in a folder that hides read ones stay until the user switches folders (ChatListKeptReadPeers).
+        let keptReadPeers = ChatListKeptReadPeers()
         let chatHistoryView: Signal<(ChatListViewUpdate, FilterData, Bool, ChatFolderUpdates?), NoError> = combineLatest(filterSignal |> distinctUntilChanged(isEqual: { lhs, rhs in
             return lhs.filter == rhs.filter && lhs.request == rhs.request
         }), hiddenChats.visibility) |> mapToSignal { data, visibility in
@@ -1077,7 +1079,8 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
             } else {
                 updates = .single(nil)
             }
-            let signal = combineLatest(archiveState, updates, chatListViewForLocation(chatListLocation: mode.location, location: data.request, filter: filtersHiddenChats ? visibility.apply(to: baseFilter) : baseFilter, account: context.account))
+            keptReadPeers.resetIfFolderChanged(data.filter)
+            let signal = combineLatest(archiveState, updates, chatListViewForLocation(chatListLocation: mode.location, location: data.request, filter: filtersHiddenChats ? visibility.apply(to: baseFilter) : baseFilter, account: context.account, keptReadPeers: TimgramKeepReadChats.isEnabled ? keptReadPeers : nil))
             return  signal |> map { archiveState, updates, view in
                 var view = view
                 if filtersHiddenChats {

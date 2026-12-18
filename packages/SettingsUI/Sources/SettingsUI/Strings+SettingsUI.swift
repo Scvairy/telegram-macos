@@ -1190,8 +1190,9 @@ enum L {
     }
 
     enum timgram {
+        static var foldersInfo: String { Localization.translate(key: "Timgram.Folders.Info", hash: 0x000219ef974e235a) }
+        static var foldersKeepReadChats: String { Localization.translate(key: "Timgram.Folders.KeepReadChats", hash: 0x9802fddcbca3d7bb) }
         static var foldersRememberLast: String { Localization.translate(key: "Timgram.Folders.RememberLast", hash: 0xef90484e0a97ba51) }
-        static var foldersRememberLastInfo: String { Localization.translate(key: "Timgram.Folders.RememberLast.Info", hash: 0x1a6bf99eb3d40cdd) }
         static var settingsAntiDeleteEditHistory: String { Localization.translate(key: "Timgram.Settings.AntiDelete.EditHistory", hash: 0x21b3c01b6898c628) }
         static var settingsAntiDeleteEnabled: String { Localization.translate(key: "Timgram.Settings.AntiDelete.Enabled", hash: 0xcf6136d595997f70) }
         static var settingsAntiDeleteExcludeBots: String { Localization.translate(key: "Timgram.Settings.AntiDelete.ExcludeBots", hash: 0x2f958d91cd3f4324) }

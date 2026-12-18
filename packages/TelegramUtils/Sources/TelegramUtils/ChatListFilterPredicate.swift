@@ -279,12 +279,17 @@ private func applyCommunityChatListSummaries(_ list: EngineChatList, account: Ac
     }
 }
 
-public func chatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListIndexRequest, filter: ChatListFilter?, account: Account) -> Signal<ChatListViewUpdate, NoError> {
+// TIMGRAM: `keptReadPeers` keeps chats read in a folder that hides read ones (ChatListKeptReadPeers.swift).
+public func chatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListIndexRequest, filter: ChatListFilter?, account: Account, keptReadPeers: ChatListKeptReadPeers? = nil) -> Signal<ChatListViewUpdate, NoError> {
     switch chatListLocation {
     case let .chatList(groupId):
         return communityFilterCategories(account: account)
         |> mapToSignal { communityCategories -> Signal<ChatListViewUpdate, NoError> in
-            let filterPredicate = chatListFilterPredicate(for: filter, communityCategories: communityCategories)
+            var filterPredicate = chatListFilterPredicate(for: filter, communityCategories: communityCategories)
+            // TIMGRAM: a folder that hides read chats keeps the ones read while it is shown.
+            if let keptReadPeers, let predicate = filterPredicate, filter?.data?.excludeRead == true {
+                filterPredicate = keptReadPeers.wrap(predicate)
+            }
             switch location {
             case let .Initial(count, st):
                 let signal = account.viewTracker.tailChatListView(groupId: groupId, filterPredicate: filterPredicate, count: count)
