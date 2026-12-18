@@ -57,7 +57,7 @@ extension ChatCompactChrome {
         let attribute = group.compactMap(\.editedAttribute).min(by: { $0.date < $1.date }) ?? message.editedAttribute
         let edited = attribute.flatMap { $0.isHidden ? nil : (primaryEdit(message, interaction: interaction, group: group)?.label ?? L.chat.messageEdited) }
         let suffix = attribute.map { " (\(DateSelectorUtil.chatFullDateFormatter.string(from: Date(timeIntervalSince1970: TimeInterval($0.date)))))" } ?? ""
-        let string = NSAttributedString.initialize(string: edited ?? "\u{2009}", color: gray, font: isList ? .normal(.short) : .normal(.small))
+        let string = NSAttributedString.initialize(string: edited ?? ".", color: edited == nil ? .clear : gray, font: isList ? .normal(.short) : .normal(.small))
         guard let label = line(string, interactions: TextViewInteractions()) else { return .some(nil) }
         var rect = bounds.focus(label.layoutSize)
         rect.origin.x = x + (edited == nil ? 0 : 2)
