@@ -801,9 +801,6 @@ public final class ChatInteraction: NSObject {
     
     public var showEmojiUseTooltip:()->Void = { }
     public var restartTopic: ()->Void = { }
-    // TIMGRAM: the Mark as Read header panel of a chat whose reads are held (TimgramReadHold).
-    public var timgramMarkAsRead: ()->Void = { }
-    public var timgramMarkAsReadShown = false
     public var openSetPeerAvatar: ()->Void = { }
     public var revealMedia:(Message)->Void = { _ in }
     public var toggleTranslate:()->Void = { }
@@ -1925,7 +1922,6 @@ public final class ChatInteraction: NSObject {
         self.showDeleterSetup = { _ in }
         self.showEmojiUseTooltip = { }
         self.restartTopic = { }
-        self.timgramMarkAsRead = { }
         self.openSetPeerAvatar = { }
         self.revealMedia = { _ in }
         self.toggleTranslate = { }

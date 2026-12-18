@@ -1,8 +1,0 @@
-import chatHeader
-import "./chat.header.part.panels.loom"
-
-meta background = "clear"
-meta acceptsFocus = false
-meta structuralAnimation = 0
-
-HeaderTimgramMarkAsRead(ns: "")

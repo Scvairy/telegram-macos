@@ -48,8 +48,6 @@ struct ChatHeaderState : Identifiable, Equatable {
         case promo(EngineChatList.AdditionalItem.PromoInfo.Content)
         case pendingRequests(Int, [PeerInvitationImportersState.Importer])
         case restartTopic
-        // TIMGRAM: Mark as Read for a chat whose reads are held (TimgramReadHold).
-        case timgramMarkAsRead
         case removePaidMessages(Peer, StarsAmount)
         case setBotPhoto
         
@@ -108,8 +106,6 @@ struct ChatHeaderState : Identifiable, Equatable {
                 return 10
             case .setBotPhoto:
                 return 11
-            case .timgramMarkAsRead:
-                return 12
             }
         }
 
@@ -271,7 +267,7 @@ struct ChatHeaderState : Identifiable, Equatable {
             height += 36
         case .requestChat:
             height += 36
-        case .restartTopic, .timgramMarkAsRead:
+        case .restartTopic:
             height += 36
         case .removePaidMessages:
             height += 40
@@ -286,7 +282,7 @@ struct ChatHeaderState : Identifiable, Equatable {
             return false
         }
         switch main {
-        case .pinned, .restartTopic, .timgramMarkAsRead, .search(_, _, _, nil, _, _):
+        case .pinned, .restartTopic, .search(_, _, _, nil, _, _):
             return true
         default:
             return false

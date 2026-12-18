@@ -1124,6 +1124,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         let chatLocationContextHolder = self.chatLocationContextHolder
         let commentsOpeningView = self.commentsOpeningView
         let openingChatLocation = self.chatLocation
+        let timgramReadHold = self.timgramReadHold
 
         let historyViewUpdate1 = location.get() |> deliverOn(queue)
         |> mapToSignal { inputLocation -> Signal<(ChatHistoryViewUpdate, TableSavingSide?, ChatHistoryLocationInput, ChatLocation), NoError> in
@@ -1153,6 +1154,10 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                                 ChatHistoryTrace.log("core.update location=\(location) \(ChatController.traceDescription(viewUpdate))")
                             }
                             #endif
+                            // TIMGRAM: a held chat's live read edge places its Unread Messages row (TimgramReadHold).
+                            if case let .HistoryView(view, _, _, _) = viewUpdate {
+                                timgramReadHold.noteHistoryView(view)
+                            }
                             if hiddenChatsFloor != nil {
                                 maxReadIndex.set(nil)
                                 didSetReadIndex = true
@@ -1524,7 +1529,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         let historyStructure = combineLatest(queue: queue,
                                                   historyWithAnimatedEmoji |> map { (historyGeneration.modify { $0 + 1 }, $0) },
                                                   historyTheme,
-                                                  maxReadIndex.get(),
+                                                  timgramReadHold.unreadIndex(maxReadIndex.get()), // TIMGRAM: held chats show Unread Messages at the live read edge.
                                                   searchState.get(),
                                                   messageEffects,
                                                   savedMessageTags,
