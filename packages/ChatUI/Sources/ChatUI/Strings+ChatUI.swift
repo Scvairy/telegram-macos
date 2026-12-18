@@ -1865,7 +1865,7 @@ enum L {
     }
 
     enum timgram {
-        static var chatMarkAsRead: String { Localization.translate(key: "Timgram.Chat.MarkAsRead", hash: 0xdbbac7f06372125c) }
+        static var chatTapToRead: String { Localization.translate(key: "Timgram.Chat.TapToRead", hash: 0xafbf7fccec94ffcd) }
     }
 
     enum touchBar {

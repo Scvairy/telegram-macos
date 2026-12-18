@@ -1152,8 +1152,6 @@ public class ChatControllerView : View, ChatInputDelegate {
 
     let history: ChatHistoryViewport
     private(set) var loomHistoryList: ChatLoomHistoryListHost?
-    // TIMGRAM: Mark as Read on the Unread Messages row of a chat whose reads are held (TimgramReadHold).
-    var timgramMarkAsReadPill: TimgramMarkAsReadPill?
     private(set) var screenHost: ChatScreenLoomHost?
     var screenLayout: ChatScreenLoomLayout?
     var screenNavCounts: [ChatScreenChromeHost.Button: Int32] = [:]
@@ -1534,11 +1532,9 @@ public class ChatControllerView : View, ChatInputDelegate {
             loomHistoryList.list.stickRowsStartHidden = true
             loomHistoryList.model.onScroll = { [weak self] in
                 self?.followGradientsToScroll()
-                self?.timgramMarkAsReadPill?.update() // TIMGRAM: TimgramReadHold
             }
             loomHistoryList.model.onItems = { [weak self] _ in
                 self?.followGradientsToScroll()
-                self?.timgramMarkAsReadPill?.update() // TIMGRAM: TimgramReadHold
             }
         }
 
@@ -1579,7 +1575,6 @@ public class ChatControllerView : View, ChatInputDelegate {
     public override func layout() {
         super.layout()
         updateFrame(frame, inset: currentHeaderInset, transition: .immediate)
-        timgramMarkAsReadPill?.update() // TIMGRAM: TimgramReadHold
     }
 
     var previousHeaderInsets: (stick: CGFloat, content: CGFloat)?
@@ -1671,7 +1666,6 @@ public class ChatControllerView : View, ChatInputDelegate {
         }
         previousHeaderInsets = (stick, content)
         history.updateStickInset(stick, animated: animated)
-        timgramMarkAsReadPill?.update() // TIMGRAM: TimgramReadHold
         if history.contentInsets.top != content {
             var anchor = heldOpeningHistoryAnchor()
             anchor?.offsetBelowInset -= content - history.contentInsets.top

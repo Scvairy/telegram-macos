@@ -1247,6 +1247,38 @@ final class ChatLoomTextBubbleTests: XCTestCase {
         _ = try drawnDocument()
     }
 
+    // TIMGRAM: the held separator is the only row with a read action.
+    func testHeldUnreadBarUsesItsEntireBackground() throws {
+        let index = MessageIndex.absoluteLowerBound()
+        let entry = ChatHistoryEntry.UnreadEntry(index, .bubble, TelegramTheme.theme, .init(nil, .init()))
+        let text = ChatLoomUnreadRowItem.heldText("Unread messages.\nTap to read", presentation: TelegramTheme.theme)
+        XCTAssertEqual(text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor, TelegramTheme.theme.colors.grayText)
+        XCTAssertEqual(text.attribute(.foregroundColor, at: text.length - 1, effectiveRange: nil) as? NSColor, TelegramTheme.theme.colors.accent)
+        let layout = try XCTUnwrap(ChatLoomUnreadRowItem.prepare(text))
+        var taps = 0
+        let item = try XCTUnwrap(ChatLoomUnreadRowItem(NSMakeSize(320, 32), entry: entry, presentation: TelegramTheme.theme, text: layout, timgramRead: { taps += 1 }))
+        let row = try XCTUnwrap(ChatLoomDrawnService.unread(item, width: 320, height: item.height))
+        XCTAssertTrue(row.families.contains(.service))
+        XCTAssertEqual(row.regions.count, 1)
+        let hit = try XCTUnwrap(row.regions.first)
+        XCTAssertEqual(hit.frame.width, 320 - ChatHistoryMetrics.current.unreadHorizontalInset * 2)
+        XCTAssertEqual(item.text.string as String, "Unread messages. Tap to read")
+        XCTAssertEqual(item.text.lines.count, 1)
+        let minimumWidth = item.text.size.width + 2 * ChatHistoryMetrics.current.unreadHorizontalInset
+        let shortHeight = item.height
+        _ = item.makeSize(minimumWidth - 1)
+        XCTAssertEqual(item.text.string as String, "Unread messages.\nTap to read")
+        XCTAssertEqual(item.text.lines.count, 2)
+        XCTAssertGreaterThan(item.height, shortHeight)
+        _ = item.makeSize(minimumWidth)
+        XCTAssertEqual(item.text.lines.count, 1)
+        XCTAssertEqual(item.height, shortHeight)
+        XCTAssertTrue(ChatLoomDrawnService.perform(hit.region, item: item))
+        XCTAssertEqual(taps, 1)
+        let plain = try XCTUnwrap(ChatLoomUnreadRowItem(NSMakeSize(320, 32), entry: entry, presentation: TelegramTheme.theme, text: layout))
+        XCTAssertTrue(try XCTUnwrap(ChatLoomDrawnService.unread(plain, width: 320, height: plain.height)).regions.isEmpty)
+    }
+
     func testPublishedRowUpdateStagesAgainstTheIncomingRowItem() throws {
         let document = try drawnDocument()
         let owner = ChatLoomDrawnRows(textOffset: 0, shape: .direct, options: .init(measures: true))

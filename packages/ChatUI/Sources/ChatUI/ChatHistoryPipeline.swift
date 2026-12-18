@@ -84,7 +84,7 @@ func prepareEntries(from fromView:ChatHistoryView?, to toView:ChatHistoryView, t
                            preparesOpeningText: preparesOpeningText, unreadText: unreadText, headers: headers, userInfo: userInfo, separators: separators, services: services, attachments: attachments, media: media, visibleRows: visibleRows)
     }
     let unread = toView.filteredEntries.first(where: { $0.stableId == .unread })
-    let unreadText = unread.map { ChatLoomUnreadRowItem.text(presentation: $0.entry.additionalData.chatTheme ?? theme) }
+    let unreadText = unread.map { ChatLoomUnreadRowItem.text(presentation: $0.entry.additionalData.chatTheme ?? theme, held: $0.timgramRead != nil) } // TIMGRAM: prepare the accented label while held.
     var headers: [ChatHistoryEntryId: ChatLoomHistoryHeaderItem.Content] = [:]
     let headerEntries = interaction.mode.isThreadMode || interaction.mode.isTopicMode || interaction.peerId == repliesPeerId
         ? toView.filteredEntries[...]
@@ -313,7 +313,7 @@ private func makeHistoryEntries(from fromView: ChatHistoryView?, to toView: Chat
             let presentation: TelegramPresentationTheme = entry.entry.additionalData.chatTheme ?? theme
             
             let item: HostedRowItem
-            if let unreadText, let unread = ChatLoomUnreadRowItem(initialSize, entry: entry.entry, presentation: presentation, text: unreadText) {
+            if let unreadText, let unread = ChatLoomUnreadRowItem(initialSize, entry: entry.entry, presentation: presentation, text: unreadText, timgramRead: entry.timgramRead) { // TIMGRAM: route clicks to the held chat.
                 item = unread
             } else if let card = ChatCompactEmbeddedCardItem.make(initialSize, entry: entry.entry, interaction: interaction) {
                 item = card

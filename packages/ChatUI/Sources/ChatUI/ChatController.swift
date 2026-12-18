@@ -451,9 +451,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
 
     private let maxVisibleIncomingMessageIndex = ValuePromise<MessageIndex>(ignoreRepeated: true)
     let readHistoryDisposable = MetaDisposable()
-    // TIMGRAM: a chat on screen when the app is left reads nothing on return until Mark as Read.
+    // TIMGRAM: a chat on screen when the app is left holds reads until the unread bar is tapped, a send, or departure.
     let timgramReadHold = TimgramReadHold()
-    let timgramReadHoldDisposable = MetaDisposable()
 
     let chatLocationContextHolder: Atomic<ChatLocationContextHolder?>
 
@@ -1546,10 +1545,19 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         let visibleHistoryRows: () -> NSRange? = { [weak self] in
             self?.genericView.history.visibleRows()
         }
+        // TIMGRAM: refresh the normal visible-message read boundary before opening the gate.
+        let timgramReadVisible: () -> Void = { [weak self] in
+            guard let self, self.timgramReadHold.isHeld else { return }
+            self.updateMaxVisibleReadIncomingMessageIndex(.absoluteLowerBound())
+            self.heavyScrollWork?(self.genericView.scroll)
+            self.timgramReadHold.release()
+        }
         let liveEdgeHeldBack = self.liveEdgeHeldBack
         let historyViewTransition = combineLatest(queue: queue, historyStructure, historyOverlay, liveEdgeHeldBack.get()) |> mapToQueue { structure, overlay, heldBack -> Signal<(ChatHistoryTransition, ChatHistoryCombinedInitialData, Bool, ChatHistoryView, ChatHistoryOpeningPosition?), NoError> in
             let (generation, values) = structure
-            let ((historyGenerationValue, historyAndAnimatedEmoji), historyTheme, maxReadIndex, searchState, messageEffects, savedMessageTags, customChannelDiscussionReadState, customThreadOutgoingReadState, updatingMedia, adMessages, reactions, peerView, recommendedChannels) = values
+            let ((historyGenerationValue, historyAndAnimatedEmoji), historyTheme, timgramSeparator, searchState, messageEffects, savedMessageTags, customChannelDiscussionReadState, customThreadOutgoingReadState, updatingMedia, adMessages, reactions, peerView, recommendedChannels) = values
+            // TIMGRAM: the unread row carries its action only while reads are held.
+            let maxReadIndex = timgramSeparator.index
             let (appearance, uiState) = historyTheme
             let previousOverlayStep = lastOverlayStep.swap((generation, overlay))
             let overlayChangedIds = previousOverlayStep.flatMap { $0.generation == generation ? overlay.changedIds(from: $0.overlay) : nil }
@@ -1754,7 +1762,11 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                             return entry.withUpdatedRenderType(.bubble)
                         }
                         return entry
-                    }.map { ChatWrappedEntry(appearance: AppearanceWrapperEntry(entry: $0, appearance: appearance), tag: view.tag, commentDiscussionGroupId: commentDiscussionGroupId) }
+                    }.map { entry in
+                        // TIMGRAM: the separator is its own read button, with no floating view.
+                        ChatWrappedEntry(appearance: AppearanceWrapperEntry(entry: entry, appearance: appearance), tag: view.tag, commentDiscussionGroupId: commentDiscussionGroupId,
+                                         timgramRead: timgramSeparator.actionable && entry.stableId == .unread ? timgramReadVisible : nil)
+                    }
                     }
                     let buildEntries: () -> [ChatWrappedEntry] = {
                         project(ChatHistoryViewPatch.Slice(entries: msgEntries, atStart: true, atEnd: true))
@@ -1920,7 +1932,6 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         }
         // TIMGRAM: a chat on screen when the app was left holds its reads on return (TimgramReadHold).
         canRead = combineLatest(canRead, self.timgramReadHold.held) |> map { $0 && !$1 }
-        self.timgramInstallReadHold()
         if self.mode == .preview {
             canRead = .single(false)
         }

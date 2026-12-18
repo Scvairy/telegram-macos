@@ -38,6 +38,7 @@ struct ChatLoomDrawnService {
     }
 
     enum Region: Equatable {
+        case timgramRead // TIMGRAM: hit region of the held unread bar.
         case datePill
         case text
         case photo
@@ -189,7 +190,11 @@ struct ChatLoomDrawnService {
         let metrics = ChatHistoryMetrics.current
         let offset = item.hasVerticalTopic ? metrics.serviceVerticalTopicOffset : 0
         guard let (background, origin) = unreadFrames(textSize: item.text.size, width: width, height: height, offset: offset) else { return nil }
-        var result = Self(kind: .unread, families: [])
+        // TIMGRAM: register the entire bar with the standard service-row click handler.
+        var result = Self(kind: .unread, families: item.timgramRead == nil ? [] : [.service], requiresEnabledFamilies: false)
+        if item.timgramRead != nil {
+            result.regions.append((.timgramRead, background))
+        }
         result.layers.append(.fill(background, item.presentation.colors.grayBackground, radius: metrics.unreadRadius))
         result.layers.append(.preparedText("u", item.text, origin))
         return result
@@ -658,6 +663,8 @@ extension ChatLoomDrawnService {
         case let (.topic, item as ChatHistoryTopicSeparator):
             guard case let .topicSeparator(_, type, _, _) = item.entry else { return false }
             item.interaction?.updateChatLocationThread(type.threadId)
+        case let (.timgramRead, item as ChatLoomUnreadRowItem): // TIMGRAM: resume visible reads.
+            item.timgramRead?()
         case let (.datePill, item as ChatHistoryDateSeparator):
             ChatLoomDrawnRowActions.openDate(item)
         case let (.logAvatar, item as ChatCompactEventLogServiceItem):
