@@ -30,6 +30,10 @@ enum ChatHeaderLoomPanels {
         libraries.implementAction("chatHeader.restartTopic") { [weak chatInteraction] _, _ in
             chatInteraction?.restartTopic()
         }
+        // TIMGRAM: the Mark as Read panel ends the chat's read hold (TimgramReadHold).
+        libraries.implementAction("chatHeader.timgramMarkAsRead") { [weak chatInteraction] _, _ in
+            chatInteraction?.timgramMarkAsRead()
+        }
         libraries.implementSource("chatHeader.panel") { _, _, push in
             let disposable = panel.start(next: { push($0) })
             return { disposable.dispose() }
@@ -132,6 +136,9 @@ enum ChatHeaderLoomPanels {
         switch main {
         case .restartTopic:
             return ChatRestartTopicLoomView.self
+        // TIMGRAM: Mark as Read panel (TimgramReadHold).
+        case .timgramMarkAsRead:
+            return TimgramMarkAsReadLoomView.self
         case .addContact:
             return ChatAddContactLoomView.self
         case .shareInfo:
@@ -205,6 +212,9 @@ enum ChatHeaderLoomPanels {
             return "pendingrequests"
         case is ChatRestartTopicLoomView:
             return "restarttopic"
+        // TIMGRAM: Mark as Read panel (TimgramReadHold).
+        case is TimgramMarkAsReadLoomView:
+            return "timgrammarkasread"
         case is ChatGroupCallLoomView:
             return "groupcall"
         case is ChatTranslateLoomView:
@@ -376,6 +386,11 @@ struct ChatHeaderLoomMotion: Equatable {
 
 final class ChatRestartTopicLoomView: ChatHeaderLoomPanelView {
     override class var screenId: String { "chat.header.restarttopic" }
+}
+
+// TIMGRAM: Mark as Read panel (TimgramReadHold).
+final class TimgramMarkAsReadLoomView: ChatHeaderLoomPanelView {
+    override class var screenId: String { "chat.header.timgrammarkasread" }
 }
 
 final class ChatAddContactLoomView: ChatHeaderLoomPanelView {

@@ -39,6 +39,8 @@ component HeaderSlot(s, isInline = false) {
     let ns = s.key + "|"
     if s.kind == "restarttopic" {
         HeaderRestartTopic(ns: ns)
+    } else if s.kind == "timgrammarkasread" { // TIMGRAM: Mark as Read panel (TimgramReadHold).
+        HeaderTimgramMarkAsRead(ns: ns)
     } else if p != nil {
         if s.kind == "monoforum" {
             HeaderMonoforum(p: p, width: slotWidth(isInline), ns: ns, motion: true)

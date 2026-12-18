@@ -6,7 +6,7 @@ meta swipeBackUsesDistanceThreshold = true
 
 import timgramSettings
 
-state data = ["ready": false, "ghostMode": false, "hideReadReceipts": false, "hideStoryViews": false, "hideOnline": false, "hideTyping": false, "antiDelete": false, "keepOwn": false, "keepSelfDestructing": false, "secretChats": false, "keepMedia": false, "editHistory": false, "excludeGroups": false, "excludeChannels": false, "excludeBots": false, "rememberLastFolder": false, "keepReadChats": false] from timgramSettings.state()
+state data = ["ready": false, "ghostMode": false, "hideReadReceipts": false, "hideStoryViews": false, "hideOnline": false, "hideTyping": false, "antiDelete": false, "keepOwn": false, "keepSelfDestructing": false, "secretChats": false, "keepMedia": false, "editHistory": false, "excludeGroups": false, "excludeChannels": false, "excludeBots": false, "rememberLastFolder": false, "keepReadChats": false, "holdReadsOnReturn": false] from timgramSettings.state()
 
 on toggle(id) { timgramSettings.toggle(id) }
 
@@ -67,5 +67,11 @@ SettingsScreen {
             SwitchRow(title: l10n("Timgram.Folders.KeepReadChats"), on: data.keepReadChats, id: "keepReadChats")
         }
         Footer(text: l10n("Timgram.Folders.Info"))
+        SectionGap()
+        Header(text: l10n("Timgram.Settings.Chats.Header"))
+        Card {
+            SwitchRow(title: l10n("Timgram.Settings.HoldReadsOnReturn"), on: data.holdReadsOnReturn, id: "holdReadsOnReturn")
+        }
+        Footer(text: l10n("Timgram.Settings.HoldReadsOnReturn.Info"))
     }
 }

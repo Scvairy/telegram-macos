@@ -31,7 +31,7 @@ final class TimgramSettingsFlowTests: XCTestCase {
 
     private static func state(ghostMode: Bool, antiDelete: Bool = false) -> Value {
         var fields: [String: Value] = ["ready": .bool(true), "ghostMode": .bool(ghostMode), "antiDelete": .bool(antiDelete)]
-        for key in ["hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping", "rememberLastFolder", "keepReadChats", "keepOwn", "keepSelfDestructing",
+        for key in ["hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping", "rememberLastFolder", "keepReadChats", "holdReadsOnReturn", "keepOwn", "keepSelfDestructing",
                     "secretChats", "keepMedia", "editHistory", "excludeGroups", "excludeChannels", "excludeBots"] {
             fields[key] = .bool(false)
         }
@@ -71,16 +71,16 @@ final class TimgramSettingsFlowTests: XCTestCase {
         let h = Harness()
         let runtime = try runtime(h)
         h.push?(Self.state(ghostMode: false))
-        XCTAssertEqual(ids(runtime), ["ghostMode"] + Self.antiDeleteBase + ["rememberLastFolder", "keepReadChats"])
+        XCTAssertEqual(ids(runtime), ["ghostMode"] + Self.antiDeleteBase + ["rememberLastFolder", "keepReadChats", "holdReadsOnReturn"])
         h.push?(Self.state(ghostMode: true))
-        XCTAssertEqual(ids(runtime), ["ghostMode", "hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping"] + Self.antiDeleteBase + ["rememberLastFolder", "keepReadChats"])
+        XCTAssertEqual(ids(runtime), ["ghostMode", "hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping"] + Self.antiDeleteBase + ["rememberLastFolder", "keepReadChats", "holdReadsOnReturn"])
     }
 
     func testDeletedMessageOptionsShowOnlyWhileSaving() throws {
         let h = Harness()
         let runtime = try runtime(h)
         h.push?(Self.state(ghostMode: false, antiDelete: true))
-        XCTAssertEqual(ids(runtime), ["ghostMode"] + Self.antiDeleteBase + ["keepMedia", "secretChats", "excludeGroups", "excludeChannels", "excludeBots", "rememberLastFolder", "keepReadChats"])
+        XCTAssertEqual(ids(runtime), ["ghostMode"] + Self.antiDeleteBase + ["keepMedia", "secretChats", "excludeGroups", "excludeChannels", "excludeBots", "rememberLastFolder", "keepReadChats", "holdReadsOnReturn"])
         for id in ["antiDelete", "keepMedia", "excludeBots"] {
             try tap(runtime, id)
         }
@@ -92,10 +92,10 @@ final class TimgramSettingsFlowTests: XCTestCase {
         let h = Harness()
         let runtime = try runtime(h)
         h.push?(Self.state(ghostMode: true))
-        for id in ["ghostMode", "hideReadReceipts", "hideTyping", "rememberLastFolder", "keepReadChats"] {
+        for id in ["ghostMode", "hideReadReceipts", "hideTyping", "rememberLastFolder", "keepReadChats", "holdReadsOnReturn"] {
             try tap(runtime, id)
         }
         pump(runtime)
-        XCTAssertEqual(h.calls, ["toggle ghostMode", "toggle hideReadReceipts", "toggle hideTyping", "toggle rememberLastFolder", "toggle keepReadChats"])
+        XCTAssertEqual(h.calls, ["toggle ghostMode", "toggle hideReadReceipts", "toggle hideTyping", "toggle rememberLastFolder", "toggle keepReadChats", "toggle holdReadsOnReturn"])
     }
 }

@@ -1205,6 +1205,7 @@ enum L {
         static var settingsAntiDeleteKeepOwn: String { Localization.translate(key: "Timgram.Settings.AntiDelete.KeepOwn", hash: 0x9fe607f7d78dffe8) }
         static var settingsAntiDeleteKeepSelfDestructing: String { Localization.translate(key: "Timgram.Settings.AntiDelete.KeepSelfDestructing", hash: 0x9504929fa4ecdeea) }
         static var settingsAntiDeleteSecretChats: String { Localization.translate(key: "Timgram.Settings.AntiDelete.SecretChats", hash: 0x73698d2df88804e0) }
+        static var settingsChatsHeader: String { Localization.translate(key: "Timgram.Settings.Chats.Header", hash: 0xe0ffe91beb15974f) }
         static var settingsFoldersHeader: String { Localization.translate(key: "Timgram.Settings.Folders.Header", hash: 0x31d369684dc7dc56) }
         static var settingsGhostMode: String { Localization.translate(key: "Timgram.Settings.GhostMode", hash: 0x7b7400f1db1d786c) }
         static var settingsGhostModeHeader: String { Localization.translate(key: "Timgram.Settings.GhostMode.Header", hash: 0x0faa76b485075fa8) }
@@ -1213,6 +1214,8 @@ enum L {
         static var settingsGhostModeHideStoryViews: String { Localization.translate(key: "Timgram.Settings.GhostMode.HideStoryViews", hash: 0xfdd0a19b5214ea35) }
         static var settingsGhostModeHideTyping: String { Localization.translate(key: "Timgram.Settings.GhostMode.HideTyping", hash: 0x72c3a6d0efdcb47d) }
         static var settingsGhostModeInfo: String { Localization.translate(key: "Timgram.Settings.GhostMode.Info", hash: 0x3926ee19c9d4f36d) }
+        static var settingsHoldReadsOnReturn: String { Localization.translate(key: "Timgram.Settings.HoldReadsOnReturn", hash: 0xfb54ae9e5892c8ce) }
+        static var settingsHoldReadsOnReturnInfo: String { Localization.translate(key: "Timgram.Settings.HoldReadsOnReturn.Info", hash: 0x24eb8adefbad55fb) }
         static var settingsTitle: String { Localization.translate(key: "Timgram.Settings.Title", hash: 0xe5ed72e0b2ecb1a8) }
     }
 

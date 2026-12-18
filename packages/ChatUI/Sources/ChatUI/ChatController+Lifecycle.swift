@@ -21,6 +21,8 @@ extension ChatController {
         peerDisposable.dispose()
         updatedChannelParticipants.dispose()
         readHistoryDisposable.dispose()
+        // TIMGRAM: TimgramReadHold
+        timgramReadHoldDisposable.dispose()
         messageActionCallbackDisposable.dispose()
         sentMessageEventsDisposable.dispose()
         proccessingMessageEventsDisposable.dispose()

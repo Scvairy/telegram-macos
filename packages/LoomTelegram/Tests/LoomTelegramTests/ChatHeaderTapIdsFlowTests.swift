@@ -40,6 +40,7 @@ final class ChatHeaderTapIdsFlowTests: XCTestCase {
         observeChatHeaderActions(in: libraries) { action, arguments in calls.all.append(chatHeaderActionDescription(action, arguments)) }
         libraries.implementAction("chatHeader.dismiss") { _, _ in calls.all.append("dismiss") }
         libraries.implementAction("chatHeader.restartTopic") { _, _ in calls.all.append("restartTopic") }
+        libraries.implementAction("chatHeader.timgramMarkAsRead") { _, _ in calls.all.append("timgramMarkAsRead") }
         let document = try LoomCompiler.compile(source, prelude: LoomPrelude.telegram, libraries: libraries, trust: .app, modules: LoomModules.fileResolver(root: root.appendingPathComponent("ChatUI/Sources/ChatUI/Loom")))
         let runtime = LoomRuntime(document: try Document(data: document.encoded()), libraries: libraries, trust: .app)
         runtime.activateSources()
@@ -169,6 +170,9 @@ final class ChatHeaderTapIdsFlowTests: XCTestCase {
         ])
         try run("chat.header.restarttopic", .null, expect: [
             Expect(element: "restart-topic", kind: .tap, call: "restartTopic"),
+        ])
+        try run("chat.header.timgrammarkasread", .null, expect: [
+            Expect(element: "timgram-mark-as-read", kind: .tap, call: "timgramMarkAsRead"),
         ])
     }
 

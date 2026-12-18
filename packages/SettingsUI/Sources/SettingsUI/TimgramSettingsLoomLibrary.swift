@@ -40,8 +40,10 @@ enum TimgramSettingsLoomLibrary {
             let stopObserving = TimgramLastFolder.observeEnabled { rememberLast.set(.single($0)) }
             let keepReadChats = Promise<Bool>()
             let stopObservingKeepRead = TimgramKeepReadChats.observeEnabled { keepReadChats.set(.single($0)) }
-            let disposable = (combineLatest(ghost, antiDelete, rememberLast.get(), keepReadChats.get()) |> deliverOnMainQueue).start(next: { ghost, antiDelete, rememberLast, keepReadChats in
-                var fields: [String: Value] = ["ready": .bool(true), "rememberLastFolder": .bool(rememberLast), "keepReadChats": .bool(keepReadChats)]
+            let holdReadsOnReturn = Promise<Bool>()
+            let stopObservingHoldReads = TimgramHoldReadsOnReturn.observeEnabled { holdReadsOnReturn.set(.single($0)) }
+            let disposable = (combineLatest(ghost, antiDelete, rememberLast.get(), keepReadChats.get(), holdReadsOnReturn.get()) |> deliverOnMainQueue).start(next: { ghost, antiDelete, rememberLast, keepReadChats, holdReadsOnReturn in
+                var fields: [String: Value] = ["ready": .bool(true), "rememberLastFolder": .bool(rememberLast), "keepReadChats": .bool(keepReadChats), "holdReadsOnReturn": .bool(holdReadsOnReturn)]
                 for (key, value) in ghost + antiDelete {
                     fields[key] = .bool(value)
                 }
@@ -51,6 +53,7 @@ enum TimgramSettingsLoomLibrary {
                 disposable.dispose()
                 stopObserving()
                 stopObservingKeepRead()
+                stopObservingHoldReads()
             }
         }
         libraries.implementAction("timgramSettings.toggle") { args, _ in
@@ -59,6 +62,8 @@ enum TimgramSettingsLoomLibrary {
                 TimgramLastFolder.setEnabled(!TimgramLastFolder.isEnabled)
             } else if field == "keepReadChats" {
                 TimgramKeepReadChats.setEnabled(!TimgramKeepReadChats.isEnabled)
+            } else if field == "holdReadsOnReturn" {
+                TimgramHoldReadsOnReturn.setEnabled(!TimgramHoldReadsOnReturn.isEnabled)
             } else if let setting = ghostSwitches[field] {
                 setting.set(!setting.value(for: account), for: account)
             } else if let setting = antiDeleteSwitches[field] {

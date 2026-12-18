@@ -512,6 +512,9 @@ extension ChatControllerView {
             value = .removePaidMessages(peer, removePaidMessageFeeData.amount)
         } else if interfaceState.peer?.restrictionText(interfaceState.contentSettings) != nil {
             value = .none
+        } else if chatInteraction.timgramMarkAsReadShown {
+            // TIMGRAM: Mark as Read while the chat's reads are held (TimgramReadHold).
+            value = .timgramMarkAsRead
         } else if interfaceState.chatMode != .preview, let threadData = interfaceState.threadInfo, threadData.isClosed, let peer = interfaceState.peer as? TelegramChannel, peer.adminRights != nil || peer.flags.contains(.isCreator) || threadData.isOwnedByMe {
             value = .restartTopic
         } else if interfaceState.managedBotNeedsPhoto {

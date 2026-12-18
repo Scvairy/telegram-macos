@@ -451,6 +451,9 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
 
     private let maxVisibleIncomingMessageIndex = ValuePromise<MessageIndex>(ignoreRepeated: true)
     let readHistoryDisposable = MetaDisposable()
+    // TIMGRAM: a chat on screen when the app is left reads nothing on return until Mark as Read.
+    let timgramReadHold = TimgramReadHold()
+    let timgramReadHoldDisposable = MetaDisposable()
 
     let chatLocationContextHolder: Atomic<ChatLocationContextHolder?>
 
@@ -1910,6 +1913,9 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
             let hiddenUnread = HiddenChatsContext.context(for: context.account).hasUnread(peerId: self.chatLocation.peerId)
             canRead = combineLatest(canRead, hiddenUnread) |> map { $0 && !$1 }
         }
+        // TIMGRAM: a chat on screen when the app was left holds its reads on return (TimgramReadHold).
+        canRead = combineLatest(canRead, self.timgramReadHold.held) |> map { $0 && !$1 }
+        self.timgramInstallReadHold()
         if self.mode == .preview {
             canRead = .single(false)
         }
@@ -3103,6 +3109,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
     public override func viewWillDisappear(_ animated: Bool) {
         // TIMGRAM: end this chat’s offer when leaving it.
         Handoff.resign(owner: self)
+        // TIMGRAM: leaving the chat ends its read hold; its messages stay unread.
+        timgramReadHold.didLeave()
         setImageDecodeVisible(false)
         chatInteraction.mediaSendFlight?.cancel()
         cancelAlwaysUseAIRequest()
@@ -3190,6 +3198,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
 
     public override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // TIMGRAM: the chat on screen holds its reads when the app is left (TimgramReadHold).
+        timgramReadHold.didAppear(in: self.view.window)
         (genericView.history as? ChatLoomHistoryModel)?.historyDidAppear()
         setImageDecodeVisible(true)
         isAnalyticsVisible = true

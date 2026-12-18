@@ -38,6 +38,8 @@ extension ChatController {
         }
 
         let _afterSentTransition:(Bool)->Void = { [weak self] flushInput in
+            // TIMGRAM: sending from a chat ends its read hold (TimgramReadHold).
+            self?.timgramReadHold.release()
             self?.chatInteraction.update({ presentation in
                 let keepsInput = (!flushInput || presentation.textRestriction != nil) && presentation.interfaceState.editState == nil && !presentation.interfaceState.inputState.inputText.isEmpty
                 return presentation.updatedInputQueryResult { current in

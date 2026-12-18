@@ -631,6 +631,7 @@
     "summary": "Actions of the panels under the chat title bar (the chat header stack).",
     "functions": [
       {"name": "restartTopic","kind": "action","access": "app","summary": "Reopens the closed forum topic of the current chat, as the legacy Reopen Topic panel does."},
+      {"name": "timgramMarkAsRead","kind": "action","access": "app","summary": "Ends the chat’s read hold so it marks its messages read (Timgram)."},
       {"name": "panel","kind": "source","access": "app","summary": "Publishes the current header panel’s model data and native measurements."},
       {"name": "dismiss","kind": "action","access": "app","summary": "Hides the peer status panel (chatInteraction.dismissPeerStatusOptions)."},
       {"name": "groupCallTextMetrics","parameters": ["title","join","members","count","timer","titleWidth","membersWidth"],"kind": "pure","access": "app","summary": "Measures group call labels and counter segments with the app's native text layout."}

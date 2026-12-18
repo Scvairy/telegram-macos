@@ -97,6 +97,17 @@ component HeaderRestartTopic(ns) {
         .onTap { chatHeader.restartTopic() }
 }
 
+// TIMGRAM: Mark as Read panel of a chat whose reads are held (TimgramReadHold).
+component HeaderTimgramMarkAsRead(ns) {
+    ZStack {
+        Text(l10n("Timgram.ChatHeader.MarkAsRead")).font(size: 13).color(.accent).lineLimit(1).id(ns + "title")
+    }.pixelCenter("round").fillWidth().fillHeight().padding(h: pageInset)
+        .pressOpacity(0.8)
+        .id(ns + "timgram-mark-as-read")
+        .accessibility(l10n("Timgram.ChatHeader.MarkAsRead"), role: "button")
+        .onTap { chatHeader.timgramMarkAsRead() }
+}
+
 component HeaderRequestChat(p, width, ns) {
     ZStack(alignment: .topLeading) {
         let data = headerRequestData(p)

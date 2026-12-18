@@ -18,7 +18,7 @@ final class ChatHeaderOwnLibraryTests: XCTestCase {
             "chat.header.actions", "chat.header.back", "chat.header.botad", "chat.header.botmanager",
             "chat.header.cluster", "chat.header.groupcall", "chat.header.monoforum", "chat.header.pendingrequests", "chat.header.pinned",
             "chat.header.promo", "chat.header.removepaid", "chat.header.requestchat", "chat.header.restarttopic",
-            "chat.header.search", "chat.header.searchtags", "chat.header.stack", "chat.header.title", "chat.header.translate", "chat.navigate",
+            "chat.header.search", "chat.header.searchtags", "chat.header.stack", "chat.header.timgrammarkasread", "chat.header.title", "chat.header.translate", "chat.navigate",
         ]
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { root.deleteLastPathComponent() }
@@ -28,7 +28,7 @@ final class ChatHeaderOwnLibraryTests: XCTestCase {
             push(.null)
             return {}
         }
-        for action in ["chatHeader.dismiss", "chatHeader.restartTopic"] {
+        for action in ["chatHeader.dismiss", "chatHeader.restartTopic", "chatHeader.timgramMarkAsRead"] {
             libraries.implementAction(action) { _, _ in }
         }
 
