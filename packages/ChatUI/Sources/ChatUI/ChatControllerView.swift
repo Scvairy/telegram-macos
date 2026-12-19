@@ -1908,6 +1908,8 @@ public class ChatControllerView : View, ChatInputDelegate {
         super.updateLocalizationAndTheme(theme: theme)
         
         let chatTheme = self.chatTheme ?? theme as! TelegramPresentationTheme
+        // TIMGRAM: Forward the resolved chat palette to the Loom composer and its glass buttons.
+        inputView.updateLocalizationAndTheme(theme: chatTheme)
         transcriptionView?.updateLocalizationAndTheme(theme: chatTheme)
         dictationEnhanceView?.updateLocalizationAndTheme(theme: chatTheme)
         
