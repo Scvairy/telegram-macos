@@ -1,3 +1,4 @@
+import os.log
 import PlatformServices
 import Cocoa
 import LoomCore
@@ -330,6 +331,10 @@ open class Window: NSWindow, PlatformNamedWindow {
     }
 
     @objc public func copyFromFirstResponder(_ sender: Any) {
+        #if DEBUG
+        // TIMGRAM: which responder ⌘C goes to.
+        os_log("Timgram copy: responder %{public}@, handler %{public}@", firstResponder.map { String(describing: type(of: $0)) } ?? "none", (router.copy ?? copyhandler) == nil ? "none" : "set")
+        #endif
         if let copy = router.copy ?? copyhandler {
             copy()
         } else if let firstResponder = firstResponder, firstResponder.responds(to: NSSelectorFromString("copy:")) {

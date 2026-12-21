@@ -1,3 +1,4 @@
+import os.log
 import ChatCore; import Foundation
 import ChatPermissions
 import PlatformServices
@@ -142,7 +143,15 @@ final class SelectManager {
             ]))
         }
         let plan = ChatSelectionCopyLoom.request("selectedRanges", [.list(records), .int(positions.count)])
-        guard plan.count == fragments.count else { return nil }
+        // TIMGRAM: ⌘C must not silently do nothing when the presentation document gives no usable plan.
+        let inputs = plan.compactMap { step -> Int? in
+            guard case let .record(item) = step else { return nil }
+            return item["input"]?.asInt
+        }
+        guard inputs.sorted() == Array(fragments.indices) else {
+            logCopy("unusable plan: \(plan.count) steps for \(fragments.count) ranges, joining the ranges directly")
+            return Self.joined(fragments, copies: copying ? copies : nil)
+        }
         var result = "", copied = "", length = 0
         var copiedAttributes: [ChatTextInputAttribute] = []
         func add(_ string: String) { copied += string; length += string.utf16.count }
@@ -162,13 +171,38 @@ final class SelectManager {
         return (result, copying ? ChatTextCopy(text: copied, attributes: copiedAttributes) : nil)
     }
 
+    // TIMGRAM: selected text without headers or ellipses, for when there is no usable copy plan.
+    static func joined(_ fragments: [String?], copies: [ChatTextCopy?]?) -> (text: String, copy: ChatTextCopy?) {
+        let text = fragments.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+        guard let copies else { return (text, nil) }
+        var copied = ""
+        var attributes: [ChatTextInputAttribute] = []
+        for (fragment, copy) in zip(fragments, copies) {
+            guard let fragment, !fragment.isEmpty else { continue }
+            if !copied.isEmpty { copied += "\n" }
+            let offset = copied.utf16.count
+            attributes += (copy?.attributes ?? []).map { $0.updateRange($0.range.lowerBound + offset ..< $0.range.upperBound + offset) }
+            copied += copy?.text ?? fragment
+        }
+        return (text, ChatTextCopy(text: copied, attributes: attributes))
+    }
+
+    // TIMGRAM: Debug builds say which way ⌘C went. Never log the text itself.
+    private func logCopy(_ outcome: @autoclosure () -> String) {
+        #if DEBUG
+        os_log("Timgram copy: %{public}@", outcome())
+        #endif
+    }
+
     private func protectedMessage(_ cachedData: EngineCachedPeerData?) -> EngineMessage? {
         ranges.with { $0.compactMap { $0.container.copyHeader?.message }.first { ChatCompactRowHelpers.mediaProtected($0, cachedData: cachedData) } }.map(EngineMessage.init)
     }
 
     func copy(for chatInteraction: ChatInteraction? = nil) {
         let chatInteraction = chatInteraction ?? self.chatInteraction
+        logCopy("\(ranges.with { $0.count }) ranges, chat \(chatInteraction == nil ? "missing" : "present")")
         if let window = chatInteraction?.interactionContext.window, let peer = chatInteraction?.peer, peer.isCopyProtected(cachedData: chatInteraction?.presentation.cachedData) {
+            logCopy("refused, the chat restricts copying")
             showProtectedCopyAlert(peer, for: window)
             return
         }
@@ -177,11 +211,14 @@ final class SelectManager {
             return
         }
         
-        guard let (selectedText, copy) = renderSelectedText(copying: true) else { return }
+        guard let (selectedText, copy) = renderSelectedText(copying: true) else { return logCopy("no text could be rendered") }
         if !selectedText.isEmpty {
-            if !FastSettings.enableRTF || copy?.write() != true {
-                Platform.current.pasteboard.copy(selectedText)
+            let rich = copy?.write() == true
+            var written = rich
+            if !rich {
+                written = Platform.current.pasteboard.copy(selectedText)
             }
+            logCopy("\(selectedText.utf16.count) units, rich \(rich), written \(written), change \(Platform.current.pasteboard.changeCount)")
         } else if let chatInteraction, let selectionState = chatInteraction.presentation.selectionState {
             let cachedData = chatInteraction.presentation.cachedData
             let window = chatInteraction.interactionContext.window
