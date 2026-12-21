@@ -1,3 +1,4 @@
+import os.log
 import ImageDecodeXPC
 import FFMpegBinding
 import SwiftSignalKit
@@ -1375,7 +1376,14 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSWindowDelegate {
         (NSApp.keyWindow as? Window)?.pasteToFirstResponder(sender)
     }
     @IBAction func copy(_ sender: Any) {
-        (NSApp.keyWindow as? Window)?.copyFromFirstResponder(sender)
+        if let window = NSApp.keyWindow as? Window {
+            window.copyFromFirstResponder(sender)
+        } else {
+            #if DEBUG
+            // TIMGRAM: ⌘C is dropped when the key window is not one of ours.
+            os_log("Timgram copy: key window %{public}@", NSApp.keyWindow.map { String(describing: type(of: $0)) } ?? "none")
+            #endif
+        }
     }
 
     func applicationWillUnhide(_ notification: Notification) {
