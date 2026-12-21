@@ -61,6 +61,36 @@ final class InputRightToLeftSelectionTests: XCTestCase {
         }
     }
 
+    func testEmptyComposerCaretStandsWhereTypingStarts() throws {
+        for alignsCaret in [false, true] {
+            let input = ChatInputTextView(frame: NSMakeRect(0, 0, 300, 40))
+            input.alignsCaretToText = alignsCaret
+            let editor = input.loomEditor
+            let document = try XCTUnwrap(input.scrollView.documentView)
+            func layout() { input.updateLayout(size: NSMakeSize(300, 40), textHeight: input.textHeightForWidth(300), transition: .immediate) }
+            func caretX() -> CGFloat { document.convert(editor.editor.caretRect(at: 0), from: editor.view).minX }
+            layout()
+            XCTAssertEqual(caretX(), 0, accuracy: 0.01, "empty, alignsCaret \(alignsCaret)")
+
+            editor.insertText("W", replacementRange: editor.selectedRange())
+            if alignsCaret { layout() }
+            XCTAssertEqual(input.textView.string, "W")
+            XCTAssertEqual(caretX(), 0, accuracy: 0.01, "typed, alignsCaret \(alignsCaret)")
+
+            input.attributedText = NSAttributedString()
+            if alignsCaret { layout() }
+            XCTAssertEqual(caretX(), 0, accuracy: 0.01, "cleared, alignsCaret \(alignsCaret)")
+        }
+    }
+
+    func testEmptyRightToLeftComposerCaretStandsAtTheEdge() throws {
+        let input = ChatInputTextView(frame: NSMakeRect(0, 0, 300, 40))
+        input.updateLayout(size: NSMakeSize(300, 40), textHeight: input.textHeightForWidth(300), transition: .immediate)
+        input.rightToLeftInterface = true
+        let document = try XCTUnwrap(input.scrollView.documentView)
+        XCTAssertEqual(document.convert(input.loomEditor.editor.caretRect(at: 0), from: input.loomEditor.view).maxX, 300, accuracy: 0.01)
+    }
+
     private func composer(containing text: String, width: CGFloat) -> ChatInputTextView {
         let input = ChatInputTextView(frame: NSMakeRect(0, 0, width, 80))
         let editor = input.loomEditor.editor
