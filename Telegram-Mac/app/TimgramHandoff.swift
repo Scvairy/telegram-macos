@@ -40,7 +40,7 @@ extension AppDelegate {
                 navigateToChat(navigation: context.bindings.rootNavigation(), context: context, chatLocation: .peer(target.peerId), focusTarget: .init(messageId: messageId))
             }
         case .info:
-            PeerInfoController.push(navigation: context.bindings.rootNavigation(), context: context, peerId: target.peerId)
+            PeerInfoSession.push(navigation: context.bindings.rootNavigation(), context: context, peerId: target.peerId)
         }
     }
 }

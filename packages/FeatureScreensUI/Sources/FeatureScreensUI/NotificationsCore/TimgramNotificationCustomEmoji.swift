@@ -127,7 +127,7 @@ private func timgramNotificationEmojiImage(account: Account, file: TelegramMedia
     let reference = FileMediaReference.standalone(media: file)
     let isVideo = file.isVideoEmoji || file.isVideoSticker || file.fileName == "webm-preview"
     let size = file.dimensions?.size.aspectFitted(timgramEmojiPointSize) ?? timgramEmojiPointSize
-    let arguments = TransformImageArguments(corners: ImageCorners(), imageSize: size, boundingSize: size, intrinsicInsets: NSEdgeInsets())
+    let arguments = TransformImageArguments(corners: LoomImageOptions(), imageSize: size, boundingSize: size)
     let transformations: [Signal<ImageDataTransformation, NoError>]
     if file.mimeType == "image/webp" {
         transformations = [chatMessageSticker(postbox: account.postbox, file: reference, small: false, scale: 2.0, fetched: true)]
