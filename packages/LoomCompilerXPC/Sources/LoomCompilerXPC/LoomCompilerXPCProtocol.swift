@@ -20,7 +20,7 @@ import Foundation
 }
 
 extension LoomCompilerXPCInterface {
-    public static let serviceName = "ru.keepcoder.Telegram.LoomCompile"
+    public static let serviceName = "me.scvairy.Timgram.macos.LoomCompile"
     public static let bundleName = "LoomCompileService.xpc"
 
     public static func service() -> NSXPCInterface {

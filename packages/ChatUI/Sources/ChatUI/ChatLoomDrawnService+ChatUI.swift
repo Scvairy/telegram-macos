@@ -157,6 +157,9 @@ extension ChatLoomDrawnService {
     @discardableResult
     static func perform(_ region: Region, item: HostedRowItem, local: CGPoint? = nil) -> Bool {
         switch (region, item) {
+        case let (.timgramRead, item as ChatLoomUnreadRowItem):
+            item.timgramRead?()
+            return true
         case let (.text, item as ChatCompactEventLogServiceItem):
             guard let local else { return false }
             return item.openLink(at: local)

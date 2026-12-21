@@ -1,0 +1,1323 @@
+diff --git a/submodules/TelegramCore/Package.swift b/submodules/TelegramCore/Package.swift
+index 2ebef21b3e..082efb56f3 100644
+--- a/submodules/TelegramCore/Package.swift
++++ b/submodules/TelegramCore/Package.swift
+@@ -32,6 +32,7 @@ let package = Package(
+         .package(name: "SimBindRules", path: "../SimBindRules"),
+         // The Lean sync core: run SyncCore/generate-swiftpm.sh first (its sources are generated).
+         .package(name: "LeanSyncCore", path: "./SyncCore"),
++        .package(name: "GGCore", path: "../../Ghostgram/GGCore"),
+     ],
+     targets: [
+         // Targets are the basic building blocks of a package. A target can define a module or a test suite.
+@@ -53,6 +54,7 @@ let package = Package(
+                            .product(name: "EncryptionProvider", package: "EncryptionProvider", condition: nil),
+                            .product(name: "MediaPreuploadRegistry", package: "MediaPreuploadRegistry", condition: nil),
+                            .product(name: "SimBindRules", package: "SimBindRules", condition: nil),
+-                           .product(name: "LeanSyncCoreC", package: "LeanSyncCore", condition: nil)],
++                           .product(name: "LeanSyncCoreC", package: "LeanSyncCore", condition: nil),
++                           .product(name: "GGCore", package: "GGCore", condition: nil)],
+             path: "Sources",
+             swiftSettings: [
+diff --git a/submodules/TelegramCore/Sources/Account/Account.swift b/submodules/TelegramCore/Sources/Account/Account.swift
+index 8957b6ed17..09b1da0cff 100644
+--- a/submodules/TelegramCore/Sources/Account/Account.swift
++++ b/submodules/TelegramCore/Sources/Account/Account.swift
+@@ -241,7 +241,8 @@ public class UnauthorizedAccount {
+             self.leanSyncCoreKeyDisposable.set(recordLoginLeanSyncCoreKey(accountManager: accountManager, accountId: id, network: network).start())
+         }
+ 
+-        self.proxySettingsDisposable.set((accountManager.sharedData(keys: [SharedDataKeys.proxySettings])
++        // GHOST: re-read the proxy when its policy changes (GGNetworkHooks.proxyPolicyDidChange)
++        self.proxySettingsDisposable.set((ggWithProxyPolicyUpdates(accountManager.sharedData(keys: [SharedDataKeys.proxySettings]))
+         |> map { sharedData -> ProxyServerSettings? in
+             return sharedData.entries[SharedDataKeys.proxySettings]?.get(ProxySettings.self)?.effectiveActiveServer
+         }
+@@ -1410,6 +1411,9 @@ public class Account {
+         self.accountManager = accountManager
+         self.id = id
+         self.basePath = basePath
++        // GHOST: load the account's Ghostgram settings before its managers start (GGAccountHooks.accountWillStart); kept
++        // below the first assignments so Telegram-macOS's telegram-ios patch, which rewrites the init signature, applies.
++        ggAccountWillStart(id: id, basePath: basePath, peerId: peerId, supplementary: supplementary, postbox: postbox, network: network)
+         self.testingEnvironment = testingEnvironment
+         self.postbox = postbox
+         self.network = network
+@@ -1469,7 +1473,8 @@ public class Account {
+         
+         self.contactSyncManager = ContactSyncManager(postbox: postbox, network: network, accountPeerId: peerId, stateManager: self.stateManager)
+         self.localInputActivityManager = PeerInputActivityManager()
+-        self.accountPresenceManager = AccountPresenceManager(shouldKeepOnlinePresence: self.shouldKeepOnlinePresence.get(), network: network)
++        // GHOST: features may override the online status (GGPresenceHooks.onlinePresence)
++        self.accountPresenceManager = AccountPresenceManager(shouldKeepOnlinePresence: ggOnlinePresenceSignal(self.shouldKeepOnlinePresence.get(), accountId: id, accountPeerId: peerId), network: network)
+         #if os(iOS)
+         // iOS only for now: the Rust engine is the macOS default, and its online keepalive cadence
+         // (pings every 1-2 s while the account is in front) has not been measured there.
+@@ -1707,7 +1712,8 @@ public class Account {
+                 strongSelf._importantTasksRunning.set(value)
+             }
+         }))
+-        self.managedOperationsDisposable.add((accountManager.sharedData(keys: [SharedDataKeys.proxySettings])
++        // GHOST: re-read the proxy when its policy changes (GGNetworkHooks.proxyPolicyDidChange)
++        self.managedOperationsDisposable.add((ggWithProxyPolicyUpdates(accountManager.sharedData(keys: [SharedDataKeys.proxySettings]))
+         |> map { sharedData -> ProxyServerSettings? in
+             if let settings = sharedData.entries[SharedDataKeys.proxySettings]?.get(ProxySettings.self) {
+                 return settings.effectiveActiveServer
+@@ -1991,6 +1997,8 @@ public func standaloneStateManager(
+                             return .single(nil)
+                         case let authorizedState as AuthorizedAccountState:
+                             Logger.shared.log("StandaloneStateManager", "state is valid")
++                            // GHOST: load the account's Ghostgram settings in the extension, before its network starts (GGAccountHooks)
++                            ggStandaloneAccountWillStart(id: id, basePath: path, peerId: authorizedState.peerId)
+                             
+                             return postbox.transaction { transaction -> String? in
+                                 return (transaction.getPeer(authorizedState.peerId) as? TelegramUser)?.phone
+diff --git a/submodules/TelegramCore/Sources/Account/AccountManager.swift b/submodules/TelegramCore/Sources/Account/AccountManager.swift
+index 08e373bad5..9a258094f2 100644
+--- a/submodules/TelegramCore/Sources/Account/AccountManager.swift
++++ b/submodules/TelegramCore/Sources/Account/AccountManager.swift
+@@ -252,6 +252,8 @@ private var declaredEncodables: Void = {
+     declareEncodable(ScheduledRepeatAttribute.self, f: { ScheduledRepeatAttribute(decoder: $0) })
+     declareEncodable(SummarizationMessageAttribute.self, f: { SummarizationMessageAttribute(decoder: $0) })
+     declareEncodable(GuestChatMessageAttribute.self, f: { GuestChatMessageAttribute(decoder: $0) })
++    // GHOST: features declare their own attributes before any Postbox opens (GGMessageAttributeHooks)
++    ggDeclareFeatureEncodables()
+     return
+ }()
+ 
+@@ -270,7 +272,9 @@ public func performAppGroupUpgrades(appGroupPath: String, rootPath: String) {
+         if let items = FileManager.default.enumerator(at: URL(fileURLWithPath: appGroupPath), includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles, .skipsSubdirectoryDescendants], errorHandler: nil) {
+             let allowedDirectories: [String] = [
+                 "telegram-data",
+-                "Library"
++                "Library",
++                // GHOST: GGCore keeps settings and the extension inbox in <appGroup>/ghostgram
++                "ghostgram"
+             ]
+ 
+             for url in items {
+@@ -369,6 +373,8 @@ public func currentAccount(allocateIfNotExists: Bool, networkArguments: NetworkI
+ 
+ public func logoutFromAccount(id: AccountRecordId, accountManager: AccountManager<TelegramAccountManagerTypes>, alreadyLoggedOutRemotely: Bool) -> Signal<Void, NoError> {
+     Logger.shared.log("AccountManager", "logoutFromAccount \(id)")
++    // GHOST: the record is dropped right away here, cleanupAccount never runs (GGAccountHooks.accountWillBeRemoved)
++    if alreadyLoggedOutRemotely { ggAccountWillBeRemoved(id: id) }
+     return accountManager.transaction { transaction -> Void in
+         transaction.updateRecord(id, { current in
+             if alreadyLoggedOutRemotely {
+@@ -539,6 +545,8 @@ private func cleanupAccount(networkArguments: NetworkInitializationArguments, ac
+                         break
+                     }
+                     account.shouldBeServiceTaskMaster.set(.single(.never))
++                    // GHOST: the account is gone for good (GGAccountHooks.accountWillBeRemoved)
++                    ggAccountWillBeRemoved(id: id)
+                     return accountManager.transaction { transaction -> Void in
+                         transaction.updateRecord(id, { _ in
+                             return nil
+diff --git a/submodules/TelegramCore/Sources/Ghostgram/GGCoreBridge b/submodules/TelegramCore/Sources/Ghostgram/GGCoreBridge
+new file mode 120000
+index 0000000000..c2140f1cb6
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Ghostgram/GGCoreBridge
+@@ -0,0 +1 @@
++../../../../Ghostgram/GGCore/Bridge/TelegramCore
+\ No newline at end of file
+diff --git a/submodules/TelegramCore/Sources/Ghostgram/GGExtras b/submodules/TelegramCore/Sources/Ghostgram/GGExtras
+new file mode 120000
+index 0000000000..58a8eb2115
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Ghostgram/GGExtras
+@@ -0,0 +1 @@
++../../../../Ghostgram/Features/Extras/Core
+\ No newline at end of file
+diff --git a/submodules/TelegramCore/Sources/Ghostgram/GGHooks b/submodules/TelegramCore/Sources/Ghostgram/GGHooks
+new file mode 120000
+index 0000000000..6b9a3594c8
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Ghostgram/GGHooks
+@@ -0,0 +1 @@
++../../../../Ghostgram/GGHooks/Core
+\ No newline at end of file
+diff --git a/submodules/TelegramCore/Sources/Network/FetchV2.swift b/submodules/TelegramCore/Sources/Network/FetchV2.swift
+index c916f267d9..8d324f7745 100644
+--- a/submodules/TelegramCore/Sources/Network/FetchV2.swift
++++ b/submodules/TelegramCore/Sources/Network/FetchV2.swift
+@@ -506,10 +506,12 @@ private final class FetchImpl {
+             if isStory {
+                 self.defaultPartSize = 512 * 1024
+             } else {
+-                self.defaultPartSize = 128 * 1024
++                // GHOST: features may tune download parts (GGNetworkHooks.downloadParameters)
++                self.defaultPartSize = ggDownloadPartSize(128 * 1024, fileSize: size)
+             }
+             self.cdnPartSize = 128 * 1024
+-            self.masterPendingParts = self.fastDownloads ? fastDownloadMasterPendingParts : 6
++            // GHOST: features may tune download parts (GGNetworkHooks.downloadParameters)
++            self.masterPendingParts = ggDownloadPendingParts(self.fastDownloads ? fastDownloadMasterPendingParts : 6, fileSize: size)
+             self.cdnPendingParts = self.fastDownloads ? fastDownloadCdnPendingParts : 6
+             
+             // The resource id tells concurrent downloads apart; an Api value prints only its constructor name.
+diff --git a/submodules/TelegramCore/Sources/Network/MultipartFetch.swift b/submodules/TelegramCore/Sources/Network/MultipartFetch.swift
+index 75d6f4f303..7b4d48ccf6 100644
+--- a/submodules/TelegramCore/Sources/Network/MultipartFetch.swift
++++ b/submodules/TelegramCore/Sources/Network/MultipartFetch.swift
+@@ -584,8 +584,9 @@ private final class MultipartFetchManager {
+                 self.defaultPartSize = 16 * 1024
+                 self.parallelParts = 4 * 4
+             } else {
+-                self.defaultPartSize = 512 * 1024
+-                self.parallelParts = 8
++                // GHOST: features may tune download parts for large files (GGNetworkHooks.downloadParameters)
++                self.defaultPartSize = ggDownloadPartSize(512 * 1024, fileSize: size)
++                self.parallelParts = ggDownloadPendingParts(8, fileSize: size)
+             }
+         } else {
+             self.parallelParts = 1
+diff --git a/submodules/TelegramCore/Sources/Network/MultipartUpload.swift b/submodules/TelegramCore/Sources/Network/MultipartUpload.swift
+index 1dba02a704..7c86016bfc 100644
+--- a/submodules/TelegramCore/Sources/Network/MultipartUpload.swift
++++ b/submodules/TelegramCore/Sources/Network/MultipartUpload.swift
+@@ -424,6 +424,8 @@ enum MultipartUploadError {
+ }
+ 
+ func multipartUpload(network: Network, postbox: Postbox, source: MultipartUploadSource, encrypt: Bool, tag: MediaResourceFetchTag?, hintFileSize: Int64?, hintFileIsLarge: Bool, forceNoBigParts: Bool, useLargerParts: Bool = false, increaseParallelParts: Bool = false, useMultiplexedRequests: Bool = true, useCompression: Bool = false) -> Signal<MultipartUploadResult, MultipartUploadError> {
++    // GHOST: features may tune upload parts (GGNetworkHooks.uploadParameters)
++    let (useLargerParts, increaseParallelParts) = ggUploadParameters(useLargerParts: useLargerParts, increaseParallelParts: increaseParallelParts, hintFileSize: hintFileSize, encrypt: encrypt)
+     enum UploadInterface {
+         case download(Download)
+         case multiplexed(manager: MultiplexedRequestManager, datacenterId: Int, consumerId: Int64)
+diff --git a/submodules/TelegramCore/Sources/Network/Network.swift b/submodules/TelegramCore/Sources/Network/Network.swift
+index 733724ba81..00c786a5bb 100644
+--- a/submodules/TelegramCore/Sources/Network/Network.swift
++++ b/submodules/TelegramCore/Sources/Network/Network.swift
+@@ -606,6 +606,8 @@ func initializedNetwork(accountId: AccountRecordId, arguments: NetworkInitializa
+             
+             let useTempAuthKeys: Bool = true
+             
++            // GHOST: features may change initConnection fields, e.g. the device model (GGNetworkHooks.initConnection)
++            apiEnvironment = ggApplyInitConnectionParameters(apiEnvironment, accountId: accountId, supplementary: supplementary, testingEnvironment: testingEnvironment)
+             let context = MTContext(serialization: serialization, encryptionProvider: arguments.encryptionProvider, apiEnvironment: apiEnvironment, isTestingEnvironment: testingEnvironment, useTempAuthKeys: useTempAuthKeys)
+             context.refreshesTemporaryKeys = !supplementary
+             
+diff --git a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
+index 6c8c0fc272..1891e382a9 100644
+--- a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
++++ b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
+@@ -810,17 +810,22 @@ private func opportunisticallyTransformOutgoingMedia(network: Network, postbox:
+ }
+ 
+ public func enqueueMessages(account: Account, peerId: PeerId, messages: [EnqueueMessage]) -> Signal<[MessageId?], NoError> {
++    // GHOST: outgoing pipeline — text stages and batch transformers (GGOutgoingHooks)
++    let messages = ggTransformOutgoingMessages(messages, account: account, peerId: peerId)
+     let scheduledBatch = messages.allSatisfy { message in
+         message.attributes.contains { attribute in
+             guard let schedule = attribute as? OutgoingScheduleInfoMessageAttribute else { return false }
+             return schedule.scheduleTime != scheduleWhenOnlineTimestamp
+         }
+     }
+-    let signal: Signal<[(Bool, EnqueueMessage)], NoError>
+-    if !scheduledBatch, let transformOutgoingMessageMedia = account.transformOutgoingMessageMedia {
+-        signal = opportunisticallyTransformOutgoingMedia(network: account.network, postbox: account.postbox, transformOutgoingMessageMedia: transformOutgoingMessageMedia, messages: messages, userInteractive: true)
+-    } else {
+-        signal = .single(messages.map { (false, $0) })
++    // GHOST: forwards the server would refuse go as copies (GGOutgoingHooks.forwardCopies); synchronous when there are none
++    let signal: Signal<[(Bool, EnqueueMessage)], NoError> = ggConvertForwardCopies(messages, account: account)
++    |> mapToSignal { messages -> Signal<[(Bool, EnqueueMessage)], NoError> in
++        if !scheduledBatch, let transformOutgoingMessageMedia = account.transformOutgoingMessageMedia {
++            return opportunisticallyTransformOutgoingMedia(network: account.network, postbox: account.postbox, transformOutgoingMessageMedia: transformOutgoingMessageMedia, messages: messages, userInteractive: true)
++        } else {
++            return .single(messages.map { (false, $0) })
++        }
+     }
+     return signal
+     |> mapToSignal { messages -> Signal<[MessageId?], NoError> in
+@@ -845,6 +850,8 @@ public func enqueueMessages(account: Account, peerId: PeerId, messages: [Enqueue
+                 }
+             }
+ 
++            // GHOST: send delay, decided with the chat's peer at hand (GGOutgoingHooks.sendDelay)
++            normalMessages = ggApplyOutgoingSendDelay(normalMessages, transaction: transaction, account: account, peerId: peerId)
+             if !normalMessages.isEmpty {
+                 let normalIds = enqueueMessages(transaction: transaction, account: account, peerId: peerId, messages: normalMessages)
+                 for i in 0 ..< min(normalIds.count, normalMessageIndices.count) {
+@@ -858,6 +865,8 @@ public func enqueueMessages(account: Account, peerId: PeerId, messages: [Enqueue
+             for messageId in ephemeralMessageIds {
+                 let _ = _internal_sendEphemeralOutgoingMessage(account: account, messageId: messageId).startStandalone()
+             }
++            // GHOST: observers of sent messages (GGOutgoingHooks.didEnqueue)
++            ggOutgoingMessagesDidEnqueue(account: account, peerId: peerId, ids: resultIds)
+             return resultIds
+         }
+     }
+diff --git a/submodules/TelegramCore/Sources/PendingMessages/PendingMessageUploadedContent.swift b/submodules/TelegramCore/Sources/PendingMessages/PendingMessageUploadedContent.swift
+index 9ce88ec33d..93ca52658a 100644
+--- a/submodules/TelegramCore/Sources/PendingMessages/PendingMessageUploadedContent.swift
++++ b/submodules/TelegramCore/Sources/PendingMessages/PendingMessageUploadedContent.swift
+@@ -273,6 +273,9 @@ func mediaContentToUpload(accountPeerId: PeerId, network: Network, postbox: Post
+                     }
+                 }
+                 return uploadedMediaFileContent(network: network, postbox: postbox, auxiliaryMethods: auxiliaryMethods, transformOutgoingMessageMedia: transformOutgoingMessageMedia, messageMediaPreuploadManager: messageMediaPreuploadManager, forceReupload: true, isGrouped: isGrouped, isPaid: false, passFetchProgress: false, forceNoBigParts: false, peerId: peerId, messageId: messageId, text: text, attributes: attributes, autoremoveMessageAttribute: autoremoveMessageAttribute, autoclearMessageAttribute: autoclearMessageAttribute, file: file)
++            } else if ggOutgoingReuploadsCloudFile(file, attributes: attributes) {
++                // GHOST: a fresh upload instead of the reference (GGOutgoingHooks.reuploadsCloudFile)
++                return uploadedMediaFileContent(network: network, postbox: postbox, auxiliaryMethods: auxiliaryMethods, transformOutgoingMessageMedia: transformOutgoingMessageMedia, messageMediaPreuploadManager: messageMediaPreuploadManager, forceReupload: true, isGrouped: isGrouped, isPaid: false, passFetchProgress: passFetchProgress, forceNoBigParts: forceNoBigParts, peerId: peerId, messageId: messageId, text: text, attributes: attributes, autoremoveMessageAttribute: autoremoveMessageAttribute, autoclearMessageAttribute: autoclearMessageAttribute, file: file)
+             } else {
+                 if forceReupload {
+                     let finalMediaReference: Signal<AnyMediaReference, NoError>
+diff --git a/submodules/TelegramCore/Sources/PendingMessages/StandaloneSendMessage.swift b/submodules/TelegramCore/Sources/PendingMessages/StandaloneSendMessage.swift
+index 35e969f5c9..9499ff43fa 100644
+--- a/submodules/TelegramCore/Sources/PendingMessages/StandaloneSendMessage.swift
++++ b/submodules/TelegramCore/Sources/PendingMessages/StandaloneSendMessage.swift
+@@ -493,6 +493,8 @@ private func sendUploadedMessageContent(
+             if uniqueId == 0 {
+                 uniqueId = Int64.random(in: Int64.min ... Int64.max)
+             }
++            // GHOST: the send delay applies to the standalone senders too (GGOutgoingHooks.sendDelay)
++            if scheduleTime == nil, let ggScheduleTime = ggStandaloneSendDelay(accountPeerId: accountPeerId, peerId: peerId, peer: peer, attributes: attributes, serverTime: network.globalTime) { flags |= Int32(1 << 10); scheduleTime = ggScheduleTime }
+             
+             if case .forward = content.content {
+             } else {
+@@ -673,6 +675,8 @@ private func sendUploadedMessageContent(
+                 case let .result(result):
+                     stateManager.subtractPaidMessageStars(attributes: attributes)
+                     stateManager.addUpdates(result)
++                    // GHOST: observers of standalone sends, e.g. «offline» after a send (GGOutgoingHooks.didSendStandalone)
++                    ggStandaloneMessageDidSend(accountPeerId: accountPeerId, peerId: peerId, isScheduled: scheduleTime != nil)
+                     return .complete()
+                 }
+             }
+@@ -943,6 +947,8 @@ private func sendMessageContent(account: Account, peerId: PeerId, attributes: [M
+             if let _ = messageEntities {
+                 flags |= Int32(1 << 3)
+             }
++            // GHOST: the send delay applies to Siri too (GGOutgoingHooks.sendDelay)
++            if scheduleTime == nil, let ggScheduleTime = ggStandaloneSendDelay(accountPeerId: account.peerId, peerId: peerId, peer: peer, attributes: attributes, serverTime: account.network.globalTime) { flags |= Int32(1 << 10); scheduleTime = ggScheduleTime }
+             
+             var sendAsInputPeer: Api.InputPeer?
+             if let sendAsPeerId = sendAsPeerId, let sendAsPeer = transaction.getPeer(sendAsPeerId), let inputPeer = apiInputPeerOrSelf(sendAsPeer, accountPeerId: account.peerId) {
+@@ -1007,6 +1013,8 @@ private func sendMessageContent(account: Account, peerId: PeerId, attributes: [M
+             return sendMessageRequest
+             |> mapToSignal { result -> Signal<Void, StandaloneSendMessageError> in
+                 account.stateManager.subtractPaidMessageStars(attributes: attributes)
++                // GHOST: observers of standalone sends (GGOutgoingHooks.didSendStandalone)
++                ggStandaloneMessageDidSend(accountPeerId: account.peerId, peerId: peerId, isScheduled: scheduleTime != nil)
+                 return .complete()
+             }
+         } else {
+diff --git a/submodules/TelegramCore/Sources/SecretChats/SetSecretChatMessageAutoremoveTimeoutInteractively.swift b/submodules/TelegramCore/Sources/SecretChats/SetSecretChatMessageAutoremoveTimeoutInteractively.swift
+index 1474df556a..399946c910 100644
+--- a/submodules/TelegramCore/Sources/SecretChats/SetSecretChatMessageAutoremoveTimeoutInteractively.swift
++++ b/submodules/TelegramCore/Sources/SecretChats/SetSecretChatMessageAutoremoveTimeoutInteractively.swift
+@@ -26,6 +26,8 @@ func _internal_setSecretChatMessageAutoremoveTimeoutInteractively(transaction: T
+ }
+ 
+ func _internal_addSecretChatMessageScreenshot(account: Account, peerId: PeerId) -> Signal<Void, NoError> {
++    // GHOST: features may keep a screenshot from being reported (GGRestrictionHooks.reportScreenshot)
++    if !ggShouldReportScreenshot(peerId: peerId) { return .complete() }
+     return account.postbox.transaction { transaction -> Void in
+         if let _ = transaction.getPeer(peerId) as? TelegramSecretChat, let state = transaction.getPeerChatState(peerId) as? SecretChatState {
+             switch state.embeddedState {
+diff --git a/submodules/TelegramCore/Sources/State/AccountViewTracker.swift b/submodules/TelegramCore/Sources/State/AccountViewTracker.swift
+index 22a5128f21..224f1dcc14 100644
+--- a/submodules/TelegramCore/Sources/State/AccountViewTracker.swift
++++ b/submodules/TelegramCore/Sources/State/AccountViewTracker.swift
+@@ -3,6 +3,7 @@ import Postbox
+ import SwiftSignalKit
+ internal import TelegramApi
+ import MtProtoKit
++import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
+ 
+ 
+ public enum CallListViewType {
+@@ -1023,6 +1024,8 @@ public final class AccountViewTracker {
+                     
+                     if let account = self.account {
+                         let signal = (account.postbox.transaction { transaction -> Signal<Void, NoError> in
++                            // GHOST: features may keep a seen live location on the device (GGPresenceHooks.sendReadReceipt)
++                            if !ggShouldSendReadReceipt(peerId: peerId, kind: .messageContents(ids: Array(messageIds)), accountPeerId: account.peerId) { return .complete() }
+                             if let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) {
+                                 let request: Signal<Bool, MTRpcError>
+                                 switch inputPeer {
+diff --git a/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift b/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift
+index 6d975a8594..539ebe1695 100644
+--- a/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift
++++ b/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift
+@@ -1,6 +1,7 @@
+ import Foundation
+ import Postbox
+ internal import TelegramApi
++import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
+ 
+ /// How many stored messages one confirmation round of a history fill checks (spec 2026-10-15 §4,
+ /// docs/superpowers/specs/2026-10-15-difference-too-long-design.md).
+@@ -402,19 +403,40 @@ func historyFillCandidates(transaction: Transaction, peer: Peer, peerInput: Fetc
+     // Of the stored ids nearest the edge, at most `answerIds.count` are the answer's own, so this many hold
+     // the round's candidates and the nearest candidate left over on each side.
+     let limit = historyFillConfirmationLimit + 1 + answerIds.count
+-    let storedIds: [MessageId]
+-    switch space {
+-    case .everywhere:
+-        storedIds = historyFillStoredIdsNearEdge(transaction: transaction, peerId: peer.id, threadId: threadId, namespace: namespace, tag: nil, direction: direction, filledRange: filledRange, limit: limit)
+-    case let .tag(tag):
+-        // In a tag fill only the stored messages carrying the tag count: the tag's own index (a thread's, in a
+-        // thread's fill), inside `filledRange`.
+-        storedIds = historyFillStoredIdsNearEdge(transaction: transaction, peerId: peer.id, threadId: threadId, namespace: namespace, tag: tag, direction: direction, filledRange: filledRange, limit: limit)
+-    case .customTag:
+-        storedIds = []
++    func readStoredIds(limit: Int) -> [MessageId] {
++        switch space {
++        case .everywhere:
++            return historyFillStoredIdsNearEdge(transaction: transaction, peerId: peer.id, threadId: threadId, namespace: namespace, tag: nil, direction: direction, filledRange: filledRange, limit: limit)
++        case let .tag(tag):
++            // In a tag fill only the stored messages carrying the tag count: the tag's own index, inside
++            // `filledRange`.
++            return historyFillStoredIdsNearEdge(transaction: transaction, peerId: peer.id, threadId: threadId, namespace: namespace, tag: tag, direction: direction, filledRange: filledRange, limit: limit)
++        case .customTag:
++            return []
++        }
++    }
++    var storedIds = readStoredIds(limit: limit)
++    // GHOST: a message a feature keeps after the server deleted it (GGUpdateHooks.keptMessages) is known gone: it is
++    // not asked about again, so the fill neither deletes it nor reopens a hole over it. The window widens by the kept
++    // ones, so the round still sees as many real candidates as Telegram's.
++    var ggKeptIds = Set<MessageId>()
++    if !GGUpdateHooks.keptMessages.isEmpty {
++        ggKeptIds = ggMessageIdsAlreadyKept(storedIds, transaction: transaction)
++        var rounds = 0
++        while !ggKeptIds.isEmpty && rounds < 8 {
++            let widened = readStoredIds(limit: limit + ggKeptIds.count)
++            let widenedKept = ggMessageIdsAlreadyKept(widened, transaction: transaction)
++            storedIds = widened
++            if widenedKept.count == ggKeptIds.count {
++                ggKeptIds = widenedKept
++                break
++            }
++            ggKeptIds = widenedKept
++            rounds += 1
++        }
+     }
+     return storedIds.filter { id in
+-        return id.peerId == peer.id && id.namespace == namespace && filledRange.contains(id.id) && !answerIds.contains(id)
++        return id.peerId == peer.id && id.namespace == namespace && filledRange.contains(id.id) && !answerIds.contains(id) && !ggKeptIds.contains(id) // GHOST: ggKeptIds — see above
+     }
+ }
+ 
+diff --git a/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift b/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
+index 583acdab1e..e08f5d8c44 100644
+--- a/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
++++ b/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
+@@ -1091,7 +1091,8 @@ private func validateBatch(postbox: Postbox, network: Network, transaction: Tran
+                                         return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: updatedTags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
+                                     })
+                                 } else {
+-                                    _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [id])
++                                    // GHOST: features may keep a message the server no longer has (GGUpdateHooks.messagesWillBeDeleted)
++                                    _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: ggMessageIdsToDelete([id], source: .historyValidation, transaction: transaction, accountPeerId: nil))
+                                     Logger.shared.log("HistoryValidation", "deleting message \(id) in \(id.peerId)")
+                                 }
+                             }
+@@ -1300,7 +1301,8 @@ private func validateReplyThreadBatch(postbox: Postbox, network: Network, transa
+                 
+                     for id in removedMessageIds {
+                         if !validMessageIds.contains(id) {
+-                            _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [id])
++                            // GHOST: features may keep a message the server no longer has (GGUpdateHooks.messagesWillBeDeleted)
++                            _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: ggMessageIdsToDelete([id], source: .historyValidation, transaction: transaction, accountPeerId: nil))
+                             Logger.shared.log("HistoryValidation", "deleting thread message \(id) in \(id.peerId)")
+                         }
+                     }
+@@ -1575,7 +1577,7 @@ func syncCoreHistoryValidationWrite(transaction: Transaction, postbox: Postbox,
+     }
+     for id in box.absent where !box.answerIds.contains(id) && transaction.messageExists(id: id) {
+         // The server no longer has it, whatever the view's tag (I-1: untagging it kept a ghost, stamped).
+-        _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [id])
++        _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: ggMessageIdsToDelete([id], source: .historyValidation, transaction: transaction, accountPeerId: nil))
+         Logger.shared.log("HistoryValidation", "deleting message \(id) in \(id.peerId)")
+     }
+     if let tag = box.validation.tag {
+diff --git a/submodules/TelegramCore/Sources/State/Holes.swift b/submodules/TelegramCore/Sources/State/Holes.swift
+index 414df21f06..873b367188 100644
+--- a/submodules/TelegramCore/Sources/State/Holes.swift
++++ b/submodules/TelegramCore/Sources/State/Holes.swift
+@@ -1,6 +1,7 @@
+ import Foundation
+ import Postbox
+ import SwiftSignalKit
++import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
+ internal import TelegramApi
+ import MtProtoKit
+ 
+@@ -813,6 +814,9 @@ func historyFillStore(transaction: Transaction, postbox: Postbox, source: FetchM
+         if let confirmation = confirmation, let reconciliation = reconciliation {
+             applyStoredMessageConfirmation(transaction: transaction, accountPeerId: accountPeerId, mediaBox: postbox.mediaBox, confirmation: confirmation, versions: reconciliation.versions)
+             reopenedIds = transaction.filterStoredMessageIds(confirmation.missing).filter { closedRange.contains($0.id) }.sorted()
++            // GHOST: a missing message a feature keeps after its deletion (just marked by the confirmation
++            // above, GGUpdateHooks.keptMessages) is settled: no hole is reopened over it
++            if !reopenedIds.isEmpty && !GGUpdateHooks.keptMessages.isEmpty { let ggKept = ggMessageIdsAlreadyKept(reopenedIds, transaction: transaction); reopenedIds = reopenedIds.filter { !ggKept.contains($0) } }
+         }
+ 
+         // The holes kept below a newer message stored while the fill was in flight: the close skips them.
+diff --git a/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift b/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift
+index 580977cf6a..019aeab863 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift
+@@ -82,7 +82,10 @@ func managedAutoremoveMessageOperations(network: Network, postbox: Postbox, isRe
+                     Logger.shared.log("Autoremove", "Performing autoremove for \(entry.messageId), isRemove: \(isRemove)")
+ 
+                     if let message = transaction.getMessage(entry.messageId) {
+-                        if message.id.peerId.namespace == Namespaces.Peer.SecretChat || isRemove {
++                        // GHOST: features may keep a self-destructing message (GGUpdateHooks.messagesWillBeDeleted)
++                        if ggKeepsMessage(message.id, source: .autoremoveTimer, transaction: transaction, accountPeerId: nil) {
++                            transaction.clearTimestampBasedAttribute(id: entry.messageId, tag: tag)
++                        } else if message.id.peerId.namespace == Namespaces.Peer.SecretChat || isRemove {
+                             _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [entry.messageId])
+                         } else {
+                             transaction.updateMessage(message.id, update: { currentMessage in
+diff --git a/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift b/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift
+index b05d265c2f..4962efb219 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift
+@@ -223,6 +223,8 @@ func managedReadReactionOrPollVoteActions(postbox: Postbox, network: Network, st
+ }
+ 
+ private func synchronizeConsumeMessageContents(transaction: Transaction, postbox: Postbox, network: Network, stateManager: AccountStateManager, id: MessageId) -> Signal<Void, NoError> {
++    // GHOST: a mention or reply seen in ghost mode stays seen on the device only (GGPresenceHooks.sendReadReceipt)
++    if let ggLocal = ggConsumePersonalMessageLocallyIfKept(postbox: postbox, accountPeerId: stateManager.accountPeerId, id: id) { return ggLocal }
+     if id.peerId.namespace == Namespaces.Peer.CloudUser || id.peerId.namespace == Namespaces.Peer.CloudGroup {
+         return requestRetryingTransientErrors(network.request(Api.functions.messages.readMessageContents(id: [id.id])), logTag: "ConsumePersonalMessagesActions", describe: { "messages.readMessageContents" })
+             |> map(Optional.init)
+diff --git a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
+index e8e08874bb..eb198060c1 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
+@@ -147,6 +147,8 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId:
+             if peerId == accountPeerId {
+                 return .complete()
+             }
++            // GHOST: features may keep "typing" from being sent (GGPresenceHooks.sendTyping)
++            if !ggShouldSendTyping(peer: peer, threadId: threadId, activity: activity, accountPeerId: accountPeerId) { return .complete() }
+             if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
+                 if let activity = activity {
+                     switch activity {
+diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift b/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
+index 8709b8cd90..29f3539824 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
+@@ -130,6 +130,8 @@ func managedSynchronizeConsumeMessageContentOperations(postbox: Postbox, network
+ }
+ 
+ private func synchronizeConsumeMessageContents(transaction: Transaction, network: Network, stateManager: AccountStateManager, peerId: PeerId, operation: SynchronizeConsumeMessageContentsOperation, once: SyncCoreOutboxAttempt? = nil) -> Signal<Void, NoError> {
++    // GHOST: features may keep "listened / viewed" on the device (GGPresenceHooks.sendReadReceipt)
++    if !ggShouldSendReadReceipt(peerId: peerId, kind: .messageContents(ids: operation.messageIds), accountPeerId: stateManager.accountPeerId) { return .complete() }
+     if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+         return requestRetryingTransientErrors(network.request(Api.functions.messages.readMessageContents(id: operation.messageIds.map { $0.id })), once: once, logTag: "SynchronizeConsumeMessageContents", describe: { "messages.readMessageContents" })
+         |> map(Optional.init)
+diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizePinnedChatsOperations.swift b/submodules/TelegramCore/Sources/State/ManagedSynchronizePinnedChatsOperations.swift
+index 82fd0910d0..db42b09ffb 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedSynchronizePinnedChatsOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizePinnedChatsOperations.swift
+@@ -257,7 +257,9 @@ private func synchronizePinnedChats(transaction: Transaction, postbox: Postbox,
+             }, postbox: postbox, source: .network(network), accountPeerId: accountPeerId, parsedPeers: parsedPeers, storeMessages: storeMessages, resolveThreads: false, { transaction, additionalPeers, additionalMessages -> Signal<Void, NoError> in
+                 updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: parsedPeers.union(with: additionalPeers))
+                 
+-                transaction.setPinnedItemIds(groupId: groupId, itemIds: resultingItemIds)
++                // GHOST: features keep a local tail of pins beyond the server limit (GGPinnedChatsHooks.sync)
++                let (storedItemIds, serverItemIds) = ggPinnedChatsSync(previous: initialRemoteItemIds, local: localItemIds, remote: remoteItemIds, merged: resultingItemIds, groupId: groupId, accountPeerId: accountPeerId, transaction: transaction)
++                transaction.setPinnedItemIds(groupId: groupId, itemIds: storedItemIds) // GHOST: see above
+                 
+                 transaction.updateCurrentPeerNotificationSettings(notificationSettings)
+                 
+@@ -336,11 +338,11 @@ private func synchronizePinnedChats(transaction: Transaction, postbox: Postbox,
+                     subscriber.putCompletion()
+                     return EmptyDisposable
+                 }
+-                if remoteItemIds == resultingItemIds {
++                if remoteItemIds == serverItemIds {
+                     return channelsHandedOver
+                 } else {
+                     var inputDialogPeers: [Api.InputDialogPeer] = []
+-                    for itemId in resultingItemIds {
++                    for itemId in serverItemIds { // GHOST: see above
+                         switch itemId {
+                             case let .peer(peerId):
+                                 if let peer = transaction.getPeer(peerId), let inputDialogPeer = apiInputDialogPeer(peer) {
+@@ -402,7 +404,11 @@ private func synchronizePinnedSavedChats(transaction: Transaction, postbox: Post
+             }
+             updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: parsedPeers)
+             let localItemIds = transaction.getPeerPinnedThreads(peerId: accountPeerId).map { PinnedItemId.peer(PeerId($0)) }
+-            let resultingItemIds = mergedPinnedItemIds(base: initialRemoteItemIds, local: localItemIds, server: remoteItemIds)
++            // GHOST: features keep a local tail of «Избранное» pins beyond the server's limit: the tail still pinned here
++            // joins the server's list before the merge (the base holds it, so it would read as removed on the server),
++            // and only the server's part of the result is sent (GGPinnedChatsHooks.listFromServer / listToServer)
++            let ggRemoteItemIds = ggPinnedSavedThreadIdsFromServer(remoteItemIds.map(ggPinnedItemThreadId), peerId: accountPeerId, accountPeerId: accountPeerId, transaction: transaction).map { PinnedItemId.peer(PeerId($0)) }
++            let resultingItemIds = mergedPinnedItemIds(base: initialRemoteItemIds, local: localItemIds, server: ggRemoteItemIds) // GHOST: ggRemoteItemIds — see above
+             if resultingItemIds != localItemIds {
+                 transaction.setPeerPinnedThreads(peerId: accountPeerId, threadIds: resultingItemIds.compactMap { item -> Int64? in
+                     if case let .peer(peerId) = item {
+@@ -411,11 +417,12 @@ private func synchronizePinnedSavedChats(transaction: Transaction, postbox: Post
+                     return nil
+                 })
+             }
+-            if resultingItemIds == remoteItemIds {
++            let ggServerItemIds = ggPinnedSavedThreadIdsToServer(resultingItemIds.map(ggPinnedItemThreadId), accountPeerId: accountPeerId, transaction: transaction).map { PinnedItemId.peer(PeerId($0)) } // GHOST: see above
++            if ggServerItemIds == remoteItemIds { // GHOST: ggServerItemIds — see above
+                 return .complete()
+             }
+             var inputDialogPeers: [Api.InputDialogPeer] = []
+-            for itemId in resultingItemIds {
++            for itemId in ggServerItemIds { // GHOST: see above
+                 if case let .peer(peerId) = itemId, let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) {
+                     inputDialogPeers.append(.inputDialogPeer(.init(peer: inputPeer)))
+                 }
+diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift b/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
+index 342fef3208..d4bf292ed4 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
+@@ -133,6 +133,8 @@ func managedSynchronizeViewStoriesOperations(postbox: Postbox, network: Network,
+ }
+ 
+ private func pushStoriesAreSeen(postbox: Postbox, network: Network, stateManager: AccountStateManager, peer: Peer, operation: SynchronizeViewStoriesOperation, once: SyncCoreOutboxAttempt? = nil) -> Signal<Void, NoError> {
++    // GHOST: features may keep story views on the device (GGPresenceHooks.sendReadReceipt)
++    if !ggShouldSendReadReceipt(peerId: peer.id, kind: .stories(maxId: operation.storyId), accountPeerId: stateManager.accountPeerId) { return .complete() }
+     guard let inputPeer = apiInputPeer(peer) else {
+         return .complete()
+     }
+diff --git a/submodules/TelegramCore/Sources/State/MessageReactions.swift b/submodules/TelegramCore/Sources/State/MessageReactions.swift
+index b1a5ae4e33..194f45359a 100644
+--- a/submodules/TelegramCore/Sources/State/MessageReactions.swift
++++ b/submodules/TelegramCore/Sources/State/MessageReactions.swift
+@@ -22,6 +22,8 @@ public enum UpdateMessageReaction {
+ }
+ 
+ public func updateMessageReactionsInteractively(account: Account, messageIds: [MessageId], reactions: [UpdateMessageReaction], isLarge: Bool, storeAsRecentlyUsed: Bool, add: Bool = false) -> Signal<Never, NoError> {
++    // GHOST: observers of the user's reactions, e.g. "read on action" (GGOutgoingHooks.didReact)
++    ggMessagesDidReact(account: account, messageIds: messageIds)
+     return account.postbox.transaction { transaction -> Void in
+         guard let chatPeerId = messageIds.first?.peerId else {
+             return
+diff --git a/submodules/TelegramCore/Sources/State/PendingThreadReads.swift b/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
+index 645c51d3f5..8d75946afd 100644
+--- a/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
++++ b/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
+@@ -35,6 +35,9 @@ private func pendingThreadReadItems(_ entry: PreferencesEntry?) -> [PendingThrea
+ /// by `managedThreadReadPushes`: `messages.readSavedHistory` for a monoforum (the thread is the sub-peer),
+ /// `messages.readDiscussion` otherwise.
+ func addPendingThreadRead(transaction: Transaction, peerId: PeerId, threadId: Int64, maxId: Int32) {
++    // GHOST: features may keep a topic / thread read on the device (GGPresenceHooks.sendReadReceipt): nothing is queued,
++    // so nothing goes to the server. Every interactive thread read comes here since 13.5 (R-6)
++    if !ggShouldSendThreadReadReceipt(transaction: transaction, peerId: peerId, threadId: threadId, maxId: maxId) { return }
+     transaction.updatePreferencesEntry(key: PreferencesKeys.pendingThreadReads, { entry in
+         var items = pendingThreadReadItems(entry)
+         if let index = items.firstIndex(where: { $0.peerId == peerId.toInt64() && $0.threadId == threadId }) {
+diff --git a/submodules/TelegramCore/Sources/State/PinnedChatsServerWrite.swift b/submodules/TelegramCore/Sources/State/PinnedChatsServerWrite.swift
+index 09e7ac4357..61794a1453 100644
+--- a/submodules/TelegramCore/Sources/State/PinnedChatsServerWrite.swift
++++ b/submodules/TelegramCore/Sources/State/PinnedChatsServerWrite.swift
+@@ -53,6 +53,10 @@ func setServerPinnedItemIds(transaction: Transaction, groupId: PeerGroupId, serv
+         Logger.shared.log("State", "pinned chats \(groupId.rawValue): the server's list read is older than the sync's write answered since; taking the write's")
+         server = written
+     }
++    // GHOST: features keep a local tail of pins beyond the server's limit (GGPinnedChatsHooks.listFromServer). Every
++    // writer of the server's list comes here since 13.5 (reset, chat-list page, pinned-order push); the tail joins
++    // `server`, so the merge below keeps it and the queued entry's base holds it, as the stored list did in 13.2.
++    server = ggPinnedItemIdsFromServer(server, groupId: groupId, local: local, transaction: transaction)
+     let logPeerId = pinnedChatsLogPeerId(groupId)
+     var queued: (index: Int32, base: [PinnedItemId])?
+     transaction.operationLogEnumerateEntries(peerId: logPeerId, tag: OperationLogTags.SynchronizePinnedChats, { entry in
+@@ -88,7 +92,9 @@ private let pinnedSavedChatsLogPeerId = PeerId(namespace: PeerId.Namespace._inte
+ /// its base are kept and the entry's base becomes `server`; with none the server's order is written as it is (the
+ /// truth-server plan's decision 7; owner, 2026-11-03: "Fix the loop, both paths (Recommended)"). A page wrote the
+ /// server's order over a local pin still queued, which its sync then read as no change.
+-func setServerSavedChatsPinnedThreads(transaction: Transaction, accountPeerId: PeerId, server serverThreadIds: [Int64]) {
++func setServerSavedChatsPinnedThreads(transaction: Transaction, accountPeerId: PeerId, server readServerThreadIds: [Int64]) {
++    // GHOST: features keep a local tail of «Избранное» pins (GGPinnedChatsHooks.listFromServer), as above
++    let serverThreadIds = ggPinnedSavedThreadIdsFromServer(readServerThreadIds, peerId: accountPeerId, accountPeerId: accountPeerId, transaction: transaction)
+     let server = serverThreadIds.map { PinnedItemId.peer(PeerId($0)) }
+     var queued: (index: Int32, base: [PinnedItemId])?
+     transaction.operationLogEnumerateEntries(peerId: pinnedSavedChatsLogPeerId, tag: OperationLogTags.SynchronizePinnedSavedChats, { entry in
+diff --git a/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift b/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
+index bc98fc9990..9c3a74775c 100644
+--- a/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
+@@ -301,10 +301,14 @@ func processSecretChatIncomingDecryptedOperations(encryptionProvider: Encryption
+                                                 }
+                                             }
+                                         }
+-                                        _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: filteredMessageIds)
++                                        // GHOST: features may keep messages the other side deleted (GGUpdateHooks.messagesWillBeDeleted)
++                                        _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ggMessageIdsToDelete(filteredMessageIds, source: .secretChat, transaction: transaction, accountPeerId: nil))
+                                     }
+                                 case .clearHistory:
++                                    // GHOST: features may keep a history the other side cleared (GGUpdateHooks.historyWillBeCleared)
++                                    if !ggKeepsClearedHistory(peerId: peerId, source: .secretChat, transaction: transaction) {
+                                     _internal_clearHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: nil, namespaces: .all, claim: .none)
++                                    } // GHOST: end of the guard above
+                                 case let .markMessagesContentAsConsumed(globallyUniqueIds):
+                                     var messageIds: [MessageId] = []
+                                     for id in globallyUniqueIds {
+diff --git a/submodules/TelegramCore/Sources/State/ResetState.swift b/submodules/TelegramCore/Sources/State/ResetState.swift
+index d603b432fa..dba8884a2b 100644
+--- a/submodules/TelegramCore/Sources/State/ResetState.swift
++++ b/submodules/TelegramCore/Sources/State/ResetState.swift
+@@ -1,6 +1,7 @@
+ import Foundation
+ import SwiftSignalKit
+ import Postbox
++import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
+ internal import TelegramApi
+ 
+ /// What the reset's transaction writes from the network.
+@@ -363,6 +364,9 @@ private func writeAccountReset(postbox: Postbox, network: Network, accountPeerId
+             if !keptAboveTop.isEmpty {
+                 Logger.shared.log("State", "account reset: kept the stored messages above the tops of \(keptAboveTop.sorted()) (channels, and private chats or basic groups with the account's stored pts past the reset's)")
+             }
++            // GHOST: a message a feature already keeps after its deletion stays (GGUpdateHooks.keptMessages). Others are
++            // not captured here: the tail may hold a message newer than the answer, which is not deleted at all
++            if !ghostTail.isEmpty && !GGUpdateHooks.keptMessages.isEmpty { let ggKept = ggMessageIdsAlreadyKept(ghostTail, transaction: transaction); ghostTail = ghostTail.filter { !ggKept.contains($0) } }
+             if !ghostTail.isEmpty {
+                 let deletedIds = deleteStoredMessagesAsReceivedDeletion(transaction: transaction, mediaBox: postbox.mediaBox, ids: ghostTail)
+                 Logger.shared.log("State", "account reset: deleted \(deletedIds.count) stored message(s) above the fetched top messages")
+diff --git a/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift b/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
+index 4f072ed199..6b28bf623c 100644
+--- a/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
++++ b/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
+@@ -2,6 +2,7 @@ import Foundation
+ import Postbox
+ import SwiftSignalKit
+ internal import TelegramApi
++import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
+ import MtProtoKit
+ 
+ /// What the server said about stored Cloud messages a regular-chat history fill did not get back, which it
+@@ -318,7 +319,10 @@ func applyStoredMessageConfirmation(transaction: Transaction, accountPeerId: Pee
+         return message.stableVersion == version
+     }
+ 
+-    let missingIds = confirmation.missing.sorted().filter(isUnchanged)
++    var missingIds = confirmation.missing.sorted().filter(isUnchanged)
++    // GHOST: features may keep what the confirmation found deleted on the server (GGUpdateHooks.messagesWillBeDeleted,
++    // `.historyValidation`); a kept one stays stored and the fill closes its hole over it (Holes.swift)
++    if !GGUpdateHooks.messagesWillBeDeleted.isEmpty { missingIds = ggMessageIdsToDelete(missingIds, source: .historyValidation, transaction: transaction, accountPeerId: accountPeerId) }
+     var refreshed: [StoreMessage] = []
+     for message in confirmation.existing {
+         if case let .Id(id) = message.id, isUnchanged(id) {
+diff --git a/submodules/TelegramCore/Sources/State/Sync/StateReplay+ChatList.swift b/submodules/TelegramCore/Sources/State/Sync/StateReplay+ChatList.swift
+index 8b053bf9e8..9634043cd9 100644
+--- a/submodules/TelegramCore/Sources/State/Sync/StateReplay+ChatList.swift
++++ b/submodules/TelegramCore/Sources/State/Sync/StateReplay+ChatList.swift
+@@ -118,7 +118,9 @@ extension ReplayContext {
+                 }
+             })
+             let currentItemIds = transaction.getPeerPinnedThreads(peerId: accountPeerId)
+-            if Set(itemIds) == Set(currentItemIds.map(PeerId.init)) {
++            // GHOST: the local tail of Saved Messages pins counts as the server's here (GGPinnedChatsHooks.listFromServer);
++            // setServerSavedChatsPinnedThreads adds it to what it stores itself
++            if Set(ggPinnedSavedPeerIdsFromServer(itemIds, accountPeerId: accountPeerId, transaction: transaction)) == Set(currentItemIds.map(PeerId.init)) {
+                 // A local change still queued is kept, its base moved to the pushed order (decision 7; owner, 2026-11-03:
+                 // "Fix the loop, both paths (Recommended)"): the push wrote over a local reorder not yet sent.
+                 setServerSavedChatsPinnedThreads(transaction: transaction, accountPeerId: accountPeerId, server: itemIds.map { $0.toInt64() })
+diff --git a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
+index f2d51acb26..cd0f883c1f 100644
+--- a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
++++ b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
+ import Postbox
+ import SwiftSignalKit
+ internal import TelegramApi
+@@ -324,6 +325,8 @@ extension ReplayContext {
+     }
+     
+     func applyDeleteMessagesWithGlobalIds(_ ids: [Int32]) {
++        // GHOST: features may keep deleted messages (GGUpdateHooks.messagesWillBeDeleted)
++        let ids = GGUpdateHooks.messagesWillBeDeleted.isEmpty ? ids : ggGlobalMessageIdsToDelete(ids, source: .remoteUpdate, transaction: transaction, accountPeerId: accountPeerId)
+         // An id that names no stored message names no chat: the counters that could count it are forgotten.
+         let attributed = transaction.messageIdsForGlobalIds(ids).count
+         var resourceIds: [MediaResourceId] = []
+@@ -340,6 +343,8 @@ extension ReplayContext {
+     }
+     
+     func applyDeleteMessages(_ ids: [MessageId]) {
++        // GHOST: features may keep deleted messages (GGUpdateHooks.messagesWillBeDeleted)
++        let ids = GGUpdateHooks.messagesWillBeDeleted.isEmpty ? ids : ggMessageIdsToDelete(ids, source: .remoteUpdate, transaction: transaction, accountPeerId: accountPeerId)
+         _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
+             self.addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
+         })
+@@ -351,7 +356,8 @@ extension ReplayContext {
+             updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: id.peerId, minTimestamp: message.timestamp, forceRootGroupIfNotExists: false)
+         }
+         var resourceIds: [MediaResourceId] = []
+-        transaction.deleteMessagesInRange(peerId: id.peerId, namespace: id.namespace, minId: 1, maxId: id.id, forEachMedia: { media in
++        // GHOST: features may keep messages of a cleared history (GGUpdateHooks.historyWillBeCleared)
++        ggDeleteMessagesInRange(transaction: transaction, peerId: id.peerId, namespace: id.namespace, minId: 1, maxId: id.id, source: .remoteUpdate, forEachMedia: { media in
+             addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+         })
+         if !resourceIds.isEmpty {
+@@ -372,7 +378,10 @@ extension ReplayContext {
+                 generatedEvent = reactionGeneratedEvent(previousMessage.reactionsAttribute, message.reactionsAttribute, message: message, transaction: transaction)
+             }
+ 
+-            return .update(mergedServerMessageUpdate(previous: previousMessage, updated: message))
++            var updatedMessage = mergedServerMessageUpdate(previous: previousMessage, updated: message)
++            // GHOST: features may keep the previous version (GGUpdateHooks.messageWillBeEdited)
++            if !GGUpdateHooks.messageWillBeEdited.isEmpty { updatedMessage = updatedMessage.withUpdatedAttributes(ggEditedMessageAttributes(previous: previousMessage, updatedText: updatedMessage.text, updatedMedia: updatedMessage.media, attributes: updatedMessage.attributes, accountPeerId: accountPeerId, transaction: transaction)) }
++            return .update(updatedMessage)
+         })
+         // A fetch in flight may be bringing the message with its old content, over the edited one or, with none stored
+         // here, instead of it; it stores this edit in its place (Postbox's record of recent edits,
+diff --git a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift b/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
+index ab5370048d..78c8d217de 100644
+--- a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
++++ b/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
+@@ -235,6 +235,8 @@ private func validatePeerReadState(network: Network, postbox: Postbox, stateMana
+         |> ignoreValues
+     }
+ 
++    // GHOST: a local-only read is not replaced by the server's unread state (GGPresenceHooks.sendReadReceipt)
++    if !ggShouldSendReadReceipt(peerId: peerId, kind: .historyValidation, accountPeerId: stateManager.accountPeerId) { return confirmSynchronized(postbox: postbox, peerId: peerId) |> ignoreValues }
+     let readStateWithInitialState = dialogReadState(network: network, postbox: postbox, accountPeerId: stateManager.accountPeerId, peerId: peerId)
+     
+     let maybeAppliedReadState = readStateWithInitialState
+@@ -282,6 +284,8 @@ private func validatePeerReadState(network: Network, postbox: Postbox, stateMana
+ }
+ 
+ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager: AccountStateManager, peerId: PeerId, readState: PeerReadState) -> Signal<PeerReadState, PeerReadStateValidationError> {
++    // GHOST: features may keep a read receipt on the device; it still counts as pushed (GGPresenceHooks.sendReadReceipt)
++    if !ggShouldSendReadReceipt(peerId: peerId, readState: readState, accountPeerId: stateManager.accountPeerId) { return .single(readState) }
+     if peerId.namespace == Namespaces.Peer.SecretChat {
+         // Decide whether a request is needed before looking the peer up: inputSecretChat fails
+         // with .retry when the peer is not a TelegramSecretChat, which would respin an operation
+diff --git a/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift b/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift
+index e8ecac4ca3..bdcb306b9c 100644
+--- a/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift
++++ b/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift
+@@ -157,7 +157,19 @@ public extension Message {
+         return nil
+     }
+     
++    // GHOST: what the screens see. Self-destructing media that a feature shows as ordinary media
++    // (GGRestrictionHooks.secretMediaDisplay) has no timeout here; TelegramCore's own read/consume
++    // logic uses `ggRawMinAutoremoveOrClearTimeout`.
+     var minAutoremoveOrClearTimeout: Int32? {
++        let timeout = self.ggRawMinAutoremoveOrClearTimeout
++        if timeout != nil && ggShowsSecretMediaAsRegular(self) {
++            return nil
++        }
++        return timeout
++    }
++
++    // GHOST: the message's own timeout (upstream `minAutoremoveOrClearTimeout`)
++    var ggRawMinAutoremoveOrClearTimeout: Int32? {
+         var timeout: Int32?
+         for attribute in self.attributes {
+             if let attribute = attribute as? AutoremoveTimeoutMessageAttribute {
+@@ -183,7 +195,16 @@ public extension Message {
+         return timeout
+     }
+     
++    // GHOST: what the screens see (blur, secret viewer, menus); see `minAutoremoveOrClearTimeout`
+     var containsSecretMedia: Bool {
++        let isSecretMedia = self.ggRawContainsSecretMedia
++        return isSecretMedia && !ggShowsSecretMediaAsRegular(self, isSecretMedia: isSecretMedia)
++    }
++
++    // GHOST: the message's own answer (upstream `containsSecretMedia`): a media view timer (view once, or since 13.5
++    // `hasMediaViewTimer`'s rule) on a photo, video or voice. TelegramCore's read/consume logic and features that keep
++    // such media use this one.
++    var ggRawContainsSecretMedia: Bool {
+         if !self.hasMediaViewTimer {
+             return false
+         }
+diff --git a/submodules/TelegramCore/Sources/SyncCore/SyncCore_MediaReference.swift b/submodules/TelegramCore/Sources/SyncCore/SyncCore_MediaReference.swift
+index d5be2f2137..b334695221 100644
+--- a/submodules/TelegramCore/Sources/SyncCore/SyncCore_MediaReference.swift
++++ b/submodules/TelegramCore/Sources/SyncCore/SyncCore_MediaReference.swift
+@@ -77,7 +77,7 @@ public struct MessageReference: PostboxCoding, Hashable, Equatable {
+             } else {
+                 author = nil
+             }
+-            self.content = .message(peer: inputPeer, author: author, id: message.id, timestamp: message.timestamp, incoming: message.flags.contains(.Incoming), secret: message.containsSecretMedia, threadId: message.threadId)
++            self.content = .message(peer: inputPeer, author: author, id: message.id, timestamp: message.timestamp, incoming: message.flags.contains(.Incoming), secret: message.ggRawContainsSecretMedia, threadId: message.threadId) // GHOST: the message's own answer, also when it is shown as ordinary media (GGRestrictionHooks.secretMediaDisplay)
+         } else {
+             self.content = .none
+         }
+diff --git a/submodules/TelegramCore/Sources/SyncCore/SyncCore_ProxySettings.swift b/submodules/TelegramCore/Sources/SyncCore/SyncCore_ProxySettings.swift
+index 3fda88e0ed..de36c5a7b0 100644
+--- a/submodules/TelegramCore/Sources/SyncCore/SyncCore_ProxySettings.swift
++++ b/submodules/TelegramCore/Sources/SyncCore/SyncCore_ProxySettings.swift
+@@ -128,6 +128,8 @@ public struct ProxySettings: Codable, Equatable {
+     
+     public var effectiveActiveServer: ProxyServerSettings? {
+         if self.enabled, let activeServer = self.activeServer {
++            // GHOST: features may bypass the proxy for now, e.g. while a VPN is up (GGNetworkHooks.useProxy)
++            if !ggShouldUseProxy(activeServer) { return nil }
+             return activeServer
+         } else {
+             return nil
+diff --git a/submodules/TelegramCore/Sources/SyncCore/SyncCore_StandaloneAccountTransaction.swift b/submodules/TelegramCore/Sources/SyncCore/SyncCore_StandaloneAccountTransaction.swift
+index 43ff5971bb..0414856a03 100644
+--- a/submodules/TelegramCore/Sources/SyncCore/SyncCore_StandaloneAccountTransaction.swift
++++ b/submodules/TelegramCore/Sources/SyncCore/SyncCore_StandaloneAccountTransaction.swift
+@@ -163,6 +163,8 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
+             if let translation = keptTranslation(previous: previous, previousText: previousText, updated: updated, updatedText: updatedText) {
+                 updated.append(translation)
+             }
++            // GHOST: features keep their local attributes when the server stores a message again (GGMessageAttributeHooks.mergeAttributes)
++            ggMergeFeatureAttributes(previous, &updated)
+             var audioTranscription: AudioTranscriptionMessageAttribute?
+             for attribute in previous {
+                 if let attribute = attribute as? AudioTranscriptionMessageAttribute {
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Data/PeersData.swift b/submodules/TelegramCore/Sources/TelegramEngine/Data/PeersData.swift
+index 967786ba07..4171c32ccc 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Data/PeersData.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Data/PeersData.swift
+@@ -2391,6 +2391,8 @@ public extension TelegramEngine.EngineData.Item {
+                 guard let peer = peerViewMainPeer(view) else {
+                     return false
+                 }
++                // GHOST: features may lift copy protection (GGRestrictionHooks.copyProtection)
++                if let value = ggCopyProtectionOverride(.peerData(peer.id)) { return value }
+                 if let cachedPeerData = view.cachedData as? CachedUserData {
+                     return cachedPeerData.flags.contains(.copyProtectionEnabled)
+                 } else if let group = peer as? TelegramGroup {
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift
+index 9a03eaba5a..cc0190c1d0 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift
+@@ -116,7 +116,7 @@ func _internal_applyMaxReadIndexInteractively(transaction: Transaction, stateMan
+             if let message = transaction.getMessage(id) {
+                 for attribute in message.attributes {
+                     if let attribute = attribute as? AutoremoveTimeoutMessageAttribute {
+-                        if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && !message.containsSecretMedia {
++                        if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && !message.ggRawContainsSecretMedia { // GHOST: raw — media shown as ordinary (GGRestrictionHooks.secretMediaDisplay) must not start its timer on read
+                             transaction.updateMessage(message.id, update: { currentMessage in
+                                 var storeForwardInfo: StoreMessageForwardInfo?
+                                 if let forwardInfo = currentMessage.forwardInfo {
+@@ -184,7 +184,7 @@ func applySecretOutgoingMessageReadActions(transaction: Transaction, id: Message
+         if message.flags.intersection([.Unsent, .Sending, .Failed]).isEmpty {
+             for attribute in message.attributes {
+                 if let attribute = attribute as? AutoremoveTimeoutMessageAttribute {
+-                    if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && !message.containsSecretMedia {
++                    if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && !message.ggRawContainsSecretMedia { // GHOST: raw — media shown as ordinary (GGRestrictionHooks.secretMediaDisplay) must not start its timer on read
+                         transaction.updateMessage(message.id, update: { currentMessage in
+                             var storeForwardInfo: StoreMessageForwardInfo?
+                             if let forwardInfo = currentMessage.forwardInfo {
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift
+index b69968fdc0..2e4c4d57c0 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift
+@@ -171,7 +171,8 @@ func deleteMessagesInteractively(transaction: Transaction, stateManager: Account
+             }
+         }
+     }
+-    _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: messageIds.map(\.messageId))
++    // GHOST: features may keep the user's own messages deleted for everyone (GGUpdateHooks.messagesWillBeDeleted)
++    _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: type == .forEveryone ? ggMessageIdsToDelete(messageIds.map(\.messageId), source: .localForEveryone, transaction: transaction, accountPeerId: stateManager?.accountPeerId) : messageIds.map(\.messageId))
+     
+     stateManager?.notifyDeletedMessages(messageIds: messageIds.map(\.messageId))
+     
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift
+index 5180a009d7..dd6f423e31 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift
+@@ -5,7 +5,10 @@ import SwiftSignalKit
+ 
+ func _internal_markMessageContentAsConsumedInteractively(postbox: Postbox, messageId: MessageId) -> Signal<Void, NoError> {
+     return postbox.transaction { transaction -> Void in
+-        if let message = transaction.getMessage(messageId), message.flags.contains(.Incoming) {
++        // GHOST: features may leave content unconsumed (GGPresenceHooks.consumeContent)
++        if let message = transaction.getMessage(messageId), message.flags.contains(.Incoming), ggShouldConsumeContent(message: message, transaction: transaction) {
++            // GHOST: the other side of a secret chat learns "listened / opened" only if features allow it (GGPresenceHooks.sendReadReceipt)
++            let ggSendsSecretContentRead = ggShouldSendSecretContentRead(message: message, transaction: transaction)
+             var updateMessage = false
+             var updatedAttributes = message.attributes
+             
+@@ -26,7 +29,7 @@ func _internal_markMessageContentAsConsumedInteractively(postbox: Postbox, messa
+                                     case let .sequenceBasedLayer(sequenceState):
+                                         layer = sequenceState.layerNegotiationState.activeLayer.secretChatLayer
+                                 }
+-                                if let layer = layer {
++                                if let layer = layer, ggSendsSecretContentRead { // GHOST: see ggSendsSecretContentRead
+                                     var globallyUniqueIds: [Int64] = []
+                                     if let globallyUniqueId = message.globallyUniqueId {
+                                         globallyUniqueIds.append(globallyUniqueId)
+@@ -69,7 +72,7 @@ func _internal_markMessageContentAsConsumedInteractively(postbox: Postbox, messa
+                                 }
+                             }
+                             
+-                            if let state = state, let layer = layer, let globallyUniqueId = message.globallyUniqueId {
++                            if let state = state, let layer = layer, let globallyUniqueId = message.globallyUniqueId, ggSendsSecretContentRead { // GHOST: see ggSendsSecretContentRead
+                                 let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: messageId.peerId, operation: .readMessagesContent(layer: layer, actionGloballyUniqueId: Int64.random(in: Int64.min ... Int64.max), globallyUniqueIds: [globallyUniqueId]), state: state)
+                                 if updatedState != state {
+                                     transaction.setPeerChatState(messageId.peerId, state: updatedState)
+@@ -97,7 +100,7 @@ func _internal_markMessageContentAsConsumedInteractively(postbox: Postbox, messa
+                                 }
+                             }
+                             
+-                            if let state = state, let layer = layer, let globallyUniqueId = message.globallyUniqueId {
++                            if let state = state, let layer = layer, let globallyUniqueId = message.globallyUniqueId, ggSendsSecretContentRead { // GHOST: see ggSendsSecretContentRead
+                                 let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: messageId.peerId, operation: .readMessagesContent(layer: layer, actionGloballyUniqueId: Int64.random(in: Int64.min ... Int64.max), globallyUniqueIds: [globallyUniqueId]), state: state)
+                                 if updatedState != state {
+                                     transaction.setPeerChatState(messageId.peerId, state: updatedState)
+@@ -206,7 +209,7 @@ func markMessageContentAsConsumedRemotely(transaction: Transaction, messageId: M
+         
+         for i in 0 ..< updatedAttributes.count {
+             if let attribute = updatedAttributes[i] as? AutoremoveTimeoutMessageAttribute {
+-                if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && message.containsSecretMedia {
++                if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && message.ggRawContainsSecretMedia { // GHOST: raw, see GGRestrictionHooks.secretMediaDisplay
+                     updatedAttributes[i] = AutoremoveTimeoutMessageAttribute(timeout: attribute.timeout, countdownBeginTime: countdownBeginTime)
+                     updateMessage = true
+                                  
+@@ -230,7 +233,7 @@ func markMessageContentAsConsumedRemotely(transaction: Transaction, messageId: M
+                     }
+                 }
+             } else if let attribute = updatedAttributes[i] as? AutoclearTimeoutMessageAttribute {
+-                if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && message.containsSecretMedia {
++                if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && message.ggRawContainsSecretMedia { // GHOST: raw, see GGRestrictionHooks.secretMediaDisplay
+                     updatedAttributes[i] = AutoclearTimeoutMessageAttribute(timeout: attribute.timeout, countdownBeginTime: countdownBeginTime)
+                     updateMessage = true
+                     
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
+index 1974dcae74..d9c2c6c37d 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
+@@ -2123,6 +2123,8 @@ func _internal_markStoryAsSeen(account: Account, peerId: PeerId, id: Int32, asPi
+             }
+             #endif
+             
++            // GHOST: features may keep a story view on the device (GGPresenceHooks.sendReadReceipt)
++            if !ggShouldSendReadReceipt(peerId: peerId, kind: .storyView(id: id), accountPeerId: account.peerId) { return .complete() }
+             return account.network.request(Api.functions.stories.incrementStoryViews(peer: inputPeer, id: [id]))
+             |> `catch` { _ -> Signal<Api.Bool, NoError> in
+                 return .single(.boolFalse)
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
+index 998ef86d71..0483930a97 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
+@@ -286,7 +286,8 @@ public extension TelegramEngine {
+         }
+ 
+         public func searchMessages(location: SearchMessagesLocation, query: String, state: SearchMessagesState?, centerId: MessageId? = nil, limit: Int32 = 100) -> Signal<(SearchMessagesResult, SearchMessagesState), NoError> {
+-            return _internal_searchMessages(account: self.account, location: location, query: query, state: state, centerId: centerId, limit: limit)
++            // GHOST: «Искать часть слова» — an empty first page falls back to the messages on this device (GGExtrasCoreHooks.searchesPartialWords)
++            return ggExtrasWrapSearch(_internal_searchMessages(account: self.account, location: location, query: query, state: state, centerId: centerId, limit: limit), account: self.account, location: location, query: query, state: state)
+         }
+         
+         public func getSearchMessageCount(location: SearchMessagesLocation, query: String) -> Signal<Int?, NoError> {
+@@ -2220,6 +2221,8 @@ public extension TelegramEngine {
+         /// `via`: a forward of a post of `peerId` in the chat it was read in, for the channel's peer when its access hash
+         /// is missing (`inputPeerChannelFromMessage`, reads.md §6).
+         public func reportPeerReadMetrics(peerId: EnginePeer.Id, via: EngineMessage.Id? = nil, metrics: [TelegramMessageReadMetric]) -> Signal<Never, NoError> {
++            // GHOST: features may keep read metrics on the device (GGPresenceHooks.sendReadReceipt)
++            if !ggShouldSendReadReceipt(peerId: peerId, kind: .messageContents(ids: metrics.map { $0.messageId }), accountPeerId: self.account.peerId) { return .complete() }
+             return self.account.postbox.transaction { transaction -> Api.InputPeer? in
+                 return transaction.getPeer(peerId).flatMap { apiInputPeer($0, sourceMessageId: via, transaction: transaction) }
+             }
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Translate.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Translate.swift
+index d26037854f..7fab404d21 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Translate.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Translate.swift
+@@ -30,6 +30,8 @@ public enum TranslationTone: String {
+ }
+ 
+ func _internal_translate(network: Network, text: String, toLang: String, entities: [MessageTextEntity] = [], tone: TranslationTone = .neutral, peer: Api.InputPeer? = nil, messageId: Int32? = nil) -> Signal<(String, [MessageTextEntity])?, TranslationError> {
++    // GHOST: features may translate with another service (GGTranslationHooks.translateTexts)
++    if let signal = ggTranslateText(text, entities: entities, toLang: toLang, tone: tone) { return signal }
+     var flags: Int32 = 0
+ 
+     if tone != .neutral {
+@@ -173,6 +175,8 @@ func _internal_composeRichMessageWithAI(account: Account, instantPage: InstantPa
+ }
+ 
+ func _internal_translateTexts(network: Network, texts: [(String, [MessageTextEntity])], toLang: String, tone: TranslationTone = .neutral) -> Signal<[(String, [MessageTextEntity])], TranslationError> {
++    // GHOST: features may translate with another service (GGTranslationHooks.translateTexts)
++    if let signal = ggTranslateTexts(texts, toLang: toLang, tone: tone) { return signal }
+     var flags: Int32 = 0
+     flags |= (1 << 1)
+     
+@@ -285,6 +289,8 @@ func _internal_translateRichMessages(account: Account, inputPeer: Api.InputPeer,
+ }
+ 
+ private func _internal_translateMessagesByPeerId(account: Account, peerId: EnginePeer.Id, messageIds: [EngineMessage.Id], fromLang: String?, toLang: String, enableLocalIfPossible: Bool, tone: TranslationTone = .neutral) -> Signal<Void, TranslationError> {
++    // GHOST: features may translate with another service (GGTranslationHooks.translateMessages)
++    if let signal = ggTranslateMessages(account: account, peerId: peerId, messageIds: messageIds, fromLang: fromLang, toLang: toLang) { return signal }
+     return account.postbox.transaction { transaction -> (Api.InputPeer?, [Message]) in
+         return (transaction.getPeer(peerId).flatMap(apiInputPeer), messageIds.compactMap({ transaction.getMessage($0) }))
+     }
+@@ -863,6 +869,8 @@ public enum TelegramAIComposeMessageError {
+ }
+ 
+ func _internal_composeAIMessage(account: Account, text: ComposedRichMessage, mode: TelegramComposeAIMessageMode) -> Signal<TelegramAIComposeMessageResult, TelegramAIComposeMessageError> {
++    // GHOST: a plain translation of a message goes to the chosen translation service (GGTranslationHooks.translateTexts)
++    if let signal = ggComposeAITranslation(text: text, mode: mode) { return signal }
+     var flags: Int32 = 0
+     var translateToLang: String?
+     var changeTone: Api.InputAiComposeTone?
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Payments/StarGifts.swift b/submodules/TelegramCore/Sources/TelegramEngine/Payments/StarGifts.swift
+index 0dd0434d65..510643e92d 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Payments/StarGifts.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Payments/StarGifts.swift
+@@ -2225,6 +2225,7 @@ private final class ProfileGiftsContextImpl {
+     private let disposable = MetaDisposable()
+     private let cacheDisposable = MetaDisposable()
+     private let actionDisposable = MetaDisposable()
++    private var ggInvalidationDisposable: Disposable? // GHOST: re-publish on GGGiftHooks.invalidate()
+     private let confirmedGiftUpdatesDisposable = MetaDisposable()
+     
+     private var sorting: ProfileGiftsContext.Sorting
+@@ -2273,12 +2274,17 @@ private final class ProfileGiftsContextImpl {
+             self.updateUniqueGiftLocally(reference: update.reference, gift: update.gift, confirmed: true)
+         }))
+         self.loadMore()
++        // GHOST: an open profile re-publishes its gifts when a feature's local gifts change (GGGiftHooks.invalidate())
++        self.ggInvalidationDisposable = ggObserveProfileGiftsInvalidation(queue: queue, { [weak self] in
++            if let strongSelf = self, strongSelf._state != nil { strongSelf.pushState() }
++        })
+     }
+     
+     deinit {
+         self.disposable.dispose()
+         self.cacheDisposable.dispose()
+         self.actionDisposable.dispose()
++        self.ggInvalidationDisposable?.dispose() // GHOST: see ggInvalidationDisposable
+         self.confirmedGiftUpdatesDisposable.dispose()
+     }
+     
+@@ -2488,6 +2494,8 @@ private final class ProfileGiftsContextImpl {
+     }
+     
+     func updateStarGiftAddedToProfile(reference: StarGiftReference, added: Bool) {
++        // GHOST: local-only gifts are handled by the feature, not the network (GGGiftHooks.localGiftAction)
++        if ggHandleLocalGiftAction(reference, action: .setSavedToProfile(added), account: self.account, peerId: self.peerId, collectionId: self.collectionId) { self.pushState(); return }
+         self.actionDisposable.set(
+             _internal_updateStarGiftAddedToProfile(account: self.account, reference: reference, added: added).startStrict()
+         )
+@@ -2528,6 +2536,8 @@ private final class ProfileGiftsContextImpl {
+     }
+     
+     func updateStarGiftPinnedToTop(reference: StarGiftReference, pinnedToTop: Bool) {
++        // GHOST: local-only gifts are handled by the feature, not the network (GGGiftHooks.localGiftAction)
++        if ggHandleLocalGiftAction(reference, action: .setPinnedToTop(pinnedToTop), account: self.account, peerId: self.peerId, collectionId: self.collectionId) { self.pushState(); return }
+         var pinnedGifts = self.gifts.filter { $0.pinnedToTop }
+         var saveToProfile = false
+         if var gift = self.gifts.first(where: { $0.reference == reference }) {
+@@ -2610,6 +2620,8 @@ private final class ProfileGiftsContextImpl {
+     }
+     
+     public func updatePinnedToTopStarGifts(references: [StarGiftReference]) {
++        // GHOST: local-only gifts are pinned / unpinned by the feature; only the others go on to the server (GGGiftHooks.isLocalGift)
++        let references = ggSplitLocalPinnedGifts(references, currentlyPinned: self._state?.gifts.filter({ $0.pinnedToTop }).compactMap({ $0.reference }) ?? [], account: self.account, peerId: self.peerId, collectionId: self.collectionId)
+         let existingGifts = Set(references)
+         var saveSignals: [Signal<Never, NoError>] = []
+         let currentPinnedGifts = self.gifts.filter { gift in
+@@ -3122,7 +3134,7 @@ private final class ProfileGiftsContextImpl {
+         let effectiveCount = useMainData ? self.count : self.filteredCount
+         let effectiveDataState = useMainData ? self.dataState : self.filteredDataState
+         
+-        let state = ProfileGiftsContext.State(
++        var state = ProfileGiftsContext.State( // GHOST: `var` for GGGiftHooks.profileGifts below
+             filter: self.filter,
+             sorting: self.sorting,
+             gifts: self.gifts,
+@@ -3131,6 +3143,8 @@ private final class ProfileGiftsContextImpl {
+             dataState: effectiveDataState,
+             notificationsEnabled: self.notificationsEnabled
+         )
++        // GHOST: features may add local-only gifts (GGGiftHooks.profileGifts); `let state` became `var`
++        ggTransformProfileGifts(&state, account: self.account, peerId: self.peerId, collectionId: self.collectionId)
+         self._state = state
+         self.stateValue.set(.single(state))
+     }
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Payments/Stars.swift b/submodules/TelegramCore/Sources/TelegramEngine/Payments/Stars.swift
+index f7ed35f175..2bd2c9c380 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Payments/Stars.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Payments/Stars.swift
+@@ -567,6 +567,7 @@ private final class StarsContextImpl {
+     
+     private let disposable = MetaDisposable()
+     private var updateDisposable: Disposable?
++    private var ggInvalidationDisposable: Disposable? // GHOST: re-publish on GGStarsHooks.invalidate()
+     
+     init(account: Account, ton: Bool) {
+         assert(Queue.mainQueue().isCurrent())
+@@ -588,12 +589,17 @@ private final class StarsContextImpl {
+             self.updateState(StarsContext.State(flags: [], balance: balance, subscriptions: state.subscriptions, canLoadMoreSubscriptions: state.canLoadMoreSubscriptions, transactions: state.transactions, canLoadMoreTransactions: state.canLoadMoreTransactions, isLoading: false))
+             self.load(force: true)
+         })
++        // GHOST: the shown balance follows a feature's change at once (GGStarsHooks.invalidate())
++        self.ggInvalidationDisposable = ggObserveStarsBalanceInvalidation(ton: ton, { [weak self] in
++            if let strongSelf = self, let state = strongSelf._state { strongSelf._statePromise.set(.single(ggDisplayedStarsState(state, ton: strongSelf.ton))) }
++        })
+     }
+     
+     deinit {
+         assert(Queue.mainQueue().isCurrent())
+         self.disposable.dispose()
+         self.updateDisposable?.dispose()
++        self.ggInvalidationDisposable?.dispose() // GHOST: see ggInvalidationDisposable
+     }
+     
+     private var previousLoadTimestamp: Double?
+@@ -643,7 +649,7 @@ private final class StarsContextImpl {
+     
+     private func updateState(_ state: StarsContext.State) {
+         self._state = state
+-        self._statePromise.set(.single(state))
++        self._statePromise.set(.single(ggDisplayedStarsState(state, ton: self.ton))) // GHOST: the balance as features show it (GGStarsHooks.displayedBalance); `_state` keeps the real one
+     }
+     
+     var onUpdate: Signal<Void, NoError> {
+@@ -1127,7 +1133,7 @@ public final class StarsContext {
+     public var currentState: StarsContext.State? {
+         var state: StarsContext.State?
+         self.impl.syncWith { impl in
+-            state = impl._state
++            state = impl._state.flatMap { ggDisplayedStarsState($0, ton: impl.ton) } // GHOST: the balance as features show it (GGStarsHooks.displayedBalance)
+         }
+         return state
+     }
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Peers/RecentlySearchedPeerIds.swift b/submodules/TelegramCore/Sources/TelegramEngine/Peers/RecentlySearchedPeerIds.swift
+index 6c77d2c4c3..a62e64c5d7 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Peers/RecentlySearchedPeerIds.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Peers/RecentlySearchedPeerIds.swift
+@@ -6,7 +6,8 @@ import SwiftSignalKit
+ func _internal_addRecentlySearchedPeer(postbox: Postbox, peerId: PeerId) -> Signal<Void, NoError> {
+     return postbox.transaction { transaction -> Void in
+         if let entry = CodableEntry(RecentPeerItem(rating: 0.0)) {
+-            transaction.addOrMoveToFirstPositionOrderedItemListItem(collectionId: Namespaces.OrderedItemList.RecentlySearchedPeerIds, item: OrderedItemListEntry(id: RecentPeerItemId(peerId).rawValue, contents: entry), removeTailIfCountExceeds: 20)
++            // GHOST: features may keep more recent searches (GGLimitHooks.recentSearchLimit)
++            transaction.addOrMoveToFirstPositionOrderedItemListItem(collectionId: Namespaces.OrderedItemList.RecentlySearchedPeerIds, item: OrderedItemListEntry(id: RecentPeerItemId(peerId).rawValue, contents: entry), removeTailIfCountExceeds: ggRecentSearchLimit(20))
+         }
+     }
+ }
+@@ -123,7 +124,8 @@ public func _internal_recentlySearchedPeers(postbox: Postbox) -> Signal<[Recentl
+                     for (previousPeerId, updatedPeerId) in migratedPeerIds {
+                         transaction.removeOrderedItemListItem(collectionId: Namespaces.OrderedItemList.RecentlySearchedPeerIds, itemId: RecentPeerItemId(previousPeerId).rawValue)
+                         if let entry = CodableEntry(RecentPeerItem(rating: 0.0)) {
+-                            transaction.addOrMoveToFirstPositionOrderedItemListItem(collectionId: Namespaces.OrderedItemList.RecentlySearchedPeerIds, item: OrderedItemListEntry(id: RecentPeerItemId(updatedPeerId).rawValue, contents: entry), removeTailIfCountExceeds: 20)
++                            // GHOST: features may keep more recent searches (GGLimitHooks.recentSearchLimit)
++                            transaction.addOrMoveToFirstPositionOrderedItemListItem(collectionId: Namespaces.OrderedItemList.RecentlySearchedPeerIds, item: OrderedItemListEntry(id: RecentPeerItemId(updatedPeerId).rawValue, contents: entry), removeTailIfCountExceeds: ggRecentSearchLimit(20))
+                         }
+                     }
+                     return .complete()
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift b/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift
+index d8888d6e01..4688702b8f 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift
+@@ -1525,7 +1525,8 @@ public extension TelegramEngine {
+                     let limitsConfiguration = UserLimitsConfiguration(appConfiguration: appConfiguration, isPremium: accountPeer?.isPremium ?? false)
+                     let limit = limitsConfiguration.maxPinnedSavedChatCount
+                     
+-                    return (transaction.getPeerPinnedThreads(peerId: id), Int(limit))
++                    // GHOST: features may allow more pins locally (GGPinnedChatsHooks.pinLimit)
++                    return (transaction.getPeerPinnedThreads(peerId: id), ggPinnedSavedChatsLimit(Int(limit), isPremium: accountPeer?.isPremium ?? false, accountPeerId: id))
+                 } else {
+                     var limit = 5
+                     let appConfiguration: AppConfiguration = transaction.getPreferencesEntry(key: PreferencesKeys.appConfiguration)?.get(AppConfiguration.self) ?? AppConfiguration.defaultValue
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Peers/TogglePeerChatPinned.swift b/submodules/TelegramCore/Sources/TelegramEngine/Peers/TogglePeerChatPinned.swift
+index aa11e5220c..5dc648700b 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Peers/TogglePeerChatPinned.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Peers/TogglePeerChatPinned.swift
+@@ -57,7 +57,8 @@ func _internal_toggleItemPinned(postbox: Postbox, accountPeerId: PeerId, locatio
+             }
+             
+             let count = sameKind.count + additionalCount
+-            if count > limitCount, itemIds.firstIndex(of: itemId) == nil {
++            // GHOST: features may allow more pins locally (GGPinnedChatsHooks.pinLimit)
++            if count > ggPinnedChatsLimit(limitCount, groupId: groupId, isPremium: isPremium, accountPeerId: accountPeerId), itemIds.firstIndex(of: itemId) == nil {
+                 return .limitExceeded(count: sameKind.count, limit: limitCount)
+             } else {
+                 if let index = itemIds.firstIndex(of: itemId) {
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Peers/UpdateCachedPeerData.swift b/submodules/TelegramCore/Sources/TelegramEngine/Peers/UpdateCachedPeerData.swift
+index 9f5454550e..b90b633d45 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Peers/UpdateCachedPeerData.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Peers/UpdateCachedPeerData.swift
+@@ -981,7 +981,8 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
+                                         
+                                             if let minAvailableMessageId = minAvailableMessageId, minAvailableMessageIdUpdated {
+                                                 var resourceIds: [MediaResourceId] = []
+-                                                transaction.deleteMessagesInRange(peerId: peerId, namespace: minAvailableMessageId.namespace, minId: 1, maxId: minAvailableMessageId.id, forEachMedia: { media in
++                                                // GHOST: features may keep messages of a cleared history (GGUpdateHooks.historyWillBeCleared)
++                                                ggDeleteMessagesInRange(transaction: transaction, peerId: peerId, namespace: minAvailableMessageId.namespace, minId: 1, maxId: minAvailableMessageId.id, source: .remoteUpdate, forEachMedia: { media in
+                                                     addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+                                                 })
+                                                 if !resourceIds.isEmpty {
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Resources/CollectCacheUsageStats.swift b/submodules/TelegramCore/Sources/TelegramEngine/Resources/CollectCacheUsageStats.swift
+index b1a50cbceb..2eeddd60c3 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Resources/CollectCacheUsageStats.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Resources/CollectCacheUsageStats.swift
+@@ -287,7 +287,7 @@ func _internal_renderStorageUsageStatsMessages(account: Account, stats: StorageU
+                     }
+                     
+                     if let message = existingMessages[id] {
+-                        if message.isSelfExpiring {
++                        if message.ggRawMinAutoremoveOrClearTimeout != nil { // GHOST: raw `isSelfExpiring`, see GGRestrictionHooks.secretMediaDisplay
+                             messageIsHidden[id] = true
+                         } else {
+                             messageIsHidden[id] = false
+@@ -308,7 +308,7 @@ func _internal_renderStorageUsageStatsMessages(account: Account, stats: StorageU
+                         }
+                         
+                         if matches, let message = transaction.getMessage(id) {
+-                            if message.isSelfExpiring {
++                            if message.ggRawMinAutoremoveOrClearTimeout != nil { // GHOST: raw `isSelfExpiring`, see GGRestrictionHooks.secretMediaDisplay
+                                 messageIsHidden[id] = true
+                             } else {
+                                 messageIsHidden[id] = false
+diff --git a/submodules/TelegramCore/Sources/Utils/CanSendMessagesToPeer.swift b/submodules/TelegramCore/Sources/Utils/CanSendMessagesToPeer.swift
+index 4705591cce..cc6233b6c4 100644
+--- a/submodules/TelegramCore/Sources/Utils/CanSendMessagesToPeer.swift
++++ b/submodules/TelegramCore/Sources/Utils/CanSendMessagesToPeer.swift
+@@ -7,6 +7,8 @@ private final class LinkHelperClass: NSObject {
+ }
+ 
+ public func canSendMessagesToPeer(_ peer: EnginePeer, ignoreDefault: Bool = false) -> Bool {
++    // GHOST: features may open or close the input (GGRestrictionHooks.canSendMessages)
++    if let value = ggCanSendMessagesOverride(peer) { return value }
+     if case let .user(user) = peer, user.addressName == "replies" {
+         return false
+     }
+diff --git a/submodules/TelegramCore/Sources/Utils/MessageUtils.swift b/submodules/TelegramCore/Sources/Utils/MessageUtils.swift
+index 01bec102c6..184afc27e9 100644
+--- a/submodules/TelegramCore/Sources/Utils/MessageUtils.swift
++++ b/submodules/TelegramCore/Sources/Utils/MessageUtils.swift
+@@ -560,6 +560,8 @@ public extension Message {
+     }
+     
+     func isCopyProtected() -> Bool {
++        // GHOST: features may lift copy protection (GGRestrictionHooks.copyProtection)
++        if let value = ggCopyProtectionOverride(.message(self)) { return value }
+         if self.flags.contains(.CopyProtected) {
+             return true
+         } else if let group = self.peers[self.id.peerId] as? TelegramGroup, group.flags.contains(.copyProtectionEnabled) {
+diff --git a/submodules/TelegramCore/Sources/Utils/PeerUtils.swift b/submodules/TelegramCore/Sources/Utils/PeerUtils.swift
+index ef64c4b825..20c8a09c39 100644
+--- a/submodules/TelegramCore/Sources/Utils/PeerUtils.swift
++++ b/submodules/TelegramCore/Sources/Utils/PeerUtils.swift
+@@ -38,6 +38,8 @@ public extension Peer {
+     }
+     
+     func restrictionText(platform: String, contentSettings: ContentSettings) -> String? {
++        // GHOST: features may ignore platform restrictions (GGRestrictionHooks.peerRestriction)
++        if !ggPeerRestrictionApplies(self) { return nil }
+         var restrictionInfo: PeerAccessRestrictionInfo?
+         switch self {
+         case let user as TelegramUser:
+@@ -55,7 +57,7 @@ public extension Peer {
+                 }
+                 if rule.appliesTo(platform: platform, contentSettings: contentSettings) {
+                     if !contentSettings.ignoreContentRestrictionReasons.contains(rule.reason) {
+-                        return rule.text
++                        return ggExtrasRestrictionText(rule.text, reason: rule.reason, platform: rule.platform) // GHOST: «Код ограничения» (GGExtrasCoreHooks.restrictionText)
+                     }
+                 }
+             }
+@@ -270,6 +272,8 @@ public extension Peer {
+     }
+     
+     var isCopyProtectionEnabled: Bool {
++        // GHOST: features may lift copy protection (GGRestrictionHooks.copyProtection)
++        if let value = ggCopyProtectionOverride(.peer(self)) { return value }
+         switch self {
+         case let group as TelegramGroup:
+             return group.flags.contains(.copyProtectionEnabled)

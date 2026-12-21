@@ -240,8 +240,10 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
                 return .HistoryView(view: view, type: .Generic(type: .Generic), scrollPosition: .keepInPlace(messageId: messageId), initialData: combinedInitialData)
             }
 
-            let scroll: TableScrollState = view.entries.count > targetIndex
-                ? .center(id: ChatHistoryEntryId.message(view.entries[targetIndex].message), innerId: nil, animated: false, focus: searchFocus(at: view.entries[targetIndex].index), inset: 0)
+            // TIMGRAM: restore the visible bottom message from the other device.
+            let scroll: TableScrollState = view.entries.count > targetIndex && TimgramHandoffAnchor.takeBottom(view.entries[targetIndex].message.id)
+                ? .bottom(id: ChatHistoryEntryId.message(view.entries[targetIndex].message), innerId: nil, animated: false, focus: .init(focus: false), inset: 0)
+                : view.entries.count > targetIndex ? .center(id: ChatHistoryEntryId.message(view.entries[targetIndex].message), innerId: nil, animated: false, focus: searchFocus(at: view.entries[targetIndex].index), inset: 0)
                 : .none(liveUpdate: false)
             return .HistoryView(view: view, type: reportUpdateType, scrollPosition: .index(index: anchorIndex, position: scroll, directionHint: .Down, animated: false), initialData: combinedInitialData)
         }

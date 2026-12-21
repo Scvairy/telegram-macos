@@ -15,20 +15,32 @@ extension ChatCompactChrome {
         public let frame: CGRect?
         public let lead: CGFloat
         public let date: Int32
+        public var icons: [ChatLoomTextBubble.Check] = []
     }
 
     public static func edit(_ message: Message, interaction: ChatInteraction, look: ChatHistoryStatus.Look, lead: CGFloat, group: [Message] = []) -> Edit?? {
-        guard let attribute = group.compactMap(\.editedAttribute).min(by: { $0.date < $1.date }) ?? message.editedAttribute else { return .some(nil) }
+        // TIMGRAM: reserve stamp space for kept and self-destructing messages.
+        var lead = lead
+        var icons: [ChatLoomTextBubble.Check] = []
+        if !interaction.isLogInteraction && !message.isScheduledMessage {
+            for name in TimgramDeletedMessages.iconNames(message, group: group) {
+                guard let image = ChatLoomDrawnRichTextImages.named(name, color: look.ink) else { continue }
+                let frame = CGRect(x: lead + 2, y: (ChatCompactRowGeometry.rightHeight - 14) / 2, width: 14, height: 14)
+                icons.append(.init(image: image, frame: frame))
+                lead = frame.maxX
+            }
+        }
+        guard let attribute = group.compactMap(\.editedAttribute).min(by: { $0.date < $1.date }) ?? message.editedAttribute else { return icons.isEmpty ? .some(nil) : Edit(label: nil, frame: nil, lead: lead, date: 0, icons: icons) }
         let facts = editFacts(attribute, message: message, interaction: interaction)
         guard let title = ChatMessageFullDate.document.value("edit", [facts], slot: "text")?.asString else {
-            return Edit(label: nil, frame: nil, lead: lead, date: attribute.date)
+            return Edit(label: nil, frame: nil, lead: lead, date: attribute.date, icons: icons)
         }
         let string = ChatTextSpans(title, color: look.ink, font: look.font)
         guard let label = line(string, interactions: TextViewInteractions()),
               let plan = ChatHistoryStatus.plan("edit", ["label": ChatHistoryStatus.size(label.layoutSize), "lead": .double(Double(lead)),
                                                          "height": .double(Double(ChatCompactRowGeometry.rightHeight)), "m": ChatHistoryMetrics.current.status]),
               let rect = ChatHistoryStatus.rect(plan["label"]), let next = plan["lead"]?.asFiniteDouble else { return nil }
-        return Edit(label: label, frame: rect, lead: next, date: attribute.date)
+        return Edit(label: label, frame: rect, lead: next, date: attribute.date, icons: icons)
     }
 
     private static func editFacts(_ attribute: EditedMessageAttribute, message: Message, interaction: ChatInteraction) -> Value {

@@ -52,6 +52,11 @@ public enum SettingsLoomScreens {
                 _ = (controller as? LoomScreenController)?.hostObject("developer.settings") { DeveloperPreferences(context) }
             })
         }
+        // TIMGRAM: register the shared Ghostgram preferences.
+        LoomScreenRegistry.registerScreen("settings.timgram", bundle: .module, requiresAccount: true) { _, arguments in
+            guard let context = arguments.context else { return nil }
+            return LoomScreenConfiguration(libraries: TimgramPreferences.make(context: context))
+        }
         LoomScreenRegistry.register("settings.general", bundle: .module)
         LoomScreenRegistry.register(KeyboardShortcutsCatalog.screenID, bundle: .module)
         LoomScreenRegistry.registerScreen("settings.accent_color", bundle: .module, requiresAccount: true) { _, arguments in

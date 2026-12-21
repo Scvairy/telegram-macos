@@ -556,6 +556,7 @@
 		D0830FC424127473006198E7 /* new_folder.tgs in Resources */ = {isa = PBXBuildFile; fileRef = D0830FC324127468006198E7 /* new_folder.tgs */; };
 		E5A1B2C3D4E5F60718293C02 /* TelegramApplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A1B2C3D4E5F60718293C01 /* TelegramApplication.swift */; };
 		D098C7191D7E175A007784E4 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D098C7181D7E175A007784E4 /* AppDelegate.swift */; };
+		AD01ACADB420CB61005AA101 /* TIMGRAM: TimgramHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD01ACADB420CB61005AA102 /* TIMGRAM: TimgramHandoff.swift */; };
 		E5A1B2C3D4E5F60718293A03 /* OfflineAccountSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A1B2C3D4E5F60718293A04 /* OfflineAccountSeed.swift */; };
 		E5A1B2C3D4E5F60718293A05 /* LaunchTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A1B2C3D4E5F60718293A06 /* LaunchTimeline.swift */; };
 		D098C71B1D7E175A007784E4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D098C71A1D7E175A007784E4 /* Assets.xcassets */; };
@@ -1817,9 +1818,10 @@
 		D0830FC324127468006198E7 /* new_folder.tgs */ = {isa = PBXFileReference; lastKnownFileType = file; path = new_folder.tgs; sourceTree = "<group>"; };
 		D0983E162568373E00467703 /* AppCenterAnalytics.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = AppCenterAnalytics.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0983E182568373E00467703 /* AppCenterCrashes.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = AppCenterCrashes.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		D098C7151D7E175A007784E4 /* Telegram.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Telegram.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D098C7151D7E175A007784E4 /* Timgram.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Timgram.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5A1B2C3D4E5F60718293C01 /* TelegramApplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelegramApplication.swift; sourceTree = "<group>"; };
 		D098C7181D7E175A007784E4 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		AD01ACADB420CB61005AA102 /* TIMGRAM: TimgramHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimgramHandoff.swift; sourceTree = "<group>"; };
 		E5A1B2C3D4E5F60718293A04 /* OfflineAccountSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineAccountSeed.swift; sourceTree = "<group>"; };
 		E5A1B2C3D4E5F60718293A06 /* LaunchTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchTimeline.swift; sourceTree = "<group>"; };
 		D098C71A1D7E175A007784E4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -3294,7 +3296,7 @@
 				3E3989AE3DCE22D1C275F9E4 /* MediaDecodeService.xpc */,
 				5BAAFB8B44A82F45E1E0B905 /* MediaDecodeStandbyService.xpc */,
 				29073723FC54A8553D47BE5E /* WidgetService.xpc */,
-				D098C7151D7E175A007784E4 /* Telegram.app */,
+				D098C7151D7E175A007784E4 /* Timgram.app */,
 				C232EA911E1D07E700C4D38C /* TelegramShare.appex */,
 				BA0F7C5D0E2393517FE68382 /* ModelPreviewService.xpc */,
 				EE33B7C73BDB4C46953F275B /* LoomAssetService.xpc */,
@@ -3313,6 +3315,7 @@
 				5D1C475964FAD1AA5BF7E679 /* main.swift */,
 				E5A1B2C3D4E5F60718293C01 /* TelegramApplication.swift */,
 				D098C7181D7E175A007784E4 /* AppDelegate.swift */,
+				AD01ACADB420CB61005AA102 /* TIMGRAM: TimgramHandoff.swift */,
 				E5A1B2C3D4E5F60718293A04 /* OfflineAccountSeed.swift */,
 				E5A1B2C3D4E5F60718293A06 /* LaunchTimeline.swift */,
 				F343E34DDD8D6F666FD8EEA8 /* AgentScripting.swift */,
@@ -3887,7 +3890,7 @@
 				DECA1B6EC0DE000000000003 /* ApiCredentials */,
 			);
 			productName = "Telegram-Mac";
-			productReference = D098C7151D7E175A007784E4 /* Telegram.app */;
+			productReference = D098C7151D7E175A007784E4 /* Timgram.app */;
 			productType = "com.apple.product-type.application";
 		};
 		3B2B5C8B376E125714DBD804 /* ModelPreviewService */ = {
@@ -5130,6 +5133,7 @@
 				9F7D422C222415C9007B68BB /* SharedAccountContext.swift in Sources */,
 				E5A1B2C3D4E5F60718293C02 /* TelegramApplication.swift in Sources */,
 				D098C7191D7E175A007784E4 /* AppDelegate.swift in Sources */,
+				AD01ACADB420CB61005AA101 /* TIMGRAM: TimgramHandoff.swift in Sources */,
 				E5A1B2C3D4E5F60718293A03 /* OfflineAccountSeed.swift in Sources */,
 				E5A1B2C3D4E5F60718293A05 /* LaunchTimeline.swift in Sources */,
 				C2BB120A1ED87C5A00BDE46A /* ControllerExtension.swift in Sources */,
@@ -5477,7 +5481,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -5489,7 +5493,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.Apps;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.Apps;
 				PRODUCT_NAME = "Telegram Apps";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -5509,7 +5513,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -5525,7 +5529,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.Apps;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.Apps;
 				PRODUCT_NAME = "Telegram Apps";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -5601,7 +5605,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 278481;
 				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_BITCODE = NO;
 				ENABLE_DEBUG_DYLIB = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -5652,8 +5656,8 @@
 					"-no_exported_symbols",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited)";
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos;
+				PRODUCT_NAME = Timgram;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				STRINGS_FILE_OUTPUT_ENCODING = binary;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = PRODUCTION;
@@ -5677,7 +5681,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 278481;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
 				FRAMEWORK_SEARCH_PATHS = "";
@@ -5706,7 +5710,7 @@
 				OTHER_CODE_SIGN_FLAGS = "";
 				OTHER_LDFLAGS = "";
 				OTHER_SWIFT_FLAGS = "$(inherited)";
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.TelegramShare;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.TelegramShare;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = NO;
@@ -5730,7 +5734,7 @@
 				CURRENT_PROJECT_VERSION = 278481;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
 				FRAMEWORK_SEARCH_PATHS = "";
@@ -5763,7 +5767,7 @@
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited)";
 				"OTHER_SWIFT_FLAGS[arch=*]" = "";
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.TelegramShare;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.TelegramShare;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = NO;
@@ -5844,7 +5848,7 @@
 				CURRENT_PROJECT_VERSION = 278481;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_BITCODE = NO;
 				ENABLE_DEBUG_DYLIB = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -5893,8 +5897,8 @@
 					"-ObjC",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited)";
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos;
+				PRODUCT_NAME = Timgram;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_COMPILATION_MODE = singlefile;
@@ -5915,7 +5919,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -5927,7 +5931,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.ModelPreviewService;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.ModelPreviewService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -5946,7 +5950,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -5958,7 +5962,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomAssetService;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.LoomAssetService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -5977,7 +5981,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -5989,7 +5993,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomCMSVerifier;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.LoomCMSVerifier;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6008,7 +6012,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -6020,7 +6024,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.AudioDecodeService;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.AudioDecodeService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6040,7 +6044,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6056,7 +6060,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.ModelPreviewService;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.ModelPreviewService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6077,7 +6081,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6093,7 +6097,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomAssetService;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.LoomAssetService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6114,7 +6118,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6130,7 +6134,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomCMSVerifier;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.LoomCMSVerifier;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6151,7 +6155,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6167,7 +6171,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.AudioDecodeService;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.AudioDecodeService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6187,7 +6191,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -6200,7 +6204,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LottieRender;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.LottieRender;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6219,7 +6223,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -6232,7 +6236,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LiveCaptions;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.LiveCaptions;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6251,7 +6255,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -6264,7 +6268,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomCompile;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.LoomCompile;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6283,7 +6287,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -6296,7 +6300,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.ImageDecode;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.ImageDecode;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6315,7 +6319,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -6327,7 +6331,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.CodeHighlight;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.CodeHighlight;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6346,7 +6350,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -6358,7 +6362,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.MediaDecode;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.MediaDecode;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6378,7 +6382,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -6390,7 +6394,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.MediaDecodeStandby;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.MediaDecodeStandby;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6410,7 +6414,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -6422,7 +6426,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.WidgetService;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.WidgetService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6442,7 +6446,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6459,7 +6463,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LottieRender;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.LottieRender;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6480,7 +6484,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6497,7 +6501,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LiveCaptions;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.LiveCaptions;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6518,7 +6522,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6535,7 +6539,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomCompile;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.LoomCompile;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6556,7 +6560,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6573,7 +6577,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.ImageDecode;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.ImageDecode;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6594,7 +6598,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6610,7 +6614,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.CodeHighlight;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.CodeHighlight;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6631,7 +6635,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6647,7 +6651,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.MediaDecode;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.MediaDecode;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6669,7 +6673,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6685,7 +6689,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.MediaDecodeStandby;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.MediaDecodeStandby;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6707,7 +6711,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6723,7 +6727,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.WidgetService;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.WidgetService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6740,12 +6744,12 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				HEADER_SEARCH_PATHS = "$(SDKROOT)/usr/include/libxml2";
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.UpdateDelta;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.UpdateDelta;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				VALID_ARCHS = "arm64 x86_64";
@@ -6760,12 +6764,12 @@
 			buildSettings = {
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				HEADER_SEARCH_PATHS = "$(SDKROOT)/usr/include/libxml2";
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.UpdateDelta;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.UpdateDelta;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				VALID_ARCHS = "arm64 x86_64";
@@ -6786,7 +6790,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -6798,7 +6802,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.Document;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.Document;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6819,7 +6823,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -6835,7 +6839,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.Document;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.Document;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6853,9 +6857,9 @@
 				CODE_SIGN_ENTITLEMENTS = "Telegram-Mac/DocumentFastService/DocumentFastService.entitlements";
 				ENABLE_DEBUG_DYLIB = NO;
 				VALID_ARCHS = "arm64 x86_64";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.DocumentFast;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.DocumentFast;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_REFLECTION_METADATA_LEVEL = none;
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
@@ -6885,9 +6889,9 @@
 				CODE_SIGN_ENTITLEMENTS = "Telegram-Mac/DocumentRecognitionService/DocumentRecognitionService.entitlements";
 				ENABLE_DEBUG_DYLIB = NO;
 				VALID_ARCHS = "arm64 x86_64";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.DocumentRecognition;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.DocumentRecognition;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_REFLECTION_METADATA_LEVEL = none;
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
@@ -6917,9 +6921,9 @@
 				CODE_SIGN_ENTITLEMENTS = "Telegram-Mac/DocumentFastService/DocumentFastService.entitlements";
 				ENABLE_DEBUG_DYLIB = NO;
 				VALID_ARCHS = "arm64 x86_64";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ONLY_ACTIVE_ARCH = NO;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.DocumentFast;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.DocumentFast;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_REFLECTION_METADATA_LEVEL = none;
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
@@ -6955,9 +6959,9 @@
 				CODE_SIGN_ENTITLEMENTS = "Telegram-Mac/DocumentRecognitionService/DocumentRecognitionService.entitlements";
 				ENABLE_DEBUG_DYLIB = NO;
 				VALID_ARCHS = "arm64 x86_64";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = BELQ2VF8T9;
 				ONLY_ACTIVE_ARCH = NO;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.DocumentRecognition;
+				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos.DocumentRecognition;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_REFLECTION_METADATA_LEVEL = none;
 				MACOSX_DEPLOYMENT_TARGET = 10.13;

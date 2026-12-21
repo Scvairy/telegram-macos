@@ -248,6 +248,10 @@ enum L {
         static func todayAt(_ p1: String) -> String { Localization.translate(key: "Time.TodayAt", hash: 0xb34460f358c5804f, [p1]) }
     }
 
+    enum timgram {
+        static var chatTapToRead: String { Localization.translate(key: "Timgram.Chat.TapToRead", hash: 0xafbf7fccec94ffcd) }
+    }
+
     enum unscoped {
         static var unknownError: String { Localization.translate(key: "UnknownError", hash: 0xd3270e8817544a96) }
     }

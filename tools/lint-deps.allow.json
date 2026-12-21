@@ -1,5 +1,7 @@
 {
   "NeuralActivityViews -> PlatformMac": "Dictator hosts these views without installing a platform provider; the link lets the native window observer resolve there, so its effects keep running",
+  "SharedCore -> GGCore": "Timgram: Ghostgram's settings and hook points, linked once for the app and every package.",
+  "SharedCore -> GGFeaturesShared": "Timgram: Ghostgram's settings and TelegramCore handlers (ghost mode) that the app starts at launch.",
   "WebAppUI -> InlineStickerLayer": "Resolve inline emoji and render peer status with the shared controls.",
   "GroupCallScreenUI -> ChatModeTypes": "Read available reactions from the shared account provider in the group call session",
   "TelegramCoreBackend -> WalletContext": "Read wallet positions and submit authorized staking operations through the account backend",

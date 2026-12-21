@@ -2,17 +2,23 @@ import Foundation
 
 public final class ApiEnvironment {
     public static var apiId:Int32 {
-        return Int32(ProcessInfo.processInfo.environment["TELEGRAM_API_ID"] ?? "") ?? 9
+        guard let value = (Bundle.main.object(forInfoDictionaryKey: "TimgramApiId") as? String).flatMap(Int32.init), value != 0 else {
+            fatalError("TimgramApiId is missing: copy Telegram-Mac/Secrets.example.xcconfig to Telegram-Mac/Secrets.xcconfig and fill it in")
+        }
+        return value
     }
     public static var apiHash:String {
-        return ProcessInfo.processInfo.environment["TELEGRAM_API_HASH"] ?? ""
+        guard let value = Bundle.main.object(forInfoDictionaryKey: "TimgramApiHash") as? String, !value.isEmpty, !value.hasPrefix("$(") else {
+            fatalError("TimgramApiHash is missing: copy Telegram-Mac/Secrets.example.xcconfig to Telegram-Mac/Secrets.xcconfig and fill it in")
+        }
+        return value
     }
     
     public static var bundleId: String {
-        return "ru.keepcoder.Telegram"
+        return "me.scvairy.Timgram.macos"
     }
     public static var teamId: String {
-        return "6N38VWS5BX"
+        return "BELQ2VF8T9"
     }
     
     
@@ -40,6 +46,8 @@ public final class ApiEnvironment {
             }
             for value in sequence {
                 if let value = value as? String {
+                    // TIMGRAM: profile locks belong to the group, outside migrated data.
+                    if value.hasPrefix(".timgram-profile-") { continue }
                     if !prefixList.contains(value) && !value.hasPrefix("debug-") {
                         try? FileManager.default.moveItem(at: legacy.appendingPathComponent(value), to: containerURL.appendingPathComponent(value))
                     }

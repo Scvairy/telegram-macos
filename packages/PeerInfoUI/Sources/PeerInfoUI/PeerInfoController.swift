@@ -995,6 +995,8 @@ public final class PeerInfoSession<Context: AccountContextProtocol>: NSObject {
     private func viewDidAppear() {
         isProfileActive = true
         mediaController?.library.setProfileActive(true)
+        // TIMGRAM: offer peer info, excluding topics and the account’s own profile.
+        Handoff.publishInfo(owner: self, accountPeerId: context.peerId, peerId: peerId, isTopic: threadInfo != nil)
         isAnalyticsVisible = true
         let submit: (NSEvent) -> KeyHandlerResult = { [weak self] _ in self?.returnKeyAction() ?? .rejected }
         window?.set(handler: submit, with: self, for: .Return, priority: .high)
@@ -1039,6 +1041,8 @@ public final class PeerInfoSession<Context: AccountContextProtocol>: NSObject {
     private func viewWillDisappear() {
         isProfileActive = false
         mediaController?.library.setProfileActive(false)
+        // TIMGRAM: withdraw this profile’s Handoff offer.
+        Handoff.resign(owner: self)
         loomEditFocusToRestore = nil
         _userArguments?.setEmojiPermissionRequestsActive(false)
         window?.removeAllHandlers(for: self)

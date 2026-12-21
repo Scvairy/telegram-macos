@@ -1023,6 +1023,10 @@ public final class ChatLoomDrawnRowNative {
                 copyLink = LoomMenuHost.copyItems(linkTitle: ChatHistoryLink.copyContextText(from: value.type), resolved: true, translation: nil) {
                     Platform.current.pasteboard.copy(value.copyText)
                 }.first
+                // TIMGRAM: preview long URLs without interpreting Markdown.
+                if (value.type == .plain || value.type == .inviteLink), !value.copyText.isEmpty {
+                    copyLink?.childMenu = LoomMenuHost.menu([TimgramLinkPreviewItem(url: value.copyText, handler: copyLink?.handler)])
+                }
             }
         }
         showRowMenu(target, local: local, event: event, root: root, copyLink: copyLink)

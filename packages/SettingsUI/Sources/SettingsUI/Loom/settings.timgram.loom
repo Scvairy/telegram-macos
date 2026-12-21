@@ -1,0 +1,77 @@
+title "Timgram.Settings.Title"
+meta analytics = "settings.timgram"
+meta ready = "data"
+meta commandBackKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import timgramSettings
+
+state data = ["ready": false, "ghostMode": false, "hideReadReceipts": false, "hideStoryViews": false, "hideOnline": false, "hideTyping": false, "antiDelete": false, "keepOwn": false, "keepSelfDestructing": false, "secretChats": false, "keepMedia": false, "editHistory": false, "excludeGroups": false, "excludeChannels": false, "excludeBots": false, "rememberLastFolder": false, "keepReadChats": false, "holdReadsOnReturn": false] from timgramSettings.state()
+
+on toggle(id) { timgramSettings.toggle(id) }
+
+SettingsScreen {
+    if data.ready {
+        SectionGap()
+        Header(text: l10n("Timgram.Settings.GhostMode.Header"))
+        Card {
+            SwitchRow(title: l10n("Timgram.Settings.GhostMode"), on: data.ghostMode, id: "ghostMode")
+            if data.ghostMode {
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.GhostMode.HideReadReceipts"), on: data.hideReadReceipts, id: "hideReadReceipts")
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.GhostMode.HideStoryViews"), on: data.hideStoryViews, id: "hideStoryViews")
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.GhostMode.HideOnline"), on: data.hideOnline, id: "hideOnline")
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.GhostMode.HideTyping"), on: data.hideTyping, id: "hideTyping")
+            }
+        }
+        Footer(text: l10n("Timgram.Settings.GhostMode.Info"))
+        SectionGap()
+        Header(text: l10n("Timgram.Settings.AntiDelete.Header"))
+        Card {
+            SwitchRow(title: l10n("Timgram.Settings.AntiDelete.Enabled"), on: data.antiDelete, id: "antiDelete")
+            RowSeparator()
+            SwitchRow(title: l10n("Timgram.Settings.AntiDelete.KeepOwn"), on: data.keepOwn, id: "keepOwn")
+            RowSeparator()
+            SwitchRow(title: l10n("Timgram.Settings.AntiDelete.KeepSelfDestructing"), on: data.keepSelfDestructing, id: "keepSelfDestructing")
+            RowSeparator()
+            SwitchRow(title: l10n("Timgram.Settings.AntiDelete.EditHistory"), on: data.editHistory, id: "editHistory")
+            if data.antiDelete || data.keepOwn || data.keepSelfDestructing {
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.AntiDelete.KeepMedia"), on: data.keepMedia, id: "keepMedia")
+            }
+            if data.antiDelete || data.keepOwn || data.keepSelfDestructing || data.editHistory {
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.AntiDelete.SecretChats"), on: data.secretChats, id: "secretChats")
+            }
+        }
+        Footer(text: l10n("Timgram.Settings.AntiDelete.Info"))
+        if data.antiDelete || data.keepOwn || data.keepSelfDestructing || data.editHistory {
+            SectionGap()
+            Header(text: l10n("Timgram.Settings.AntiDelete.Exclude.Header"))
+            Card {
+                SwitchRow(title: l10n("Timgram.Settings.AntiDelete.ExcludeGroups"), on: data.excludeGroups, id: "excludeGroups")
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.AntiDelete.ExcludeChannels"), on: data.excludeChannels, id: "excludeChannels")
+                RowSeparator()
+                SwitchRow(title: l10n("Timgram.Settings.AntiDelete.ExcludeBots"), on: data.excludeBots, id: "excludeBots")
+            }
+        }
+        SectionGap()
+        Header(text: l10n("Timgram.Settings.Folders.Header"))
+        Card {
+            SwitchRow(title: l10n("Timgram.Folders.RememberLast"), on: data.rememberLastFolder, id: "rememberLastFolder")
+            RowSeparator()
+            SwitchRow(title: l10n("Timgram.Folders.KeepReadChats"), on: data.keepReadChats, id: "keepReadChats")
+        }
+        Footer(text: l10n("Timgram.Folders.Info"))
+        SectionGap()
+        Header(text: l10n("Timgram.Settings.Chats.Header"))
+        Card {
+            SwitchRow(title: l10n("Timgram.Settings.HoldReadsOnReturn"), on: data.holdReadsOnReturn, id: "holdReadsOnReturn")
+        }
+        Footer(text: l10n("Timgram.Settings.HoldReadsOnReturn.Info"))
+    }
+}

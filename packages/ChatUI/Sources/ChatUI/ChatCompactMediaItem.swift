@@ -739,7 +739,7 @@ class ChatCompactMediaItem: HostedRowItem, ChatCompactMediaHostedRow, ChatCompac
         }
         let location = chatInteraction.chatLocation
         let threadPeerId = messages.count == 1 ? location.peerId : location.threadMsgId?.peerId
-        let type: ChatGalleryAppearType = chatInteraction.mode.isThreadMode && threadPeerId == message.id.peerId ? .messages(messages) : message.containsSecretMedia ? .secret : .history
+        let type: ChatGalleryAppearType = chatInteraction.mode.isThreadMode && threadPeerId == message.id.peerId ? .messages(messages) : TimgramSecretMedia.showsAsRegular(message) ? .alone : message.containsSecretMedia ? .secret : .history
         showChatGallery(context: context, message: message, chatHistory, cellParameters[index], type: type,
                         chatMode: chatInteraction.mode, chatLocation: location, contextHolder: chatInteraction.contextHolder(),
                         cachedPeerData: chatInteraction.presentation.cachedData, analyticsContext: chatInteraction.captureAnalyticsContext())

@@ -88,7 +88,7 @@ private func mediaForMessage(message: Message, postbox: Postbox) -> Media? {
                 return file
             }
         } else if let webpage = media as? TelegramMediaWebpage, case let .Loaded(content) = webpage.content {
-            guard !ExternalVideoLoader.isPlayable(content) else { return nil }
+            guard content.file?.isVideo == true || !ExternalVideoLoader.isPlayable(content) else { return nil }
             if let file = content.file, lockdownFileRule(file, scope: .extended) != .allow { return content.image }
             return content.file ?? content.image
         }
@@ -144,7 +144,7 @@ private enum GalleryMediaRoute {
         if let file = media as? TelegramMediaFile {
             if self == .message, file.isVideo, !file.isAnimated { return MGalleryVideoItem(context, entry, size) }
             if (self == .message || self == .playableWebpage), file.mimeType.hasPrefix("image/") { return MGalleryPhotoItem(context, entry, size) }
-            if file.isVideo, file.isAnimated { return MGalleryGIFItem(context, entry, size) }
+            if file.isVideo, file.isAnimated { return timgramGalleryGIFItem(context, entry, size) }
             let displaysVideo: Bool
             switch self {
             case .message, .playableWebpage: displaysVideo = file.isVideoFile
@@ -738,8 +738,7 @@ public class GalleryViewer: NSResponder {
 
         let mode = message?.isScheduledMessage == true ? ChatMode.scheduled : (chatMode ?? .history)
         let location = chatLocation ?? .peer(message?.id.peerId ?? context.peerId)
-        if let item = selected as? MGalleryGIFItem, mode == .history, item.media.isAnimated, item.media.isVideo {
-            let file = item.media
+        if let item = selected, let file = item.timgramGIFFile, mode == .history, file.isAnimated, file.isVideo {
             let reference = item.entry.reference(for: file)
             let saved = savedGifs.contains { $0.media.fileId == file.fileId }
             facts.savedGif = saved
@@ -1004,7 +1003,7 @@ public class GalleryViewer: NSResponder {
             guard let self else { return }
             if let file = item.entry.file, lockdownFileRule(file, scope: .extended) == .never { return }
             if fast {
-                let kind = item is MGalleryVideoItem ? "video" : (item is MGalleryGIFItem ? "gif" : "image")
+                let kind = item.timgramIsGIF ? "gif" : item is MGalleryVideoItem ? "video" : (item is MGalleryGIFItem ? "gif" : "image")
                 let dateFormatter = makeNewDateFormatter()
                 dateFormatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
                 func syntheticPhotoFile(_ resource: TelegramMediaResource) -> TelegramMediaFile {

@@ -382,6 +382,8 @@ public final class ChatController<Context: AccountContextProtocol>: NSObject, Lo
     }
 
     private let maxVisibleIncomingMessageIndex = ValuePromise<MessageIndex>(ignoreRepeated: true)
+    // TIMGRAM: a chat on screen when the app is left holds reads until the unread bar is tapped, a send, or departure.
+    let timgramReadHold = TimgramReadHold()
 
     let chatLocationContextHolder: Atomic<ChatLocationContextHolder?>
 
@@ -952,6 +954,7 @@ public final class ChatController<Context: AccountContextProtocol>: NSObject, Lo
         let chatLocationContextHolder = self.chatLocationContextHolder
         let commentsOpeningView = self.commentsOpeningView
         let openingChatLocation = self.chatLocation
+        let timgramReadHold = self.timgramReadHold
 
         let historyViewUpdate1 = location.get() |> deliverOn(queue)
         |> mapToSignal { inputLocation -> Signal<(ChatHistoryViewUpdate, TableSavingSide?, ChatHistoryLocationInput, ChatLocation), NoError> in
@@ -972,6 +975,10 @@ public final class ChatController<Context: AccountContextProtocol>: NSObject, Lo
                 }
 
                 return chatHistoryViewForLocation(location, context: context, chatLocation: chatLocation, fixedCombinedReadStates: { nil }, tag: inputLocation.tag, mode: mode, additionalData: additionalData, chatLocationContextHolder: chatLocationContextHolder, keptMessageIds: inputLocation.keptMessageIds, initialThreadView: initialView) |> beforeNext { viewUpdate in
+                    // TIMGRAM: a held chat's live read edge places its Unread Messages row (TimgramReadHold).
+                    if case let .HistoryView(view, _, _, _) = viewUpdate {
+                        timgramReadHold.noteHistoryView(view)
+                    }
                     #if DEBUG
                     if ChatHistoryTrace.enabled {
                         ChatHistoryTrace.log("core.update location=\(location) \(ChatController.traceDescription(viewUpdate))")
@@ -1275,7 +1282,7 @@ public final class ChatController<Context: AccountContextProtocol>: NSObject, Lo
         let historyStructure = combineLatest(queue: queue,
                                                   historyWithAnimatedEmoji |> map { (historyGeneration.modify { $0 + 1 }, $0) },
                                                   historyTheme,
-                                                  maxReadIndex.get(),
+                                                  timgramReadHold.unreadIndex(maxReadIndex.get()), // TIMGRAM: held chats show Unread Messages at the live read edge.
                                                   searchState.get(),
                                                   messageEffects,
                                                   savedMessageTags,
@@ -1292,10 +1299,19 @@ public final class ChatController<Context: AccountContextProtocol>: NSObject, Lo
         let visibleHistoryRows: () -> NSRange? = { [weak self] in
             self?.genericView.history.visibleRows()
         }
+        // TIMGRAM: refresh the normal visible-message read boundary before opening the gate.
+        let timgramReadVisible: () -> Void = { [weak self] in
+            guard let self, self.timgramReadHold.isHeld else { return }
+            self.updateMaxVisibleReadIncomingMessageIndex(.absoluteLowerBound())
+            self.heavyScrollWork?(self.genericView.scroll)
+            self.timgramReadHold.release()
+        }
         let liveEdgeHeldBack = self.liveEdgeHeldBack
         let historyViewTransition = combineLatest(queue: queue, historyStructure, historyOverlay, liveEdgeHeldBack.get()) |> mapToQueue { structure, overlay, heldBack -> Signal<(ChatHistoryTransition, ChatHistoryCombinedInitialData, Bool, ChatHistoryView, ChatHistoryOpeningPosition?), NoError> in
             let (generation, values) = structure
-            let ((historyGenerationValue, historyAndAnimatedEmoji), historyTheme, maxReadIndex, searchState, messageEffects, savedMessageTags, customChannelDiscussionReadState, customThreadOutgoingReadState, updatingMedia, adMessages, reactions, peerView, recommendedChannels) = values
+            let ((historyGenerationValue, historyAndAnimatedEmoji), historyTheme, timgramSeparator, searchState, messageEffects, savedMessageTags, customChannelDiscussionReadState, customThreadOutgoingReadState, updatingMedia, adMessages, reactions, peerView, recommendedChannels) = values
+            // TIMGRAM: the unread row carries its action only while reads are held.
+            let maxReadIndex = timgramSeparator.index
             let (appearance, uiState) = historyTheme
             let previousOverlayStep = lastOverlayStep.swap((generation, overlay))
             let overlayChangedIds = previousOverlayStep.flatMap { $0.generation == generation ? overlay.changedIds(from: $0.overlay) : nil }
@@ -1469,7 +1485,11 @@ public final class ChatController<Context: AccountContextProtocol>: NSObject, Lo
                             return entry.withUpdatedRenderType(.bubble)
                         }
                         return entry
-                    }.map { ChatWrappedEntry(appearance: AppearanceWrapperEntry(entry: $0, appearance: appearance), tag: view.tag, commentDiscussionGroupId: commentDiscussionGroupId) }
+                    }.map { entry in
+                        // TIMGRAM: the separator is its own read button, with no floating view.
+                        ChatWrappedEntry(appearance: AppearanceWrapperEntry(entry: entry, appearance: appearance), tag: view.tag, commentDiscussionGroupId: commentDiscussionGroupId,
+                                         timgramRead: timgramSeparator.actionable && entry.stableId == .unread ? timgramReadVisible : nil)
+                    }
                     }
                     let canPatchView = patched == nil && heldBack.isEmpty && onlyHistoryChanged
                         && hiddenChatsFloor == nil && customChatContents == nil
@@ -1537,7 +1557,7 @@ public final class ChatController<Context: AccountContextProtocol>: NSObject, Lo
             location = .Scroll(index: .upperBound, anchorIndex: .upperBound, sourceIndex: .upperBound, scrollPosition: .down(false), count: 200, animated: false)
         } else if let focusTarget = self.focusTarget {
             let messageId = focusTarget.messageId
-            location = .InitialSearch(location: .id(messageId, focusTarget.string, focusTarget.range), count: count, cachedAnchor: focusTarget.cachedAnchor)
+            location = .InitialSearch(location: TimgramHandoffAnchor.searchLocation(messageId, string: focusTarget.string, range: focusTarget.range), count: count, cachedAnchor: focusTarget.cachedAnchor)
             genericView.history.positionBridge.openingTarget = { item in
                 (item as? ChatHistoryMessageRow)?.messages.contains(where: { $0.id == messageId }) == true
             }
@@ -1572,6 +1592,8 @@ public final class ChatController<Context: AccountContextProtocol>: NSObject, Lo
             let hiddenUnread = HiddenChatsContext.context(for: context.account).hasUnread(peerId: self.chatLocation.peerId)
             canRead = combineLatest(canRead, hiddenUnread) |> map { $0 && !$1 }
         }
+        // TIMGRAM: a chat on screen when the app was left holds its reads on return (TimgramReadHold).
+        canRead = combineLatest(canRead, self.timgramReadHold.held) |> map { $0 && !$1 }
         if self.mode == .preview {
             canRead = .single(false)
         }
@@ -2238,6 +2260,10 @@ public final class ChatController<Context: AccountContextProtocol>: NSObject, Lo
     }
 
     private func suspendChat() {
+        // TIMGRAM: end this chat’s offer when leaving it.
+        Handoff.resign(owner: self)
+        // TIMGRAM: leaving the chat ends its read hold; its messages stay unread.
+        timgramReadHold.didLeave()
         imageDecodeDemand.setVisible(false, in: nil)
         chatInteraction.mediaSendFlight?.cancel()
         cancelAlwaysUseAIRequest()
@@ -2313,12 +2339,16 @@ public final class ChatController<Context: AccountContextProtocol>: NSObject, Lo
         Platform.current.glass.endRecording()
         context.account.viewTracker.updateMessageCounterContextShown(context: ObjectIdentifier(self).hashValue, isShown: true)
         genericView.history.historyDidAppear()
+        // TIMGRAM: the chat on screen holds its reads when the app is left (TimgramReadHold).
+        timgramReadHold.didAppear(in: genericView.window)
         imageDecodeDemand.setVisible(true, in: window)
         isAnalyticsVisible = true
         if !agentOpenReported, mode.customChatContents == nil, let peer = chatInteraction.peer, let observe = ChatAgentHooks.shared.observeInAccount {
             agentOpenReported = true
             observe(context.peerId.toInt64(), peer.id, peer.displayTitle, .chatOpened)
         }
+        // TIMGRAM: publish the visible chat or topic and its reading position.
+        publishTimgramHandoff()
 
         updateBubblesBackButton()
 
@@ -2384,6 +2414,8 @@ public final class ChatController<Context: AccountContextProtocol>: NSObject, Lo
 
         readMetricsManager?.resume()
         setVisibleRefreshActive(true)
+        // TIMGRAM: put back archived media of the deleted messages anti-delete kept in this chat.
+        TimgramDeletedMessages.restoreMedia(account: context.account, peerId: chatLocation.peerId)
 
         updateBubblesBackButton()
 

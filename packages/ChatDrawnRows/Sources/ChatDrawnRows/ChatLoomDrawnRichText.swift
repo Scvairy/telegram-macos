@@ -125,14 +125,14 @@ public final class ChatLoomDrawnRichTextHost {
     }
 }
 
-enum ChatLoomDrawnRichTextImages {
+public enum ChatLoomDrawnRichTextImages {
     private static let cache = ChatLoomDrawnCache<String, CGImage>(limit: 128)
 
     static func cached(_ key: String, _ make: () -> CGImage?) -> CGImage? {
         cache.value(key, make)
     }
 
-    static func named(_ name: String, color: NSColor) -> CGImage? {
+    public static func named(_ name: String, color: NSColor) -> CGImage? {
         cached("n|\(name)|\(color.argb)|\(System.backingScale)") {
             TelegramVectorIcons.named(name)?.precomposed(color)
         }

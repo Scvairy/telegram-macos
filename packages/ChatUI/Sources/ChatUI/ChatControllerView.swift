@@ -393,9 +393,10 @@ public final class ChatControllerView: ChatInputDelegate {
         for child in view.subviews where !screenHost.slots.contains(ObjectIdentifier(child)) {
             (child as? AppearanceViewProtocol)?.updateLocalizationAndTheme(theme: theme)
         }
-        inputView.updateLocalizationAndTheme(theme: theme)
 
         let chatTheme = self.chatTheme ?? theme as! TelegramPresentationTheme
+        // TIMGRAM: keep the composer in sync with the per-chat palette.
+        inputView.updateLocalizationAndTheme(theme: chatTheme)
         appliedChatTheme = chatTheme
         prepareEdgeColor()
 

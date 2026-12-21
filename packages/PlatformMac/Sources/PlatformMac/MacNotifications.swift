@@ -115,6 +115,9 @@ final class MacNotifications: NSObject, PlatformNotifications, NSUserNotificatio
             content.subtitle = subtitle
         }
         content.body = request.body
+        if #available(macOS 15.0, *), let body = request.attributedBody, content.responds(to: NSSelectorFromString("setAttributedBody:")) {
+            content.setValue(body, forKey: "attributedBody")
+        }
         if let soundName = request.soundName {
             content.sound = soundName == PlatformNotificationRequest.defaultSoundName ? .default : UNNotificationSound(named: UNNotificationSoundName(soundName))
         }

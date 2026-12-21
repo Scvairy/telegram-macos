@@ -404,7 +404,12 @@ public final class NotificationListener {
                             alreadyNotified.record(key)
 
                             notification.userInfo = dict
-                            self.deliver(notification)
+
+                            // TIMGRAM: custom emoji go into the text as image glyphs before delivery (TimgramNotificationCustomEmoji)
+                            timgramDeliverWithCustomEmoji(account: account, message: message, notification: notification) {
+                                notification.attributedBody = TimgramNotificationBodies.take(for: notification.identifier)
+                                self.deliver(notification)
+                            }
                         }
                     }
                 }

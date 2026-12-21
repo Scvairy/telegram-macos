@@ -398,7 +398,7 @@ private func makeHistoryEntries(from fromView: ChatHistoryView?, to toView: Chat
             case .DateEntry, .topicSeparator:
                 resolvedItem = separators[entry.stableId] ?? ChatLoomHistorySeparatorItem.make(initialSize, entry: raw, interaction: interaction, presentation: presentation)
             case .UnreadEntry:
-                resolvedItem = ChatLoomUnreadRowItem(initialSize, entry: raw, presentation: presentation)
+                resolvedItem = ChatLoomUnreadRowItem(initialSize, entry: raw, presentation: presentation, text: entry.timgramRead == nil ? nil : L.timgram.chatTapToRead, timgramRead: entry.timgramRead)
             case .userInfo:
                 resolvedItem = userInfo
             case .empty, .topThreadInset, .bottom:

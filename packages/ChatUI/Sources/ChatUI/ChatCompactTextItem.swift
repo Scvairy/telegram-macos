@@ -1657,6 +1657,8 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
         if let edit {
             guard let placed = ChatCompactChrome.addEdit(edit, stamp: stamp) else { return nil }
             editText = placed
+            // TIMGRAM: trash can and self-destruct icons beside the time (TimgramDeletedMessages.swift).
+            extras.marks += edit.icons.map { ChatLoomTextBubble.Check(image: $0.image, frame: $0.frame.offsetBy(dx: stamp.minX, dy: stamp.minY)) }
         }
         let header = measuredHeader
         let headerInk: ChatCompactChrome.HeaderInk?

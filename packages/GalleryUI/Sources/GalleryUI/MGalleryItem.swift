@@ -227,7 +227,7 @@ public class MGalleryItem: NSObject, Comparable {
     }
 
     public var accessibilityText: String {
-        let kind = accessibilityIsVideo ? L.voiceOver.commonVideo : (self is MGalleryGIFItem ? L.chat.listGIF : L.voiceOver.commonPhoto)
+        let kind = timgramIsGIF ? L.chat.listGIF : accessibilityIsVideo ? L.voiceOver.commonVideo : (self is MGalleryGIFItem ? L.chat.listGIF : L.voiceOver.commonPhoto)
         if let caption = entry.message?.text.trimmingCharacters(in: .whitespacesAndNewlines), !caption.isEmpty {
             return kind + ", " + caption
         }

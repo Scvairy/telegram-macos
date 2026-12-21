@@ -270,8 +270,12 @@ extension ChatCompactChrome {
                 ChatCompactChrome.addAvatar(peer, message: row.message, frame: frame,
                                             hosted: ChatCompactChrome.hostsListAvatar(peer, hasStories: storyAvatar), to: &chrome)
             }
-            if let edit, let label = edit.label, let frame = edit.frame {
-                chrome.parts.append(.init(suffix: "le", text: .init(label, drawingSize: label.layoutSize, origin: frame.origin.offsetBy(dx: stamp.minX, dy: stamp.minY))))
+            if let edit {
+                if let label = edit.label, let frame = edit.frame {
+                    chrome.parts.append(.init(suffix: "le", text: .init(label, drawingSize: label.layoutSize, origin: frame.origin.offsetBy(dx: stamp.minX, dy: stamp.minY))))
+                }
+                // TIMGRAM: trash can and self-destruct icons beside the time (TimgramDeletedMessages.swift).
+                chrome.marks += edit.icons.map { .init(image: $0.image, frame: $0.frame.offsetBy(dx: stamp.minX, dy: stamp.minY)) }
                 chrome.families.insert(.status)
             }
             if let paid {

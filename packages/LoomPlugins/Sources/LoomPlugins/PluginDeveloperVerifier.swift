@@ -4,7 +4,7 @@ import LoomAssetWire
 import Security
 
 enum LoomPluginDeveloperVerifier {
-    static let serviceBundleID = "ru.keepcoder.Telegram.LoomCMSVerifier"
+    static let serviceBundleID = "me.scvairy.Timgram.macos.LoomCMSVerifier"
 
     private struct Identity {
         let bundleID: String

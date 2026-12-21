@@ -34,6 +34,9 @@ from `packages/` and `submodules/telegram-ios/submodules/`. Allow network access
 
 ## Build the native libraries (once)
 
+Timgram keeps the Loom Telegram-iOS pin. Framework preparation fetches the pinned Ghostgram modules and applies the Timgram patches. Run `bash scripts/prepare-telegram-ios.sh` before opening Xcode if reusing native builds. Copy `Telegram-Mac/Secrets.example.xcconfig` to `Telegram-Mac/Secrets.xcconfig` and set the local API credentials.
+
+
 ```
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 CMAKE_POLICY_VERSION_MINIMUM=3.5 \

@@ -545,6 +545,10 @@ extension ChatLoomDrawnRichActions {
             show(file, parent: layout.parent, parameters: parameters)
             return true
         }
+        if let file = layout.media as? TelegramMediaFile, !file.isInstantVideo, let parameters = layout.parameters, opensWebpageVideo(file, parent: layout.parent) {
+            show(file, parent: layout.parent, parameters: parameters)
+            return true
+        }
         return node(layout.media, parent: layout.parent, parameters: layout.parameters, context: layout.context)
     }
 
@@ -580,7 +584,8 @@ extension ChatLoomDrawnRichActions {
             ChatNavigationHooks.shared.openBrowserTab(layout.context, .instantView(url: layout.content.url, webPage: layout.parent.media[0] as! TelegramMediaWebpage, anchor: extractAnchor(from: layout.parent.text, matching: layout.content.url)))
             return
         }
-        if layout.isGalleryAssemble {
+        // TIMGRAM: play the article’s Telegram video in the gallery.
+        if layout.isGalleryAssemble || (layout.content.file?.isVideo == true && !layout.isStory && layout.wallpaper == nil && layout.themeLink == nil) {
             showChatGallery(context: layout.context, message: layout.parent, layout.historyModel, type: .alone, chatMode: layout.chatInteraction.mode, chatLocation: layout.chatInteraction.chatLocation, cachedPeerData: layout.chatInteraction.presentation.cachedData, analyticsContext: layout.chatInteraction.captureAnalyticsContext())
         } else if layout.isStory {
             layout.openStory()

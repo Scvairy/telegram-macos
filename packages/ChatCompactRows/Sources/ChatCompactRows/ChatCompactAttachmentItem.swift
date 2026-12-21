@@ -535,7 +535,7 @@ public final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChr
     public var stampFrame: CGRect { layout.stamp.offsetBy(dx: listStampShift, dy: 0) }
 
     private func openGallery(_ message: Message) {
-        ChatCompactRowsHooks.shared.showChatGallery(context, message, chatHistory, parameters, message.containsSecretMedia ? .secret : .history,
+        ChatCompactRowsHooks.shared.showChatGallery(context, message, chatHistory, parameters, TimgramSecretMedia.showsAsRegular(message) ? .alone : message.containsSecretMedia ? .secret : .history,
                         chatInteraction.mode, chatInteraction.chatLocation, chatInteraction.contextHolder(),
                         chatInteraction.presentation.cachedData, chatInteraction.captureAnalyticsContext())
     }

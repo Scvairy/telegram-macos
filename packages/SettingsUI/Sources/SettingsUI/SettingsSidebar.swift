@@ -656,6 +656,8 @@ final class SettingsRootImages: LoomImageSource {
 
     private func hosted(_ name: String) -> CGImage? {
         let parts = name.split(separator: ":", maxSplits: 2).map(String.init)
-        return parts.count == 3 ? botIcons[parts[2]] : nil
+        guard parts.count == 3 else { return nil }
+        if parts[2] == "timgramAppIcon" { return Bundle.main.image(forResource: "TimgramIcon")?.cgImage(forProposedRect: nil, context: nil, hints: nil) }
+        return botIcons[parts[2]]
     }
 }

@@ -58,10 +58,12 @@ let sections = [
     "premium.boarding": "business", "settings.language": "language",
     "settings.appearance": "appearance", "settings.notifications": "notifications", "settings.privacy": "privacy",
     "settings.sessions": "sessions", "proxy.list": "proxy", "settings.editAccountInfo": "info",
-    "settings.folders": "filters", "settings.appupdate": "update"
+    "settings.folders": "filters", "settings.appupdate": "update",
+    // TIMGRAM: highlight Timgram's settings row while its page is open.
+    "settings.timgram": "timgram"
 ]
 
-let directSections = ["general", "notifications", "data", "sessions", "appearance", "language", "stickers"]
+let directSections = ["timgram", "general", "notifications", "data", "sessions", "appearance", "language", "stickers"]
 
 func directScreen(id) = contains(directSections, id) ? find(keys(sections), screen => sections[screen] == id) : nil
 
@@ -603,11 +605,13 @@ component SettingsSections(showExtras, preferencesFirst) {
         PrivacyPreference()
         SectionRow(id: "appearance", title: l10n("AccountSettings.ChatSettings"), image: "settingsAppearance")
         FiltersPreference()
+        SectionRow(id: "timgram", title: l10n("Timgram.Settings.Title"), image: "timgramAppIcon")
         SectionRow(id: "general", title: l10n("AccountSettings.Advanced"), image: "settingsGeneral")
         SectionRow(id: "calls", title: l10n("AccountSettings.SpeakersAndCamera"), image: "calls")
         SectionRow(id: "power", title: l10n("AccountSettings.BatteryAndAnimations"), image: "power")
         LanguagePreference()
     } else if data.skin.order == nil {
+        SectionRow(id: "timgram", title: l10n("Timgram.Settings.Title"), image: "timgramAppIcon")
         GeneralPreference()
         NotificationsPreference()
         PrivacyPreference()
@@ -618,6 +622,7 @@ component SettingsSections(showExtras, preferencesFirst) {
         StickersPreference()
         FiltersPreference()
     } else {
+        SectionRow(id: "timgram", title: l10n("Timgram.Settings.Title"), image: "timgramAppIcon")
         for section in data.skin.order key section {
             if section == "general" { GeneralPreference() }
             else if section == "notifications" { NotificationsPreference() }
