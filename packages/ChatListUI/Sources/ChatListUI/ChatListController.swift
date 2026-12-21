@@ -337,10 +337,11 @@ public final class ChatListSession<Context: AccountContextProtocol>: PeerListSes
                 : .single(false)
             subscriptions.add(combineLatest(filterView, filterBadges, hasAgents).start(next: { [weak self] filters, badges, hasAgents in
                 let tabs = ChatListAgentsFolder.tabs(filters.list, hasAgents: hasAgents && !filters.sidebar)
+                // TIMGRAM: updateFilter previews and commits the same selection. Consume the saved folder outside its closure.
+                let restoredFolder = timgramRestoreFolderId.flatMap { id in tabs.first { $0.folderSharingId == id } }
+                if !tabs.isEmpty { timgramRestoreFolderId = nil }
                 self?.updateFilter { current in
-                    let restore = timgramRestoreFolderId
-                    if !tabs.isEmpty { timgramRestoreFolderId = nil }
-                    let updated = restore.flatMap { id in tabs.first { $0.folderSharingId == id } } ?? (first ? nil : tabs.first { $0.folderSharingId == current.filter.folderSharingId })
+                    let updated = restoredFolder ?? (first ? nil : tabs.first { $0.folderSharingId == current.filter.folderSharingId })
                     return current.withUpdatedTabs(tabs).withUpdatedSidebar(filters.sidebar).withUpdatedShowTags(filters.showTags).withUpdatedFilter(updated).withUpdatedBadges(badges)
                 }
                 first = false

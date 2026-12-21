@@ -7,7 +7,7 @@ meta widthState = "width"
 meta heightState = "height"
 meta containerBottomState = "bottom"
 meta ready = "ready"
-meta readyWithoutTimeout = true
+// TIMGRAM: keep Loom’s standard readiness timeout so delayed rows cannot block the entire window.
 meta navigationOptionsState = "navigation"
 meta appearanceAnimatedState = "appearanceAnimated"
 
