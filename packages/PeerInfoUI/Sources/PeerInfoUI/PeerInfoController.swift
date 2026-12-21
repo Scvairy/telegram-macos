@@ -945,6 +945,8 @@ public final class PeerInfoSession<Context: AccountContextProtocol>: LoomPageBac
     private func viewDidAppear() {
         isProfileActive = true
         mediaController?.library.setProfileActive(true)
+        // TIMGRAM: offer peer info, excluding topics and the account’s own profile.
+        Handoff.publishInfo(owner: self, accountPeerId: context.peerId, peerId: peerId, isTopic: threadInfo != nil)
         isAnalyticsVisible = true
         let submit: (PlatformInputEvent) -> KeyHandlerResult = { [weak self] _ in self?.returnKeyAction() ?? .rejected }
         window?.set(.Return, nil, with: self, priority: .high, submit)
@@ -989,6 +991,8 @@ public final class PeerInfoSession<Context: AccountContextProtocol>: LoomPageBac
     private func viewWillDisappear() {
         isProfileActive = false
         mediaController?.library.setProfileActive(false)
+        // TIMGRAM: withdraw this profile’s Handoff offer.
+        Handoff.resign(owner: self)
         loomEditFocusToRestore = nil
         _userArguments?.setEmojiPermissionRequestsActive(false)
         window?.removeAllHandlers(for: self)

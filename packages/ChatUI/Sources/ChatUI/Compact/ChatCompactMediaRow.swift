@@ -184,7 +184,8 @@ class ChatCompactBubbleItem: ChatHistoryMessageItem {
     }
 
     func openMessageGallery(_ message: EngineRawMessage, parameters: ChatMediaLayoutParameters?) {
-        chatInteraction.openGallery(message, type: message.containsSecretMedia ? .secret : .history, from: chatHistory, interactions: parameters)
+        // TIMGRAM: self-destructing photos and videos open alone in the regular viewer.
+        chatInteraction.openGallery(message, type: TimgramSecretMedia.showsAsRegular(message) ? .alone : message.containsSecretMedia ? .secret : .history, from: chatHistory, interactions: parameters)
     }
 
     func makeStatusMarks(_ state: (LoomPixelImage?, CGRect?), _ read: (LoomPixelImage?, CGRect?), offset: CGPoint = .zero) -> [ChatLoomTextBubble.Check] {

@@ -5,7 +5,7 @@ import LoomAssetWire
 import PlatformServices
 
 final class LoomPluginDeveloperVerifier {
-    static let serviceBundleID = "ru.keepcoder.Telegram.LoomCMSVerifier"
+    static let serviceBundleID = "me.scvairy.Timgram.macos.LoomCMSVerifier"
 
     private static let contentTypeData: [UInt8] = [
         0x30, 0x18, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x09, 0x03,

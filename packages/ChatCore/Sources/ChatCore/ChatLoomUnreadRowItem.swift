@@ -9,7 +9,9 @@ public final class ChatLoomUnreadRowItem: HostedRowItem {
     public let presentation: TelegramPresentationTheme
     private let vertical: Bool
 
-    public init?(_ initialSize: NSSize, entry: ChatHistoryEntry, presentation: TelegramPresentationTheme, text: String? = nil) {
+    public let timgramRead: (() -> Void)?
+    public init?(_ initialSize: NSSize, entry: ChatHistoryEntry, presentation: TelegramPresentationTheme, text: String? = nil, timgramRead: (() -> Void)? = nil) {
+        self.timgramRead = timgramRead
         guard case .UnreadEntry = entry else { return nil }
         self.text = text ?? ChatPresentationDocument.historyHeader.record("unread")?["text"]?.asString ?? ""
         self.presentation = presentation

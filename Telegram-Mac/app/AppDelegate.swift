@@ -13,6 +13,7 @@ import MTProtoRustEngine
 import OpenSSLEncryption
 import BuildConfig
 import ApiCredentials
+import GGCore
 import ThemeSettings
 import MetalEngine
 import SceneEffects
@@ -881,6 +882,9 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func playSound(_ path: String) {
+        if SystemSoundEffect.play(path: path, volume: 0.7) {
+            return
+        }
         if let context = self.currentApplicationContext?.context {
             SoundEffectPlay.play(engine: context.engine, path: path, volume: 0.7)
         }
@@ -1115,6 +1119,8 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationDidResignActive(_ notification: Notification) {
+        // TIMGRAM: write Ghostgram's changed settings, as its iOS host does when it leaves the foreground.
+        GGSettingsStore.shared.flush()
         if let start = analyticsForegroundStart {
             analyticsForegroundStart = nil
             Analytics.shared.send(AnalyticsEvents.appBackground(durationMs: Int(((Analytics.shared.now - start) * 1000).rounded())))
@@ -1125,6 +1131,8 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        // TIMGRAM: write Ghostgram's changed settings before quitting.
+        GGSettingsStore.shared.flush()
         TelegramLoomPlugins.shutdown()
         #if !APP_STORE
         TelegramLoomApps.shutdown()
@@ -1228,7 +1236,14 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func application(_ application: NSApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([NSUserActivityRestoring]) -> Void) -> Bool {
-        Platform.current.searchIndex.open(userActivity)
+        if let target = Handoff.target(from: userActivity) {
+            // TIMGRAM: resume Handoff, using Spotlight routing when the account is not active.
+            self.continueHandoff(target, shared: sharedContextOnce) { [weak self] recordId in
+                self?.processSpotlightAction(SpotlightIdentifier(recordId: recordId, source: .peerId(target.peerId)))
+            }
+        } else {
+            Platform.current.searchIndex.open(userActivity)
+        }
         return true
     }
 

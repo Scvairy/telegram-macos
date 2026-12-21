@@ -73,6 +73,9 @@ public final class ChatListSession<Context: AccountContextProtocol>: PeerListSes
         }
 
         if changedFolder {
+            if case .plain = self.mode {
+                TimgramLastFolder.save(data.filter.folderId, accountId: context.account.id.int64) // TIMGRAM: remember the open folder for the next launch.
+            }
             self.loomRows?.closeIdleReveal()
             loomRows?.cancelPendingLoadMore()
             if !changedPage { loomRows?.scrollToTop() }
@@ -308,6 +311,10 @@ public final class ChatListSession<Context: AccountContextProtocol>: PeerListSes
                 self?.updateFilter { $0.withUpdatedTabs(filters.list).withUpdatedSidebar(filters.sidebar).withUpdatedShowTags(filters.showTags) }
             }))
         default:
+            var timgramRestoreFolderId: Int32? = nil
+            if case .plain = mode {
+                timgramRestoreFolderId = TimgramLastFolder.savedFolderId(accountId: context.account.id.int64) // TIMGRAM: restore the last folder once its tab loads.
+            }
             var first = true
             let hasAgents: Signal<Bool, NoError> = mode == .plain
                 ? (.single(false) |> then((AppActions.perform(.chatListAIChats, context, ()) ?? .single([])) |> map { !$0.isEmpty })) |> distinctUntilChanged |> deliverOnMainQueue
@@ -315,7 +322,9 @@ public final class ChatListSession<Context: AccountContextProtocol>: PeerListSes
             subscriptions.add(combineLatest(filterView, filterBadges, hasAgents).start(next: { [weak self] filters, badges, hasAgents in
                 let tabs = ChatListAgentsFolder.tabs(filters.list, hasAgents: hasAgents && !filters.sidebar)
                 self?.updateFilter { current in
-                    let updated = first ? nil : tabs.first { $0.folderId == current.filter.folderId }
+                    let restore = timgramRestoreFolderId
+                    if !tabs.isEmpty { timgramRestoreFolderId = nil }
+                    let updated = restore.flatMap { id in tabs.first { $0.folderId == id } } ?? (first ? nil : tabs.first { $0.folderId == current.filter.folderId })
                     return current.withUpdatedTabs(tabs).withUpdatedSidebar(filters.sidebar).withUpdatedShowTags(filters.showTags).withUpdatedFilter(updated).withUpdatedBadges(badges)
                 }
                 first = false

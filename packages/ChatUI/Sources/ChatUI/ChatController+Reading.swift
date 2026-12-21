@@ -47,8 +47,9 @@ extension ChatController {
         guard mode != .preview else { return }
         let isLocked = context.sharedContext.lockStates |> map(\.isScreenLocked) |> distinctUntilChanged
         let hidesUnread = chatInteraction.hiddenChatsFloor == nil ? .single(false) : HiddenChatsContext.context(for: context.account).hasUnread(peerId: chatLocation.peerId)
-        let canRead = combineLatest(queue: .mainQueue(), isLocked, page.isKeyWindow.get(), chatCoveringModalSignal(context), hidesUnread)
-            |> map { !$0 && $1 && !$2 && !$3 } |> distinctUntilChanged
+        let canRead = combineLatest(queue: .mainQueue(), isLocked, page.isKeyWindow.get(), chatCoveringModalSignal(context), hidesUnread,
+                                    timgramReadHold.held) // TIMGRAM: a chat on screen when the app was left holds its reads on return.
+            |> map { !$0 && $1 && !$2 && !$3 && !$4 } |> distinctUntilChanged
         show(canRead) { chat, canRead in
             chat.interactiveReadEnabled = canRead
             chat.updateInteractiveReading()

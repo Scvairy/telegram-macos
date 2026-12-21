@@ -1,6 +1,7 @@
 import LoomCore
 
 extension LoomTelegramLibraries {
+    public static let timgramSettings = library("timgramSettings")
     public static let app = library("app")
     public static let downloads = library("downloads")
     public static let messageFinder = library("finder")

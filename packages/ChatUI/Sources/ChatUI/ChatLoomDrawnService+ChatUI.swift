@@ -105,6 +105,9 @@ extension ChatLoomDrawnService {
     @discardableResult
     static func perform(_ region: Region, item: HostedRowItem) -> Bool {
         switch (region, item) {
+        case let (.timgramRead, item as ChatLoomUnreadRowItem):
+            item.timgramRead?()
+            return true
         case let (.commonGroups, item as ChatLoomHistoryUserInfoItem):
             item.openCommonGroups()
         case let (.topic, item as ChatLoomHistoryTopicItem):

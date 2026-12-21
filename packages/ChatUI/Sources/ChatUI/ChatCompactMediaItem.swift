@@ -551,7 +551,7 @@ class ChatCompactMediaItem: ChatCompactMediaHostedItem, ChatCompactMediaHostedRo
         }
         let location = chatInteraction.chatLocation
         let threadPeerId = messages.count == 1 ? location.peerId : location.threadMsgId?.peerId
-        let type: GalleryAppearType = chatInteraction.mode.isThreadMode && threadPeerId == message.id.peerId ? .messages(messages) : message.containsSecretMedia ? .secret : .history
+        let type: GalleryAppearType = chatInteraction.mode.isThreadMode && threadPeerId == message.id.peerId ? .messages(messages) : TimgramSecretMedia.showsAsRegular(message) ? .alone : message.containsSecretMedia ? .secret : .history
         chatInteraction.openGallery(message, type: type, from: chatHistory, interactions: cellParameters[index])
     }
 

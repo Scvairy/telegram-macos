@@ -78,7 +78,7 @@ private func gallerySource(_ media: Media) -> GallerySource<Media> {
         return .file(file, file.galleryFacts, isAllowed: lockdownFileRule(file, scope: .extended) == .allow)
     case let webpage as TelegramMediaWebpage:
         guard case let .Loaded(content) = webpage.content else { return .other }
-        return .webpage(isPlayable: ExternalVideo.isPlayable(content), file: content.file,
+        return .webpage(isPlayable: content.file?.isVideo != true && ExternalVideo.isPlayable(content), file: content.file,
                         isFileAllowed: content.file.map { lockdownFileRule($0, scope: .extended) == .allow } ?? true, image: content.image)
     default:
         return .other
@@ -137,7 +137,7 @@ private enum GalleryMediaRoute {
         if let file = media as? TelegramMediaFile {
             if self == .message, file.isVideo, !file.isAnimated { return MGalleryVideoItem(context, entry, size, cachedData: cachedData) }
             if (self == .message || self == .playableWebpage), file.mimeType.hasPrefix("image/") { return MGalleryPhotoItem(context, entry, size) }
-            if file.isVideo, file.isAnimated { return MGalleryGIFItem(context, entry, size) }
+            if file.isVideo, file.isAnimated { return timgramGalleryGIFItem(context, entry, size) }
             let displaysVideo: Bool
             switch self {
             case .message, .playableWebpage: displaysVideo = file.isVideoFile
@@ -710,8 +710,7 @@ public class GalleryViewer {
 
         let mode = message?.isScheduledMessage == true ? ChatMode.scheduled : (chatMode ?? .history)
         let location = chatLocation ?? .peer(message?.id.peerId ?? context.peerId)
-        if let item = selected as? MGalleryGIFItem, mode == .history, item.media.isAnimated, item.media.isVideo {
-            let file = item.media
+        if let item = selected, let file = item.timgramGIFFile, mode == .history, file.isAnimated, file.isVideo {
             let reference = item.entry.reference(for: file)
             let saved = savedGifs.contains { $0.media.fileId == file.fileId }
             facts["savedGif"] = .bool(saved)
@@ -892,7 +891,7 @@ public class GalleryViewer {
         let save: (TelegramMediaFile) -> Void = { [weak self] file in
             guard let self, !self.isItemProtected(item) else { return }
             if let original = item.entry.file, lockdownFileRule(original, scope: .extended) == .never { return }
-            let kind = item is MGalleryVideoItem ? "video" : (item is MGalleryGIFItem ? "gif" : "image")
+            let kind = item.timgramIsGIF ? "gif" : item is MGalleryVideoItem ? "video" : (item is MGalleryGIFItem ? "gif" : "image")
             let (context, window) = (self.context, self.window)
             let reveal: () -> Void = { [weak self] in
                 showInFinder(file, account: context.account)

@@ -260,6 +260,10 @@ enum L {
         static var transformSpoiler: String { Localization.translate(key: "TextView.Transform.Spoiler", hash: 0xab4fe9d5d8f6e3b5) }
     }
 
+    enum timgram {
+        static var chatTapToRead: String { Localization.translate(key: "Timgram.Chat.TapToRead", hash: 0xafbf7fccec94ffcd) }
+    }
+
     enum unscoped {
         static var unknownError: String { Localization.translate(key: "UnknownError", hash: 0xd3270e8817544a96) }
     }

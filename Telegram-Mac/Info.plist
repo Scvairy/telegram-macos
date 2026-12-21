@@ -98,6 +98,11 @@
 	<string>Speech recognition is used to turn what you dictate into message text. Recognition happens on your Mac whenever possible.</string>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
+	<!-- TIMGRAM: Accept the shared iOS chat activity. -->
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>me.scvairy.Timgram.chat</string>
+	</array>
 	<key>SOURCE</key>
 	<string>${SOURCE}</string>
 	<key>SUAllowsKeyRotationBeforeExtraction</key>
@@ -117,6 +122,14 @@
 	<key>SUSignedFeedFailureExpirationInterval</key>
 	<integer>0</integer>
 	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<key>TelegramDisableUpdateChannel</key>
+	<true/>
+	<key>TimgramApiHash</key>
+	<string>$(TIMGRAM_API_HASH)</string>
+	<key>TimgramApiId</key>
+	<string>$(TIMGRAM_API_ID)</string>
+	<key>TimgramDisableUpdates</key>
 	<true/>
 </dict>
 </plist>

@@ -92,6 +92,8 @@
   "ChatCompactRules -> TelegramRust": "The common start of a streamed text is counted in Rust",
   "NeuralActivityMotion -> TelegramRust": "Reach the neural motion crate through the one Rust library of the app",
   "NeuralActivityViews -> small package": "The typing cloud and mosaic surfaces that ChatUI, ChatHeaderPanels, AIAssistantUI and Dictator share; their motion and pixels moved to the crate neural-motion",
+  "SharedCore -> GGCore": "Timgram: Ghostgram's settings and hook points, linked once for the app and every package.",
+  "SharedCore -> GGFeaturesShared": "Timgram: Ghostgram's settings and TelegramCore handlers (ghost mode) that the app starts at launch.",
   "WebAppUI -> InlineStickerLayer": "Resolve inline emoji and render peer status with the shared controls.",
   "GroupCallScreenUI -> ChatModeTypes": "Read available reactions from the shared account provider in the group call session",
   "TelegramCoreBackend -> LocalAgent": "Serve local AI assistant access, pairing, agents, routines, shortcuts, tasks, settings and Dictator status through the shared app-data backend",

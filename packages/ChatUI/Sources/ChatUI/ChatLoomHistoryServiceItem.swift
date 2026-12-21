@@ -137,7 +137,8 @@ final class ChatLoomHistoryServiceItem: HostedRowItem, ChatCompactActionRow, Cha
 
     static func lifetimeMessage(in entry: ChatHistoryEntry) -> Message? {
         guard case let .MessageEntry(message, _, _, _, _, _, _) = entry, message.media.count == 1, let media = message.media.first else { return nil }
-        return media is TelegramMediaExpiredContent || message.hasVanishingMedia ? message : nil
+        // TIMGRAM: self-destructing media Ghostgram shows as ordinary media (TimgramSecretMedia.swift) is a regular message, not this notice.
+        return media is TelegramMediaExpiredContent || (message.hasVanishingMedia && message.containsSecretMedia) ? message : nil
     }
 
     static func storyMentionMessage(in entry: ChatHistoryEntry) -> Message? {

@@ -71,11 +71,13 @@ func forumTopicIsMuted(topic: TelegramPeerNotificationSettings, chat: PeerNotifi
     PeerMuteRules.isMuted(topic: topic.muteState, chat: (chat as? TelegramPeerNotificationSettings)?.muteState, byDefault: PeerMuteRules.Defaults(global).isMuted(peer), serverNow: serverNow)
 }
 
-public func chatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListIndexRequest, filter: ChatListFilter?, account: Account) -> Signal<ChatListViewUpdate, NoError> {
+// TIMGRAM: `keptReadPeers` keeps chats read in a folder that hides read ones (ChatListKeptReadPeers.swift).
+public func chatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListIndexRequest, filter: ChatListFilter?, account: Account, keptReadPeers: ChatListKeptReadPeers? = nil) -> Signal<ChatListViewUpdate, NoError> {
     switch chatListLocation {
     case let .chatList(groupId):
         return communityFilterCategories(account: account) |> mapToSignal { communityCategories in
-            let predicate = chatListFilterPredicate(for: filter, communityCategories: communityCategories)
+            var predicate = chatListFilterPredicate(for: filter, communityCategories: communityCategories)
+            if let keptReadPeers, let original = predicate, filter?.data?.excludeRead == true { predicate = keptReadPeers.wrap(original) }
             let signal: Signal<(ChatListView, ViewUpdateType), NoError>
             let scroll: TableScrollState?
             switch location {

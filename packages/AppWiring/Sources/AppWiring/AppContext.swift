@@ -72,6 +72,9 @@ open class AppContext<Shared: AppShared & SharedAccountContextProtocol>: Account
         if let context = self as? any AppAccountContext { subscriptions.add(followCloudTheme(context)) }
         if !isExternal {
             subscriptions.add(CacheStorageEnforcement.enforce(accountManager: sharedContext.accountManager) { [weak files = postbox.mediaBox] in files?.setMaxStoreTimes(general: $0.general, shortLived: $0.shortLived, gigabytesLimit: $0.gigabytes) })
+            // TIMGRAM: collect emoji sent by other sessions for this account.
+            subscriptions.add(timgramRecentEmojiSync(account: engine.account))
+            subscriptions.add(timgramCloudRecents(account: engine.account, engine: engine))
             observeFreeSpace()
             subscriptions.add((postbox.timestampBasedMessageAttributesView(tag: 1) |> mapToSignal { _ in postbox.removeExpiredMedia() } |> delay(2.0, queue: .mainQueue())).start())
         }

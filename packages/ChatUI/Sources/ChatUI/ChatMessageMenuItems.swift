@@ -1009,6 +1009,14 @@ private func buildChatMenuTranslationFacts(
         } else {
             if let linkType = data.textLayout?.1 {
                 facts["linkCopyTitle"] = .string(linkCopyTitle(linkType))
+                // TIMGRAM: show the full destination before copying a text link.
+                if linkType == .plain || linkType == .inviteLink,
+                   let range = NSRange(location: 0, length: textLayout.value.length).intersection(textLayout.selectedRange.range), range.length > 0 {
+                    let url = textLayout.value.textUrl(at: range.location)
+                    if let target = url.flatMap({ $0.isEmpty ? nil : $0 }) ?? textLayout.value.substring(range) {
+                        facts["linkDestination"] = .string(target)
+                    }
+                }
                 actions["copySelectedLink"] = { [weak textLayout] in
                     if let textLayout, let (range, text) = selectedText(of: textLayout) {
                         let url = textLayout.value.textUrl(at: range.location)

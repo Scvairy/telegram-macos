@@ -29,6 +29,9 @@ let package = Package(
         .package(name: "EncryptionProvider", path: "../../submodules/telegram-ios/submodules/EncryptionProvider"),
         .package(name: "FlatBuffers", path: "../../submodules/telegram-ios/submodules/TelegramCore/FlatBuffers"),
         .package(name: "FlatSerialization", path: "../../submodules/telegram-ios/submodules/TelegramCore/FlatSerialization"),
+        // TIMGRAM: Ghostgram's core and the parts of its features below the UI, shared with iOS.
+        .package(name: "GGCore", path: "../../submodules/telegram-ios/Ghostgram/GGCore"),
+        .package(name: "GGFeaturesShared", path: "../../submodules/telegram-ios/Ghostgram/Features/Shared"),
         .package(name: "LeanRuntime", path: "../../submodules/telegram-ios/third-party/lean-runtime"),
         .package(name: "LeanSyncCore", path: "../../submodules/telegram-ios/submodules/TelegramCore/SyncCore"),
         .package(name: "LegacyReachability", path: "../../submodules/telegram-ios/submodules/Reachability/LegacyReachability"),
@@ -61,6 +64,8 @@ let package = Package(
             name: "SharedCore",
             dependencies: [
                 .product(name: "FastBlur", package: "FoundationUtils"),
+                .product(name: "GGCore", package: "GGCore"),
+                .product(name: "GGFeaturesShared", package: "GGFeaturesShared"),
                 .product(name: "LeanRuntime", package: "LeanRuntime", condition: mac),
                 .product(name: "LeanSyncCoreC", package: "LeanSyncCore"),
                 .product(name: "LegacyReachability", package: "LegacyReachability", condition: mac),

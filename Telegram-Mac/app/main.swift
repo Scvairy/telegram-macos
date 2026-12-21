@@ -11,6 +11,8 @@ import ApiCredentials
 import FeatureScreensUI
 import LockdownMode
 import SharedCore
+import GGCore
+import GGFeaturesShared
 import LocalAnimations
 import TelegramMediaResources
 import MediaDecodeXPC
@@ -25,6 +27,8 @@ import AccountResetSupport
 #endif
 import PlatformMac
 import TelegramTheme
+import ChatUI
+import ChatCore
 
 MacPlatform.install()
 
@@ -62,6 +66,15 @@ if let value = getenv("MallocSpaceEfficient"), String(cString: value) == "1" {
     }
 }
 
+// TIMGRAM: take ownership before crash markers, migration or any database access.
+guard let timgramProfile = ApiEnvironment.containerURL, TimgramProfileLock.acquire(timgramProfile, activateOwner: { pid in
+    if let owner = Platform.current.workspace.runningApplication(processIdentifier: pid), owner.bundleIdentifier == Bundle.main.bundleIdentifier {
+        owner.activate()
+    }
+}) else {
+    exit(EXIT_FAILURE)
+}
+
 MediaDecodeClient.shared.prewarm()
 
 #if DEBUG || SAMPLE_ACCOUNT
@@ -71,9 +84,16 @@ if ApiEnvironment.isolatedTestProfile != nil, ProcessInfo.processInfo.environmen
 }
 #endif
 SharedCore.initializeOpenSSL()
+// TIMGRAM: start Ghostgram's settings and TelegramCore handlers in this profile before any account starts.
+GGCore.bootstrap(GGCoreEnvironment(appGroupPath: timgramProfile.path, process: .app))
+GGFeaturesShared.registerForApp()
+// TIMGRAM: self-destructing photos and videos open like ordinary media, unconsumed, as in Ghostgram for iOS.
+TimgramSecretMedia.register()
+GGCore.runGlobalMigrations()
+GGHookRegistry.freeze()
 #if DEBUG
 ApiEnvironment.removeFreshLoginFolders()
-if let profile = ApiEnvironment.isolatedTestProfile, let defaults = UserDefaults(suiteName: "ru.keepcoder.Telegram.isolated." + profile) {
+if let profile = ApiEnvironment.isolatedTestProfile, let defaults = UserDefaults(suiteName: "me.scvairy.Timgram.macos.isolated." + profile) {
     let standard: @convention(block) (AnyObject) -> UserDefaults = { _ in defaults }
     if let method = class_getClassMethod(UserDefaults.self, #selector(getter: UserDefaults.standard)) {
         method_setImplementation(method, imp_implementationWithBlock(standard))
