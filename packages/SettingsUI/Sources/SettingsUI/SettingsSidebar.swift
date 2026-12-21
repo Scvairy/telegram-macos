@@ -593,6 +593,7 @@ final class SettingsRootImages: LoomImageSource {
     private static let avatarPrefix = "settingsRoot:avatar:"
     private let fallback: LoomImageSource?
     private var botIcons: [String: CGImage] = [:]
+    private var timgramIcons: [CGFloat: CGImage] = [:]
     private var avatars: [Int64: any LoomPeerAvatarSource] = [:]
 
     init(fallback: LoomImageSource?) {
@@ -630,7 +631,7 @@ final class SettingsRootImages: LoomImageSource {
     func imageSize(_ name: String, scale: CGFloat) -> CGSize? {
         if name.hasPrefix(SettingsRootImages.avatarPrefix) { return nil }
         guard name.hasPrefix(SettingsRootImages.prefix) else { return fallback?.imageSize(name, scale: scale) }
-        guard let image = hosted(name) else { return nil }
+        guard let image = hosted(name, scale: scale) else { return nil }
         let factor = max(1, scale)
         return CGSize(width: CGFloat(image.width) / factor, height: CGFloat(image.height) / factor)
     }
@@ -650,14 +651,29 @@ final class SettingsRootImages: LoomImageSource {
             return avatars.loadImage(String(rest[rest.index(after: colon)...]), size: size, scale: scale, update: update)
         }
         guard name.hasPrefix(SettingsRootImages.prefix) else { return fallback?.loadImage(name, size: size, scale: scale, update: update) }
-        update(hosted(name), false)
+        update(hosted(name, scale: scale), false)
         return nil
     }
 
-    private func hosted(_ name: String) -> CGImage? {
+    private func hosted(_ name: String, scale: CGFloat) -> CGImage? {
         let parts = name.split(separator: ":", maxSplits: 2).map(String.init)
         guard parts.count == 3 else { return nil }
-        if parts[2] == "timgramAppIcon" { return Bundle.main.image(forResource: "TimgramIcon")?.cgImage(forProposedRect: nil, context: nil, hints: nil) }
+        if parts[2] == "timgramAppIcon" { return timgramIcon(scale: scale) }
         return botIcons[parts[2]]
+    }
+
+    // TIMGRAM: a 24pt settings icon. The artwork has a transparent border, so it is drawn 3pt larger on each side.
+    private func timgramIcon(scale: CGFloat) -> CGImage? {
+        let factor = max(1, scale)
+        if let icon = timgramIcons[factor] { return icon }
+        let side = Int(24 * factor)
+        var rect = CGRect(x: 0, y: 0, width: side, height: side).insetBy(dx: -3 * factor, dy: -3 * factor)
+        guard let source = Bundle.main.image(forResource: "TimgramIcon")?.cgImage(forProposedRect: &rect, context: nil, hints: nil),
+              let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(source, in: CGRect(x: 0, y: 0, width: side, height: side).insetBy(dx: -3 * factor, dy: -3 * factor))
+        let icon = context.makeImage()
+        timgramIcons[factor] = icon
+        return icon
     }
 }
