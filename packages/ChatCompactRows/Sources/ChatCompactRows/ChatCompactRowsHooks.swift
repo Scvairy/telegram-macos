@@ -101,7 +101,7 @@ public enum ChatCompactRowHelpers {
 
     static func admitsMedia(_ message: Message, data: ChatHistoryEntryData, interaction: ChatInteraction, allowsPrivateContent: Bool, allowsViewOnce: Bool = false) -> Bool {
         !interaction.isMemberTagPreview && !data.isFakeMessage
-            && (message.autoclearTimeout == nil || allowsViewOnce)
+            && (message.autoclearTimeout == nil || allowsViewOnce || TimgramSecretMedia.showsAsRegular(message))
             && (allowsPrivateContent || message.activeEphemeralReplacementMessage == nil)
             && !ChatCompactChrome.hidesSecretMediaTimer(message)
             && ChatCompactChrome.admitsMediaMessage(message, mode: interaction.mode, allowsPrivateContent: allowsPrivateContent)

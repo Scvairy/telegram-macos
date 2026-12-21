@@ -41,6 +41,8 @@ struct ChatHistoryInputs {
     var ads = ChatAds.Feed()
     var reactions: AvailableReactions?
     var recommended: RecommendedChannels?
+    // TIMGRAM: replaces the opening unread position once a chat has held its reads.
+    var timgramSeparator: TimgramReadHold.Separator?
 }
 
 struct ChatHistoryFrame {
@@ -76,6 +78,8 @@ final class ChatHistoryProjector {
     private var last: (frame: ChatHistoryFrame, view: ChatHistoryView, isLoading: Bool)?
     private var ranks: (view: MessageHistoryView, value: CachedChannelAdminRanks?)?
     private var hasOpened = false
+    // TIMGRAM: the action of the held unread row; set before the first projection.
+    var timgramRead: (() -> Void)?
 
     init(context: any AccountContextProtocol, interaction: ChatInteraction, plainContent: Bool, size: Atomic<CGSize>) {
         self.context = context
@@ -180,7 +184,9 @@ final class ChatHistoryProjector {
     }
 
     private func readIndex(_ view: MessageHistoryView, _ frame: ChatHistoryFrame) -> MessageIndex? {
-        guard floor == nil, !view.isAnchorOnlyWhileLoading, let index = frame.readIndex else { return nil }
+        // TIMGRAM: a held chat puts the unread row at its live read edge.
+        let position = frame.inputs.timgramSeparator.map(\.index) ?? frame.readIndex
+        guard floor == nil, !view.isAnchorOnlyWhileLoading, let index = position else { return nil }
         return contents != nil && view.entries.first.map { index < $0.index } == true ? nil : index
     }
 
@@ -229,7 +235,9 @@ final class ChatHistoryProjector {
         ).map { entry in
             let isPrompt = isAssistant && entry.renderType == .list && entry.message.map { !$0.flags.contains(.Incoming) } == true
             return ChatWrappedEntry(appearance: AppearanceWrapperEntry(entry: isPrompt ? entry.withUpdatedRenderType(.bubble) : entry, appearance: style.appearance),
-                                    tag: view.tag, commentDiscussionGroupId: groupId)
+                                    tag: view.tag, commentDiscussionGroupId: groupId,
+                                    // TIMGRAM: the separator is its own read button, with no floating view.
+                                    timgramRead: inputs.timgramSeparator?.actionable == true && entry.stableId == .unread ? timgramRead : nil)
         }
     }
 }

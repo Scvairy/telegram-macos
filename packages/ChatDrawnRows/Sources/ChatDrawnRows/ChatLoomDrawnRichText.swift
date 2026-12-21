@@ -122,14 +122,15 @@ public final class ChatLoomDrawnRichTextHost {
     }
 }
 
-enum ChatLoomDrawnRichTextImages {
+// TIMGRAM: public so ChatCompactRows can draw the kept-message icons.
+public enum ChatLoomDrawnRichTextImages {
     private static let cache = ChatLoomDrawnCache<String, LoomPixelImage>(limit: 128)
 
     static func cached(_ key: String, _ make: () -> LoomPixelImage?) -> LoomPixelImage? {
         cache.value(key, make)
     }
 
-    static func named(_ name: String, color: PlatformColor) -> LoomPixelImage? {
+    public static func named(_ name: String, color: PlatformColor) -> LoomPixelImage? {
         cached("n|\(name)|\(color.argb)|\(System.backingScale)") {
             TelegramVectorIcons.named(name)?.precomposed(color)
         }

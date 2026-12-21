@@ -6,8 +6,8 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>6N38VWS5BX.ru.keepcoder.Telegram.TelegramShare</string>
-		<string>6N38VWS5BX.ru.keepcoder.Telegram</string>
+		<string>BELQ2VF8T9.me.scvairy.Timgram.macos.TelegramShare</string>
+		<string>BELQ2VF8T9.me.scvairy.Timgram.macos</string>
 	</array>
 	<key>com.apple.security.files.user-selected.read-only</key>
 	<true/>

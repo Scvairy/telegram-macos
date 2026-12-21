@@ -603,7 +603,7 @@ final class SettingsRootImages {
     func setBotIcons(_ icons: [String: LoomPixelImage]) { botIcons = icons }
 
     lazy var source = LoomChainedImageSource(.prefix(Self.prefix), fallback: fallback, localSize: { [weak self] name, scale in
-        name.hasPrefix(Self.avatarPrefix) ? nil : self?.hosted(name)?.pointSize(scale: max(1, scale))
+        name.hasPrefix(Self.avatarPrefix) ? nil : self?.hosted(name, scale: scale)?.pointSize(scale: max(1, scale))
     }) { [weak self] name, size, scale, _, update in
         self?.loadImage(name, size: size, scale: scale, update: update)
     }
@@ -617,13 +617,15 @@ final class SettingsRootImages {
             }
             return avatars.loadImage(String(rest[rest.index(after: colon)...]), size: size, scale: scale, update: update)
         }
-        update(hosted(name), false)
+        update(hosted(name, scale: scale), false)
         return nil
     }
 
-    private func hosted(_ name: String) -> LoomPixelImage? {
+    private func hosted(_ name: String, scale: CGFloat) -> LoomPixelImage? {
         guard name.hasPrefix(Self.prefix) else { return nil }
         let parts = name.split(separator: ":", maxSplits: 2)
+        // TIMGRAM: the icon of the Timgram section (TimgramSettingsIcon.swift).
+        if parts.last == "timgramAppIcon" { return TimgramSettingsIcon.image(scale: scale) }
         return parts.count == 3 ? botIcons[String(parts[2])] : nil
     }
 }

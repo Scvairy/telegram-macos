@@ -9,6 +9,7 @@ public enum PlatformNotificationAuthorization: Hashable {
 }
 
 public struct PlatformNotificationRequest {
+    public var attributedBody: NSAttributedString?
     public var identifier: String
     public var title: String
     public var subtitle: String?

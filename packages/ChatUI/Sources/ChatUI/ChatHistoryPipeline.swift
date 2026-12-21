@@ -189,8 +189,13 @@ struct ChatHistoryRowBuilder {
 
     private func row(_ entry: ChatWrappedEntry) -> HostedRowItem {
         let surface = ChatLoomHistoryItems.Surface.history(assistant: interaction.mode.customChatContents?.kind.isAIAssistant == true)
-        let row = ChatLoomHistoryItems.item(size, entry: entry.entry, interaction: interaction, presentation: entry.entry.additionalData.chatTheme ?? theme,
-                                            channelCommentButton: entry.channelCommentButton, surface: surface)
+        let presentation = entry.entry.additionalData.chatTheme ?? theme
+        // TIMGRAM: a held chat's Unread Messages row reads the chat when tapped.
+        let held = entry.timgramRead.flatMap {
+            ChatLoomUnreadRowItem(size, entry: entry.entry, presentation: presentation, text: L.timgram.chatTapToRead, timgramRead: $0)
+        }
+        let row = held ?? ChatLoomHistoryItems.item(size, entry: entry.entry, interaction: interaction, presentation: presentation,
+                                                    channelCommentButton: entry.channelCommentButton, surface: surface)
         _ = row.makeSize(size.width)
         row.premeasuredWidth = size.width
         return row

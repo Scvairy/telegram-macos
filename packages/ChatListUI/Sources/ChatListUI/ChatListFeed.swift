@@ -91,6 +91,7 @@ struct ChatListFeed {
         default:
             filtersHiddenChats = false
         }
+        let keptReadPeers = ChatListKeptReadPeers()
         return combineLatest(filters |> distinctUntilChanged(isEqual: { $0.query == $1.query }), hiddenChats.visibility) |> mapToSignal { data, visibility in
             let baseFilter: ChatListFilter? = ChatListAgentsFolder.isAgents(data.filter) ? .allChats : data.filter
             let archiveState: Signal<HiddenChatsArchiveState, NoError> = filtersHiddenChats && mode.groupId == .root ? hiddenChats.archivedHiddenState(visibility) : .single(.unaffected)
@@ -100,7 +101,8 @@ struct ChatListFeed {
             } else {
                 updates = .single(nil)
             }
-            return combineLatest(archiveState, updates, chatListViewForLocation(chatListLocation: mode.location, location: data.request, filter: filtersHiddenChats ? visibility.apply(to: baseFilter) : baseFilter, account: context.account))
+            keptReadPeers.resetIfFolderChanged(data.filter)
+            return combineLatest(archiveState, updates, chatListViewForLocation(chatListLocation: mode.location, location: data.request, filter: filtersHiddenChats ? visibility.apply(to: baseFilter) : baseFilter, account: context.account, keptReadPeers: keptReadPeers))
             |> map { archiveState, updates, view in
                 var view = view
                 if filtersHiddenChats { view.list = visibility.apply(to: view.list, archive: archiveState) }

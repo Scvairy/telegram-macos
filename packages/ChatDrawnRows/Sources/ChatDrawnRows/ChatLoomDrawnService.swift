@@ -32,6 +32,7 @@ public struct ChatLoomDrawnService {
     }
 
     public enum Region: Equatable {
+        case timgramRead // TIMGRAM: hit region of the held unread bar.
         case datePill
         case text
         case photo
@@ -75,7 +76,11 @@ public struct ChatLoomDrawnService {
         let colors = item.presentation.colors
         guard let layers = item.layers(width: width, height: height, fill: ChatLoomTextBubble.color(colors.grayBackground),
                                        ink: ChatLoomTextBubble.color(colors.grayText)) else { return nil }
-        var result = Self(kind: .unread, families: [])
+        // TIMGRAM: register the entire bar with the standard service-row click handler.
+        var result = Self(kind: .unread, families: item.timgramRead == nil ? [] : [.service], requiresEnabledFamilies: false)
+        if item.timgramRead != nil {
+            result.regions.append((.timgramRead, CGRect(x: 0, y: 0, width: width, height: height)))
+        }
         result.accessibilityLabel = item.text
         result.documentLayers = layers
         return result

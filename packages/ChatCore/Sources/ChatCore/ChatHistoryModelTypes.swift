@@ -74,8 +74,10 @@ public final class ChatWrappedEntry : Comparable {
     public let appearance: AppearanceWrapperEntry<ChatHistoryEntry>
     public let tag: HistoryViewInputTag?
     public let channelCommentButton: Bool?
+    public private(set) var timgramRead: (() -> Void)? // TIMGRAM: only the held unread row is actionable.
 
-    public init(appearance: AppearanceWrapperEntry<ChatHistoryEntry>, tag: HistoryViewInputTag?, commentDiscussionGroupId: CachedChannelData.LinkedDiscussionPeerId?) {
+    public init(appearance: AppearanceWrapperEntry<ChatHistoryEntry>, tag: HistoryViewInputTag?, commentDiscussionGroupId: CachedChannelData.LinkedDiscussionPeerId?, timgramRead: (() -> Void)? = nil) {
+        self.timgramRead = timgramRead // TIMGRAM: pass through the inline action.
         self.appearance = appearance
         self.tag = tag
         self.channelCommentButton = commentDiscussionGroupId.map {
@@ -89,7 +91,9 @@ public final class ChatWrappedEntry : Comparable {
     }
 
     public func withUpdatedEntry(_ entry: ChatHistoryEntry) -> ChatWrappedEntry {
-        ChatWrappedEntry(appearance: AppearanceWrapperEntry(entry: entry, appearance: appearance.appearance), tag: tag, channelCommentButton: channelCommentButton)
+        let result = ChatWrappedEntry(appearance: AppearanceWrapperEntry(entry: entry, appearance: appearance.appearance), tag: tag, channelCommentButton: channelCommentButton)
+        result.timgramRead = timgramRead // TIMGRAM: preserve the action across history patches.
+        return result
     }
 
     public var stableId: ChatHistoryEntryId {
@@ -102,6 +106,7 @@ public final class ChatWrappedEntry : Comparable {
 }
 
 public func ==(lhs:ChatWrappedEntry, rhs: ChatWrappedEntry) -> Bool {
+    guard (lhs.timgramRead != nil) == (rhs.timgramRead != nil) else { return false }
     return lhs.appearance == rhs.appearance && lhs.tag == rhs.tag && lhs.channelCommentButton == rhs.channelCommentButton
 }
 

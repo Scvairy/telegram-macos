@@ -416,6 +416,7 @@ public enum AnalyticsScreen: String {
     case settingsStorageUsage = "settings.storage_usage"
     case settingsStorageUsageChat = "settings.storage_usage.chat"
     case settingsStorageUsageExceptions = "settings.storage_usage.exceptions"
+    case settingsTimgram = "settings.timgram"
     case shareExtension = "share.extension"
     case shareExtensionLoggedOut = "share.extension_logged_out"
     case sharePeerPicker = "share.peer_picker"

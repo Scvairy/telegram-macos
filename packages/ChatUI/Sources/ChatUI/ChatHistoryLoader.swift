@@ -68,6 +68,7 @@ final class ChatHistoryLoader {
     private var request: Disposable?
     private var preload: Disposable?
     private var openingView: OpeningView?
+    private var timgramReadHold: TimgramReadHold?
     private var landing: Subscriber<Void, NoError>?
     private var isProjecting = false
     private var appliedAt: Double?
@@ -121,6 +122,13 @@ final class ChatHistoryLoader {
         if let contents = mode.customChatContents {
             sources.add((contents.unreadAnchorUpdated |> deliverOnMainQueue).start(next: { [weak self] in self?.send(.unreadAnchor($0)) }))
         }
+    }
+
+    // TIMGRAM: a held chat's live read edge places its Unread Messages row (TimgramReadHold).
+    func followTimgramReads(_ hold: TimgramReadHold, read: @escaping () -> Void) {
+        timgramReadHold = hold
+        projector.timgramRead = read
+        follow(\.timgramSeparator, hold.separator)
     }
 
     private func follow<Value: Equatable>(_ input: WritableKeyPath<ChatHistoryInputs, Value>, _ values: Signal<Value, NoError>) {
@@ -198,7 +206,7 @@ final class ChatHistoryLoader {
     }
 
     private func answers(to input: ChatHistoryLocationInput) -> Signal<ChatHistoryAnswer, NoError> {
-        let context = self.context, floor = self.floor, cache = context.diceCache, contents = mode.customChatContents
+        let context = self.context, floor = self.floor, cache = context.diceCache, contents = mode.customChatContents, timgramReadHold = self.timgramReadHold
         let hiddenChats = HiddenChatsContext.context(for: context.account)
         let main = floor != nil && mode == .history && input.chatLocation.threadId == nil ? hiddenChats.mainMessages(peerId: peerId) : .single([])
         let updates = chatHistoryViewForLocation(
@@ -215,6 +223,7 @@ final class ChatHistoryLoader {
             case let .Loading(initialData, type):
                 (answer.initialData, answer.change) = (initialData, .init(type: type))
             case let .HistoryView(view, type, scroll, initialData):
+                timgramReadHold?.noteHistoryView(view)
                 answer.initialData = initialData
                 answer.change = .init(type: type, scroll: scroll, side: input.content.side)
                 answer.view = view

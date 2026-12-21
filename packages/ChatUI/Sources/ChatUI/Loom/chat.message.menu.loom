@@ -157,6 +157,7 @@ func plainTextItems(m) = present([
 ])
 
 func selectedTextItems(m) = m.protected ? []
+    : m.linkDestination != nil ? [[...entry(m.linkCopyTitle, "menu_copy", "copySelectedLink"), "items": [entry(m.linkDestination, "", "copySelectedLink")]]]
     : m.linkCopyTitle != nil ? [entry(m.linkCopyTitle, "menu_copy", "copySelectedLink")]
     : !m.selectionInRange ? []
     : present([

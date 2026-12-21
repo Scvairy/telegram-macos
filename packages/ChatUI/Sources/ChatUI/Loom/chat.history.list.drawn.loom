@@ -157,7 +157,7 @@ ScrollView(anchor: .bottom) {
                                 DrawnReply(reply: b.reply, key: row.k, selecting: x && x.ck, ins: row.ins, upd: m)
                             }
                         }
-                    }.onHover { if !b.svc && b.chrome && b.chrome.share { chromeHover = hovering ? row.k : (chromeHover == row.k ? -1 : chromeHover) } else if chromeHover == row.k { chromeHover = -1 } }
+                    }.opacity(b.gga ?? 1).onHover { if !b.svc && b.chrome && b.chrome.share { chromeHover = hovering ? row.k : (chromeHover == row.k ? -1 : chromeHover) } else if chromeHover == row.k { chromeHover = -1 } }
                     .onFlight { landed(row.k, landing, fy) }
                     .flightTarget(fy ? fy.id : "", hold: flightDuration(), content: fy ? fy.c : nil, standIn: fy ? fy.si : false)
                     .keyframes(x: fk ? fk.rx : [], y: fk ? fk.ry : [], scaleX: fk ? fk.rsx : [], scaleY: fk ? fk.rsy : [], maskRect: fk ? fk.rm : [],

@@ -57,3 +57,6 @@ skins/*/*/hosts/
 tools/perflab/
 tools/**/results/
 tools/**/build/
+
+# TIMGRAM: local API credentials
+/Telegram-Mac/Secrets.xcconfig

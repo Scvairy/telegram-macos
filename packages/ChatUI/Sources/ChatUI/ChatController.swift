@@ -171,6 +171,8 @@ public final class ChatController<Context: AccountContextProtocol>: LoomPageSess
     }
 
     var readMark = ChatReadMark()
+    // TIMGRAM: a chat on screen when the app is left holds reads until the unread bar is tapped, a send, or departure.
+    let timgramReadHold = TimgramReadHold()
 
     let chatLocationContextHolder: Atomic<ChatLocationContextHolder?>
 
@@ -499,6 +501,13 @@ public final class ChatController<Context: AccountContextProtocol>: LoomPageSess
         if #available(macOS 10.15, *) { followVoiceTranscription() }
 
         loader.follow(search: searchState.get())
+        // TIMGRAM: held chats show Unread Messages at the live read edge; tapping it reads what is on screen.
+        loader.followTimgramReads(timgramReadHold) { [weak self] in
+            guard let self, self.timgramReadHold.isHeld else { return }
+            self.readMark.visible = nil
+            self.genericView.history.notifyScrollHandlers()
+            self.timgramReadHold.release()
+        }
 
         let count = Self.initialHistoryCount
         let location:ChatHistoryLocation
@@ -509,7 +518,7 @@ public final class ChatController<Context: AccountContextProtocol>: LoomPageSess
             location = .Scroll(index: .upperBound, anchorIndex: .upperBound, sourceIndex: .upperBound, scrollPosition: .down(false), count: 200, animated: false)
         } else if let focusTarget = self.focusTarget {
             let messageId = focusTarget.messageId
-            location = .InitialSearch(location: .id(messageId, focusTarget.string, focusTarget.range), count: count, cachedAnchor: focusTarget.cachedAnchor)
+            location = .InitialSearch(location: TimgramHandoffAnchor.searchLocation(messageId, string: focusTarget.string, range: focusTarget.range), count: count, cachedAnchor: focusTarget.cachedAnchor)
             genericView.history.positionBridge.openingTarget = { item in
                 (item as? ChatHistoryMessageRow)?.messages.contains(where: { $0.id == messageId }) == true
             }
@@ -771,6 +780,10 @@ public final class ChatController<Context: AccountContextProtocol>: LoomPageSess
     }
 
     private func suspendChat() {
+        // TIMGRAM: end this chat’s offer when leaving it.
+        Handoff.resign(owner: self)
+        // TIMGRAM: leaving the chat ends its read hold; its messages stay unread.
+        timgramReadHold.didLeave()
         imageDecodeDemand.setVisible(false, in: nil)
         chatInteraction.mediaSendFlight?.cancel()
         cancelAlwaysUseAIRequest()
@@ -840,12 +853,16 @@ public final class ChatController<Context: AccountContextProtocol>: LoomPageSess
         Platform.current.glass.endRecording()
         context.account.viewTracker.updateMessageCounterContextShown(context: ObjectIdentifier(self).hashValue, isShown: true)
         genericView.history.historyDidAppear()
+        // TIMGRAM: the chat on screen holds its reads when the app is left (TimgramReadHold).
+        timgramReadHold.didAppear(in: genericView.window)
         imageDecodeDemand.setVisible(true, in: window)
         isAnalyticsVisible = true
         if !agentOpenReported, mode.customChatContents == nil, let peer = chatInteraction.peer, let observe = ChatAgentHooks.shared.observeInAccount {
             agentOpenReported = true
             observe(context.peerId.toInt64(), peer.id, peer.displayTitle, .chatOpened)
         }
+        // TIMGRAM: publish the visible chat or topic and its reading position.
+        publishTimgramHandoff()
 
         updateBubblesBackButton()
 
@@ -911,6 +928,8 @@ public final class ChatController<Context: AccountContextProtocol>: LoomPageSess
 
         readMetricsManager?.resume()
         setVisibleRefreshActive(true)
+        // TIMGRAM: put back archived media of the deleted messages anti-delete kept in this chat.
+        TimgramDeletedMessages.restoreMedia(account: context.account, peerId: chatLocation.peerId)
 
         updateBubblesBackButton()
 

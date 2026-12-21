@@ -589,6 +589,9 @@ final class AccountContext {
         #if !SHARE
         if !isExternal {
             subscriptions.add(CacheStorageEnforcement.enforce(mediaBox: account.postbox.mediaBox, accountManager: sharedContext.accountManager))
+            // TIMGRAM: collect emoji sent by other sessions for this account.
+            subscriptions.add(timgramRecentEmojiSync(account: account))
+            subscriptions.add(timgramCloudRecents(account: account, engine: self.engine))
         }
         #endif
 

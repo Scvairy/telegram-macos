@@ -1465,6 +1465,13 @@ public final class ChatLoomDrawnRows: LoomRowDataSource {
             row.value = .record(value)
             decision = .drawn(row)
         }
+        // TIMGRAM: a message anti-delete kept is drawn faded; chat.history.list.drawn.loom reads "gga".
+        if case var .drawn(row) = decision, let alpha = TimgramDeletedMessages.alpha(rowItem?(presentation.key) as? ChatHistoryMessageRow),
+           case var .record(value) = row.value {
+            value["gga"] = .double(alpha)
+            row.value = .record(value)
+            decision = .drawn(row)
+        }
         let names = images.endScope()
         #if DEBUG
         if ChatHistoryTrace.enabled {

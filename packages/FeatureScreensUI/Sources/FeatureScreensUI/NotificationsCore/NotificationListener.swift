@@ -157,7 +157,7 @@ public final class NotificationListener {
                         if !source.shouldNotify(message, presentation: presentation, accountPeerId: account.peerId) { continue }
                         alreadyNotified.record(key)
                         if !self.shouldPresent(accountId: account.id, wasScheduled: source.isScheduledDelivery(message)) { continue }
-                        self.deliver(composer.message(
+                        let notification = composer.message(
                             message, of: source, presentation: presentation, image: images[message.id].map { PlatformImage($0) },
                             canSendMessage: { $0.canSendMessage($1, threadData: source.threadData) },
                             text: {
@@ -165,7 +165,13 @@ public final class NotificationListener {
                                 return chatListPreviewText(account: account, for: message, applyUserName: true, notifications: true).text
                             },
                             reaction: { reactionText(source) }, repliesChatTitle: { message.chatPeer(account.peerId)?.displayTitle }
-                        ))
+                        )
+                        // TIMGRAM: custom emoji go into the text as image glyphs before delivery (TimgramNotificationCustomEmoji)
+                        timgramDeliverWithCustomEmoji(account: account, message: message, notification: notification) { [weak self] in
+                            var notification = notification
+                            notification.attributedBody = TimgramNotificationBodies.take(for: notification.identifier)
+                            self?.deliver(notification)
+                        }
                     }
                 }
             })

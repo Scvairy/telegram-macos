@@ -206,6 +206,10 @@ enum L {
         static var errorNotExist: String { Localization.translate(key: "Story.Error.NotExist", hash: 0x7db027312392f5b6) }
     }
 
+    enum timgram {
+        static var chatTapToRead: String { Localization.translate(key: "Timgram.Chat.TapToRead", hash: 0xafbf7fccec94ffcd) }
+    }
+
     enum unscoped {
         static var unknownError: String { Localization.translate(key: "UnknownError", hash: 0xd3270e8817544a96) }
     }
