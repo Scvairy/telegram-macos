@@ -5726,6 +5726,7 @@
 				OTHER_SWIFT_FLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos;
 				PRODUCT_NAME = Timgram;
+				PRODUCT_MODULE_NAME = Telegram;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				STRINGS_FILE_OUTPUT_ENCODING = binary;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = PRODUCTION;
@@ -5965,6 +5966,7 @@
 				OTHER_SWIFT_FLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = me.scvairy.Timgram.macos;
 				PRODUCT_NAME = Timgram;
+				PRODUCT_MODULE_NAME = Telegram;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_COMPILATION_MODE = singlefile;
@@ -7131,7 +7133,7 @@
 			"CODE_SIGN_ENTITLEMENTS" = "Telegram-Mac/CallsMediaHelper/CallsMediaHelper.entitlements";
 			"CODE_SIGN_IDENTITY" = "Apple Development";
 			"CODE_SIGN_STYLE" = "Automatic";
-			"DEVELOPMENT_TEAM" = "6N38VWS5BX";
+			"DEVELOPMENT_TEAM" = "BELQ2VF8T9";
 			"ENABLE_HARDENED_RUNTIME" = "YES";
 			"ENABLE_DEBUG_DYLIB" = "NO";
 			"CLANG_ENABLE_OBJC_ARC" = "YES";
@@ -7139,7 +7141,7 @@
 			"CLANG_CXX_LANGUAGE_STANDARD" = "c++20";
 			"GCC_OPTIMIZATION_LEVEL" = "2";
 			"MACOSX_DEPLOYMENT_TARGET" = "10.13";
-			"PRODUCT_BUNDLE_IDENTIFIER" = "org.telegram.calls.RemoteVideo";
+			"PRODUCT_BUNDLE_IDENTIFIER" = "me.scvairy.Timgram.macos.RemoteVideo";
 			"PRODUCT_NAME" = "$(TARGET_NAME)";
 			"SKIP_INSTALL" = "YES";
 			"INFOPLIST_FILE" = "packages/CallsMediaIsolation/service/RemoteVideo-Info.plist";
@@ -7159,7 +7161,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "";
 				"PROVISIONING_PROFILE_SPECIFIER" = "";
 			"CODE_SIGN_STYLE" = "Automatic";
-			"DEVELOPMENT_TEAM" = "6N38VWS5BX";
+			"DEVELOPMENT_TEAM" = "BELQ2VF8T9";
 			"ENABLE_HARDENED_RUNTIME" = "YES";
 			"ENABLE_DEBUG_DYLIB" = "NO";
 			"CLANG_ENABLE_OBJC_ARC" = "YES";
@@ -7167,7 +7169,7 @@
 			"CLANG_CXX_LANGUAGE_STANDARD" = "c++20";
 			"GCC_OPTIMIZATION_LEVEL" = "2";
 			"MACOSX_DEPLOYMENT_TARGET" = "10.13";
-			"PRODUCT_BUNDLE_IDENTIFIER" = "org.telegram.calls.RemoteVideo";
+			"PRODUCT_BUNDLE_IDENTIFIER" = "me.scvairy.Timgram.macos.RemoteVideo";
 			"PRODUCT_NAME" = "$(TARGET_NAME)";
 			"SKIP_INSTALL" = "YES";
 			"INFOPLIST_FILE" = "packages/CallsMediaIsolation/service/RemoteVideo-Info.plist";
