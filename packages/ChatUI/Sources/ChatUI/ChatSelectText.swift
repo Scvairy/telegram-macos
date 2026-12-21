@@ -1,3 +1,4 @@
+import os.log
 import Cocoa
 import HostedRows
 import LoomAppKit
@@ -182,7 +183,15 @@ class SelectManager : NSResponder {
             ]))
         }
         let plan = ChatSelectionCopyLoom.request("selectedRanges", [.list(records), .int(positions.count)])
-        guard plan.count == fragments.count else { return nil }
+        // TIMGRAM: ⌘C must not silently do nothing when the presentation document gives no usable plan.
+        let inputs = plan.compactMap { step -> Int? in
+            guard case let .record(item) = step else { return nil }
+            return item["input"]?.asInt
+        }
+        guard inputs.sorted() == Array(fragments.indices) else {
+            logCopy("unusable plan: \(plan.count) steps for \(fragments.count) ranges, joining the ranges directly")
+            return Self.joined(fragments, copies: copying ? copies : nil)
+        }
         var result = ""
         var copied = ""
         var copiedAttributes: [ChatTextInputAttribute] = []
@@ -203,19 +212,46 @@ class SelectManager : NSResponder {
         return (result, copying ? ChatTextCopy(text: copied, attributes: copiedAttributes) : nil)
     }
 
+    // TIMGRAM: selected text without headers or ellipses, for when there is no usable copy plan.
+    static func joined(_ fragments: [String?], copies: [ChatTextCopy?]?) -> (text: String, copy: ChatTextCopy?) {
+        let text = fragments.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+        guard let copies else { return (text, nil) }
+        var copied = ""
+        var attributes: [ChatTextInputAttribute] = []
+        for (fragment, copy) in zip(fragments, copies) {
+            guard let fragment, !fragment.isEmpty else { continue }
+            if !copied.isEmpty { copied += "\n" }
+            let offset = copied.utf16.count
+            attributes += (copy?.attributes ?? []).map { $0.updateRange($0.range.lowerBound + offset ..< $0.range.upperBound + offset) }
+            copied += copy?.text ?? fragment
+        }
+        return (text, ChatTextCopy(text: copied, attributes: attributes))
+    }
+
+    // TIMGRAM: Debug builds say which way ⌘C went. Never log the text itself.
+    private func logCopy(_ outcome: @autoclosure () -> String) {
+        #if DEBUG
+        os_log("Timgram copy: %{public}@", outcome())
+        #endif
+    }
+
     @objc public func copy(_ _:Any) {
-        
+        logCopy("\(ranges.with { $0.count }) ranges, chat \(chatInteraction == nil ? "missing" : "present")")
         if let window = self.chatInteraction?.interactionContext.window, let peer = self.chatInteraction?.peer, peer.isCopyProtected(cachedData: self.chatInteraction?.presentation.cachedData) {
+            logCopy("refused, the chat restricts copying")
             showProtectedCopyAlert(peer, for: window)
             return
         }
         
-        guard let (selectedText, copy) = renderSelectedText(copying: true) else { return }
+        guard let (selectedText, copy) = renderSelectedText(copying: true) else { return logCopy("no text could be rendered") }
         if !selectedText.isEmpty {
-            if copy?.write() != true {
+            let rich = copy?.write() == true
+            var written = rich
+            if !rich {
                 Platform.current.pasteboard.declareTypes([.string])
-                Platform.current.pasteboard.setString(selectedText, forType: .string)
+                written = Platform.current.pasteboard.setString(selectedText, forType: .string)
             }
+            logCopy("\(selectedText.utf16.count) units, rich \(rich), written \(written), change \(Platform.current.pasteboard.changeCount)")
         } else if let chatInteraction = self.chatInteraction {
             if let selectionState = chatInteraction.presentation.selectionState {
                 let timeDifference = chatInteraction.interactionContext.timeDifference
@@ -258,6 +294,13 @@ class SelectManager : NSResponder {
             return ranges
         }
         return moved
+    }
+
+    // TIMGRAM: a row that lays its text out again keeps the highlight, so the selection has to follow it to the new layout.
+    func moveSelection(from old: ChatDrawnSelectableText, to new: ChatDrawnSelectableText) {
+        ranges.with { entries in
+            for entry in entries where entry.selection === old.selectionHolder { entry.selection = new.selectionHolder }
+        }
     }
 
     func restoreSelection(for stableId: AnyHashable, in layouts: [ChatDrawnSelectableText]) {

@@ -1,3 +1,4 @@
+import os.log
 import PlatformServices
 import Cocoa
 import LoomCore
@@ -520,6 +521,10 @@ open class Window: NSWindow, PlatformNamedWindow {
     }
 
     @objc public func copyFromFirstResponder(_ sender: Any) {
+        #if DEBUG
+        // TIMGRAM: which responder ⌘C goes to.
+        os_log("Timgram copy: responder %{public}@, handlers %d", firstResponder.map { String(describing: type(of: $0)) } ?? "none", copyHandlers.count)
+        #endif
         if let copy = copyHandlers.last(where: { $0.owner.value != nil })?.action ?? copyhandler {
             copy()
         } else {

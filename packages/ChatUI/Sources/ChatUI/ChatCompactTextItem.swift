@@ -944,7 +944,10 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
         guard let candidate = ChatHostSelectableText(textSpans, width: width, mode: rich ? .textView : .compact, interactions: interactions,
                                                      mayItems: mayItems, alwaysStaticItems: true, selectText: selectText, strokeLinks: strokeLinks,
                                                      spoilerColor: spoilerRevealed ? nil : spoilerColor, highlight: highlight) else { return nil }
-        if let selected = body?.selectedRange { candidate.selectedRange = selected }
+        if let body {
+            candidate.selectedRange = body.selectedRange
+            selectManager.moveSelection(from: body, to: candidate)
+        }
         body = candidate
         return candidate.host
     }
@@ -966,6 +969,9 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
         for block in measured.blocks {
             if let range = activeRanges.first(where: { $0.1 == block.fold.index })?.0.intersection(NSRange(location: 0, length: block.text.value.length)) {
                 block.text.selectedRange.range = range
+                if let previous = foldedBody?.blocks.first(where: { $0.fold.index == block.fold.index }) {
+                    selectManager.moveSelection(from: previous.text, to: block.text)
+                }
             }
         }
         foldedBody = measured
@@ -1113,6 +1119,7 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
                                            selectText: selectText)
         if let previous = richBlocks[id], previous.entry.label.string == entry.label.string, mayItems {
             block.selectedRange = previous.block.selectedRange
+            selectManager.moveSelection(from: previous.block, to: block)
         }
         richBlocksNext[id] = (entry, block)
         blockInteractions.menuItems = { [weak self, weak block] type in

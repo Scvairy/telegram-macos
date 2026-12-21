@@ -1,3 +1,4 @@
+import os.log
 import TelegramCoreBackend
 import ImageDecodeXPC
 import Cocoa
@@ -1428,6 +1429,11 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSWindowDelegate {
     @IBAction func copy(_ sender: Any) {
         if let window = NSApp.keyWindow as? Window {
             window.copyFromFirstResponder(sender)
+        } else {
+            #if DEBUG
+            // TIMGRAM: ⌘C is dropped when the key window is not one of ours.
+            os_log("Timgram copy: key window %{public}@", NSApp.keyWindow.map { String(describing: type(of: $0)) } ?? "none")
+            #endif
         }
     }
 
