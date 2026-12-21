@@ -36,6 +36,8 @@ from `packages/` and `submodules/telegram-ios/submodules/`. Allow network access
 
 Timgram keeps the Loom Telegram-iOS pin. Framework preparation fetches the pinned Ghostgram modules and applies the Timgram patches. Run `bash scripts/prepare-telegram-ios.sh` before opening Xcode if reusing native builds. Copy `Telegram-Mac/Secrets.example.xcconfig` to `Telegram-Mac/Secrets.xcconfig` and set the local API credentials.
 
+For a signed Timgram Debug build, run `scripts/verify-timgram-build.sh .build/Debug/Build/Products/Debug` before installing. Substitute the actual build products directory if needed. This restores signed Swift module files that Xcode can strip while embedding nested helpers and verifies the full app signature.
+
 
 ```
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
