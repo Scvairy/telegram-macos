@@ -104,11 +104,17 @@ public struct ForumUI {
                 func makePage<C: AccountContextProtocol>(_ ctx: C) -> LoomScreenHost { ChatListSession(ctx, modal: false, mode: mode).makePage() }
                 let controller = origin.perform { makePage(context) }
                 origin.bind(controller)
-                navigation.push(controller, style: chatListBinding(controller)?.retainsForumRail == true ? .push : navigationStyle)
+                navigation.push(controller, style: chatListBinding(controller)?.retainsForumRail == true ? .push : pushStyle(for: mode, requested: navigationStyle))
             }
             if context.layout == .single { context.bindings.rootNavigation().gotoEmpty(navigationStyle != ViewControllerStyle.none) }
         })
     }
+    // TIMGRAM: a side panel must be pushed with a transition. An instant push detaches the chat list it sits on
+    // and never collapses that list to avatars.
+    static func pushStyle(for mode: PeerListMode, requested: ViewControllerStyle?) -> ViewControllerStyle? {
+        mode.isForum && !mode.isFullForum ? .push : requested
+    }
+
     public static func openTopic(_ threadId: Int64, peerId: PeerId, context: any AccountContextProtocol, messageId: MessageId? = nil, animated: Bool = false, addition: Bool = false, initialAction: ChatInitialAction? = nil, isMonoforum: Bool = false, navigationStyle: ViewControllerStyle? = nil) -> Signal<Bool, NoError> {
         return openTopic(threadId, peerId: peerId, context: context, messageId: messageId, animated: animated, addition: addition, initialAction: initialAction, isMonoforum: isMonoforum, analyticsContext: nil, navigationStyle: navigationStyle)
     }

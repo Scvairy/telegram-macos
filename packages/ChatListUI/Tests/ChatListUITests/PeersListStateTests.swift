@@ -50,6 +50,14 @@ extension PeersListStateTests {
         XCTAssertEqual(Tag.downloads.searchOptions, [])
     }
 
+    func testForumSidePanelIsNeverPushedInstantly() {
+        let id = PeerId(namespace: Namespaces.Peer.CloudChannel, id: ._internalFromInt64Value(9))
+        XCTAssertEqual(ForumUI.pushStyle(for: .forum(id, false, false), requested: ViewControllerStyle.none), .push)
+        XCTAssertEqual(ForumUI.pushStyle(for: .forum(id, true, false), requested: ViewControllerStyle.none), ViewControllerStyle.none)
+        XCTAssertEqual(ForumUI.pushStyle(for: .savedMessagesChats(peerId: id), requested: ViewControllerStyle.none), ViewControllerStyle.none)
+        XCTAssertNil(ForumUI.pushStyle(for: .forum(id, true, false), requested: nil))
+    }
+
     func testModeHeaderFamilies() {
         let id = PeerId(namespace: Namespaces.Peer.CloudChannel, id: ._internalFromInt64Value(9))
         let cases: [(PeerListMode, Bool, Bool, Bool)] = [
