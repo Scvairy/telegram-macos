@@ -41,6 +41,29 @@ final class ChatLoomHistoryRowMotionTests: XCTestCase {
         }
     }
 
+    // TIMGRAM: only a message kept by anti-delete is faded, and no row gets a layer of its own for it.
+    func testOnlyDeletedMessagesAreFaded() throws {
+        let view = try makeDrawnHistory(), root = try XCTUnwrap(view.layer)
+        func shownOpacity(_ id: Int) throws -> [Float] {
+            let target = try XCTUnwrap(targets(view, root: root, presented: false)[AnyHashable(id)])
+            XCTAssertTrue(target.isLayerless && !target.layers.isEmpty)
+            return target.layers.map { layer in
+                var value: Float = 1, next: CALayer? = layer
+                while let current = next, current !== root { value *= current.opacity; next = current.superlayer }
+                return value
+            }
+        }
+        func mark(_ id: Int, revision: Int) {
+            XCTAssertTrue(view.runtime.applyListOps("rows", [.update(key: .int(id), record: row(id, revision: revision), at: id - 1)])); view.updateNow()
+        }
+        for id in 3 ... 5 { XCTAssertTrue(try shownOpacity(id).allSatisfy { $0 == 1 }) }
+        mark(4, revision: 5)
+        XCTAssertTrue(try shownOpacity(4).contains { abs($0 - 0.5) < 0.01 })
+        for id in [3, 5] { XCTAssertTrue(try shownOpacity(id).allSatisfy { $0 == 1 }) }
+        mark(4, revision: 1)
+        XCTAssertTrue(try shownOpacity(4).allSatisfy { $0 == 1 })
+    }
+
     func testKeyedSendAnchoredMotionGlideExclusionAndFollowGlide() throws {
         let view = try makeDrawnHistory(), root = try XCTUnwrap(view.layer), before = try XCTUnwrap(targets(view, root: root, presented: false)[4])
         let motion = LoomRowMotion(policy: .chatHistory)

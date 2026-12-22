@@ -22,6 +22,7 @@ enum ChatDrawnHistoryScene {
                 "text": .list([.record(["text": .string("Message")])]), "tx": .int(60), "ty": .int(8),
                 "time": .list([.record(["text": .string("12:00")])]), "dx": .int(120), "dy": .int(revision == 1 ? 16 : 46)
             ]
+            if revision == 5 { rec["gga"] = .double(0.5) } // TIMGRAM: kept by anti-delete
             if key == shareKey { rec["chrome"] = .record(["share": .record(["n": .string("share"), "w": .int(20), "h": .int(20), "x": .int(150), "y": .int(10)])]) }
             return .record(rec)
         }

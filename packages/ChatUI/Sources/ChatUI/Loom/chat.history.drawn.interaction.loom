@@ -127,9 +127,9 @@ component DrawnMessageWait(p) {
     }
 }
 
-component InteractiveRow(x, k, h, focusTiming = focusKeyframeDefaults, pw = nil, fg = nil) {
+component InteractiveRow(x, k, h, focusTiming = focusKeyframeDefaults, pw = nil, fg = nil, fade = 1) {
     ZStack(alignment: .topLeading) {
-        MessageRevealBody(height: h, dx: x ? x.dx : 0, opacity: 1, duration: x ? x.dd : 0, delay: 0, mask: "", wipe: [], pen: 0, penDelay: 0) {
+        MessageRevealBody(height: h, dx: x ? x.dx : 0, opacity: fade, duration: x ? x.dd : 0, delay: 0, mask: "", wipe: [], pen: 0, penDelay: 0) {
             if x && (x.mh || (x.fo && x.fb)) {
                 if x.mh {
                     MessageHighlightFill(color: x.mh, height: h)
