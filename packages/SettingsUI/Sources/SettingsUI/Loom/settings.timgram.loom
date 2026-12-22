@@ -5,10 +5,14 @@ meta commandBackKeyPassThrough = true
 meta swipeBackUsesDistanceThreshold = true
 
 import timgramSettings
+import ui
 
-state data = ["ready": false, "ghostMode": false, "hideReadReceipts": false, "hideStoryViews": false, "hideOnline": false, "hideTyping": false, "antiDelete": false, "keepOwn": false, "keepSelfDestructing": false, "secretChats": false, "keepMedia": false, "editHistory": false, "excludeGroups": false, "excludeChannels": false, "excludeBots": false, "rememberLastFolder": false, "keepReadChats": false, "holdReadsOnReturn": false] from timgramSettings.state()
+state data = ["ready": false, "ghostMode": false, "hideReadReceipts": false, "hideStoryViews": false, "hideOnline": false, "hideTyping": false, "antiDelete": false, "keepOwn": false, "keepSelfDestructing": false, "secretChats": false, "keepMedia": false, "editHistory": false, "excludeGroups": false, "excludeChannels": false, "excludeBots": false, "rememberLastFolder": false, "keepReadChats": false, "holdReadsOnReturn": false, "agentBridge": false] from timgramSettings.state()
+
+state agents = ["ready": false, "items": []] from timgramSettings.agents()
 
 on toggle(id) { timgramSettings.toggle(id) }
+on select(id) { if id == "agents" { ui.push("settings.timgram.agents") } }
 
 SettingsScreen {
     if data.ready {
@@ -73,5 +77,15 @@ SettingsScreen {
             SwitchRow(title: l10n("Timgram.Settings.HoldReadsOnReturn"), on: data.holdReadsOnReturn, id: "holdReadsOnReturn")
         }
         Footer(text: l10n("Timgram.Settings.HoldReadsOnReturn.Info"))
+        SectionGap()
+        Header(text: l10n("Timgram.Settings.Agents.Header"))
+        Card {
+            SwitchRow(title: l10n("Timgram.Settings.Agents.Bridge"), on: data.agentBridge, id: "agentBridge")
+            if data.agentBridge || count(agents.items) > 0 {
+                RowSeparator()
+                SelectorRow(title: l10n("Timgram.Settings.Agents.Programs"), value: count(agents.items) > 0 ? str(count(agents.items)) : "", id: "agents")
+            }
+        }
+        Footer(text: l10n("Timgram.Settings.Agents.Info"))
     }
 }

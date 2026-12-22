@@ -191,6 +191,15 @@ enum L {
         static var titleSelectChat: String { Localization.translate(key: "SelectPeers.Title.SelectChat", hash: 0xb2e7d657397e4a08) }
     }
 
+    enum timgram {
+        static var settingsAgentsAskAllow: String { Localization.translate(key: "Timgram.Settings.Agents.Ask.Allow", hash: 0xa6acb2ca2e647425) }
+        static var settingsAgentsAskDecline: String { Localization.translate(key: "Timgram.Settings.Agents.Ask.Decline", hash: 0x30932959c6200947) }
+        static func settingsAgentsAskSigned(_ p1: String) -> String { Localization.translate(key: "Timgram.Settings.Agents.Ask.Signed", hash: 0x8710428c4f104e2d, [p1]) }
+        static var settingsAgentsAskText: String { Localization.translate(key: "Timgram.Settings.Agents.Ask.Text", hash: 0xadd6338d06462e25) }
+        static func settingsAgentsAskTitle(_ p1: String) -> String { Localization.translate(key: "Timgram.Settings.Agents.Ask.Title", hash: 0x4d3dc8ff8642c47f, [p1]) }
+        static var settingsAgentsAskUnsigned: String { Localization.translate(key: "Timgram.Settings.Agents.Ask.Unsigned", hash: 0x058b694f63fb1438) }
+    }
+
     enum voiceOver {
         static var aiAssistantStartNewChat: String { Localization.translate(key: "VoiceOver.AIAssistant.StartNewChat", hash: 0x936386bcabe438b0) }
     }

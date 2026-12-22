@@ -1,0 +1,36 @@
+{
+  "width": 500,
+  "height": 640,
+  "libraries": {
+    "timgramSettings.agents": {
+      "value": {
+        "ready": true,
+        "items": [
+          {
+            "id": "a",
+            "name": "Claude Code",
+            "signer": "Anthropic PBC (Q6L2SF6YDW)",
+            "remembered": true,
+            "allowed": true,
+            "savedMessages": "ask",
+            "sending": "ask",
+            "lastUsed": 1700000000
+          },
+          {
+            "id": "b",
+            "name": "my-agent",
+            "signer": null,
+            "remembered": false,
+            "allowed": false,
+            "savedMessages": "ask",
+            "sending": "ask",
+            "lastUsed": 1700000000
+          }
+        ]
+      }
+    },
+    "time.now": {
+      "value": 1700000900
+    }
+  }
+}
