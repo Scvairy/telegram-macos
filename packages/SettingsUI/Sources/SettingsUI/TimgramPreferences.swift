@@ -42,8 +42,10 @@ enum TimgramPreferences {
             let stopObservingKeepRead = TimgramKeepReadChats.observeEnabled { keepReadChats.set(.single($0)) }
             let holdReadsOnReturn = Promise<Bool>()
             let stopObservingHoldReads = TimgramHoldReadsOnReturn.observeEnabled { holdReadsOnReturn.set(.single($0)) }
-            let disposable = (combineLatest(ghost, antiDelete, rememberLast.get(), keepReadChats.get(), holdReadsOnReturn.get()) |> deliverOnMainQueue).start(next: { ghost, antiDelete, rememberLast, keepReadChats, holdReadsOnReturn in
-                let values = ghost + antiDelete + [("ready", true), ("rememberLastFolder", rememberLast), ("keepReadChats", keepReadChats), ("holdReadsOnReturn", holdReadsOnReturn)]
+            let agentBridge = Promise<Bool>()
+            let stopObservingAgentBridge = TimgramAgentBridgeSetting.observeEnabled { agentBridge.set(.single($0)) }
+            let disposable = (combineLatest(ghost, antiDelete, rememberLast.get(), keepReadChats.get(), holdReadsOnReturn.get(), agentBridge.get()) |> deliverOnMainQueue).start(next: { ghost, antiDelete, rememberLast, keepReadChats, holdReadsOnReturn, agentBridge in
+                let values = ghost + antiDelete + [("ready", true), ("rememberLastFolder", rememberLast), ("keepReadChats", keepReadChats), ("holdReadsOnReturn", holdReadsOnReturn), ("agentBridge", agentBridge)]
                 update(Dictionary(uniqueKeysWithValues: values))
             })
             return {
@@ -51,6 +53,7 @@ enum TimgramPreferences {
                 stopObserving()
                 stopObservingKeepRead()
                 stopObservingHoldReads()
+                stopObservingAgentBridge()
             }
         }
         libraries.bind.timgramSettings.toggle { field, _ in
@@ -60,11 +63,36 @@ enum TimgramPreferences {
                 TimgramKeepReadChats.setEnabled(!TimgramKeepReadChats.isEnabled)
             } else if field == "holdReadsOnReturn" {
                 TimgramHoldReadsOnReturn.setEnabled(!TimgramHoldReadsOnReturn.isEnabled)
+            } else if field == "agentBridge" {
+                TimgramAgentBridgeSetting.setEnabled(!TimgramAgentBridgeSetting.isEnabled)
             } else if let setting = ghostSwitches[field] {
                 setting.set(!setting.value(for: account), for: account)
             } else if let setting = antiDeleteSwitches[field] {
                 setting.set(!setting.value)
             }
+        }
+        libraries.bind.timgramSettings.agents { emit in
+            TimgramAgentAccess.shared.observe { grants in
+                let items = grants.sorted { $0.program.name.localizedCaseInsensitiveCompare($1.program.name) == .orderedAscending }.map { grant -> Value in
+                    .record(["id": .string(grant.program.id), "name": .string(grant.program.name), "signer": grant.program.signer.map { .string($0) } ?? .null,
+                             "remembered": .bool(grant.program.isRemembered), "allowed": .bool(grant.isAllowed), "savedMessages": .string(grant.savedMessages.rawValue),
+                             "sending": .string(grant.sending.rawValue), "lastUsed": .int(Int(grant.lastUsed.timeIntervalSince1970))])
+                }
+                emit(["ready": true, "items": .list(items)])
+            }
+        }
+        libraries.bind.timgramSettings.setAgent { id, field, value, _ in
+            TimgramAgentAccess.shared.update(id) { grant in
+                if field == "allowed" {
+                    grant.isAllowed = value == "yes"
+                } else if let rule = TimgramAgentRule(rawValue: value) {
+                    if field == "savedMessages" { grant.savedMessages = rule }
+                    if field == "sending" { grant.sending = rule }
+                }
+            }
+        }
+        libraries.bind.timgramSettings.removeAgent { id, _ in
+            TimgramAgentAccess.shared.remove(id)
         }
         return libraries
     }

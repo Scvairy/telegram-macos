@@ -53,9 +53,11 @@ public enum SettingsLoomScreens {
             })
         }
         // TIMGRAM: register the shared Ghostgram preferences.
-        LoomScreenRegistry.registerScreen("settings.timgram", bundle: .module, requiresAccount: true) { _, arguments in
-            guard let context = arguments.context else { return nil }
-            return LoomScreenConfiguration(libraries: TimgramPreferences.make(context: context))
+        for screen in ["settings.timgram", "settings.timgram.agents"] {
+            LoomScreenRegistry.registerScreen(screen, bundle: .module, requiresAccount: true) { _, arguments in
+                guard let context = arguments.context else { return nil }
+                return LoomScreenConfiguration(libraries: TimgramPreferences.make(context: context))
+            }
         }
         LoomScreenRegistry.register("settings.general", bundle: .module)
         LoomScreenRegistry.register(KeyboardShortcutsCatalog.screenID, bundle: .module)

@@ -253,6 +253,8 @@ func installLocalAgentHooks() {
     LocalAgentWidgetHooks.install()
     LocalAgentHooks.install(hooks)
     ChatAgentHooks.install(makeChatAgentHooks())
+    // TIMGRAM: local access for AI agents, off until turned on in Settings → Timgram.
+    TimgramAgentBridge.shared.install()
 }
 
 private func localAgentOpenChat(_ context: AccountContext, _ input: (PeerId, String?)) {
@@ -417,7 +419,8 @@ private func localAgentOpenMedia(_ context: AccountContext, _ messageId: Message
 
 private func localAgentConfirm(_ context: any AccountContextProtocol, confirmation: LocalAgentConfirmation, completion: @escaping (LocalAgentPendingConfirmation.Outcome) -> Void) {
     let isAuthorized = LocalAgentPasscodeGate.shared.authorizationCheck()
-    guard isAuthorized() else {
+    // TIMGRAM: a refused draft comes back as a question.
+    guard isAuthorized(), !TimgramAgentBridge.refusesDraft(confirmation) else {
         completion(.declined)
         return
     }
@@ -442,6 +445,8 @@ private func localAgentConfirm(_ context: any AccountContextProtocol, confirmati
         confirmLockdownCategory(for: context.window, category: category, scope: scope, title: confirmation.title, information: confirmation.text, action: confirmation.actionTitle, blockedInformation: L.lockdown.blockedAssistantAction, useLoomCaption: true, completion: { answer($0 ? .approved : .declined) })
         return
     }
+    // TIMGRAM: the agent bridge asks above the chat list, not in the assistant's chat.
+    if TimgramAgentBridge.confirm(confirmation, completion: answer) { return }
     if !confirmation.botWebsite, AIAssistantChats.shared(context: context).confirm(confirmation, mainChat: {
         guard !context.isExternal, context.window.isKeyWindow, context.window.isVisible, !LoomModals.has(in: context.window), context.window.attachedSheet == nil else { return nil }
         return ChatController.binding(context.bindings.rootNavigation().controller)?.mode.customChatContents as? AIAssistantChatContents

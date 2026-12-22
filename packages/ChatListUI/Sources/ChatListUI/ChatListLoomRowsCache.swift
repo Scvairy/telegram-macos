@@ -597,6 +597,9 @@ extension ChatListLoomRows {
             fields["reviewId"] = .string(String(review.id))
             fields["device"] = .string(review.device)
             fields["location"] = .string(review.location)
+        case let .agentRequest(request):
+            fields["kind"] = "session"
+            fields["request"] = .record(["title": .string(request.title), "info": .string(request.info), "accept": .string(request.accept), "revoke": .string(request.decline)])
         case let .sharedFolderUpdated(folder):
             fields["kind"] = "notice"
             fields["folderUpdate"] = true

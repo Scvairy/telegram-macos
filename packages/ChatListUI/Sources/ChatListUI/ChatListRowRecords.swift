@@ -86,7 +86,7 @@ enum ChatListLoomRows {
             return .space
         case .aiAssistant, .aiChat, .htmlDemo:
             return .synthetic
-        case .empty, .loading, .grace, .custom, .birthdays, .suspicious, .systemDeprecated, .sharedFolderUpdated, .auction:
+        case .empty, .loading, .grace, .custom, .birthdays, .suspicious, .agentRequest, .systemDeprecated, .sharedFolderUpdated, .auction:
             return .state
         }
     }
