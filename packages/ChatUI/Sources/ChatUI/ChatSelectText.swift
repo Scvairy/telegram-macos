@@ -67,12 +67,36 @@ class SelectManager : NSResponder {
     
     fileprivate final class RangeEntry {
         let stableId: AnyHashable
-        weak var selection: ChatTextSelectionHolder?
+        // TIMGRAM: a rebuilt row draws the same highlight on a new layout while the old one may still be on screen,
+        // so clearing has to reach every layout that got it.
+        weak var selection: ChatTextSelectionHolder? {
+            didSet { if let oldValue, oldValue !== selection { earlier.append(Earlier(holder: oldValue)) } }
+        }
+        private struct Earlier { weak var holder: ChatTextSelectionHolder? }
+        private var earlier: [Earlier] = []
         var container: SelectContainer
         init(stableId: AnyHashable, selection: ChatTextSelectionHolder?, container: SelectContainer) {
             self.stableId = stableId
             self.selection = selection
             self.container = container
+        }
+
+        func clearHighlight() {
+            for holder in [selection] + earlier.map(\.holder) { holder?.selectedRange.range = NSMakeRange(NSNotFound, 0) }
+        }
+
+        /// `old` was laid out again as `new`; it may be the current layout or one a rebuilt row left behind.
+        func replace(_ old: ChatTextSelectionHolder, with new: ChatTextSelectionHolder) {
+            if selection === old {
+                follow(new)
+            } else if earlier.contains(where: { $0.holder === old }) {
+                earlier.append(Earlier(holder: new))
+            }
+        }
+
+        func follow(_ holder: ChatTextSelectionHolder) {
+            earlier.removeAll { $0.holder == nil || $0.holder === holder }
+            selection = holder
         }
     }
 
@@ -138,7 +162,7 @@ class SelectManager : NSResponder {
         }
         _ = ranges.modify { ranges in
             for entry in ranges {
-                entry.selection?.selectedRange.range = NSMakeRange(NSNotFound, 0)
+                entry.clearHighlight()
             }
             return []
         }
@@ -299,7 +323,18 @@ class SelectManager : NSResponder {
     // TIMGRAM: a row that lays its text out again keeps the highlight, so the selection has to follow it to the new layout.
     func moveSelection(from old: ChatDrawnSelectableText, to new: ChatDrawnSelectableText) {
         ranges.with { entries in
-            for entry in entries where entry.selection === old.selectionHolder { entry.selection = new.selectionHolder }
+            for entry in entries { entry.replace(old.selectionHolder, with: new.selectionHolder) }
+        }
+    }
+
+    // TIMGRAM: a row built anew for the same message has no old layout to follow from; it takes the highlight over by position.
+    func adoptSelection(for stableId: AnyHashable, index: Int, in layout: ChatDrawnSelectableText) {
+        ranges.with { entries in
+            for entry in entries where entry.stableId == stableId && entry.container.index == index
+                && (entry.container.value.string as NSString).isEqual(to: layout.value.string) {
+                layout.selectedRange.range = entry.container.range
+                entry.follow(layout.selectionHolder)
+            }
         }
     }
 
@@ -310,7 +345,7 @@ class SelectManager : NSResponder {
                 guard layouts.indices.contains(selection.index) else { continue }
                 let layout = layouts[selection.index]
                 if (layout.value.string as NSString).isEqual(to: selection.value.string) {
-                    entry.selection = layout.selectionHolder
+                    entry.follow(layout.selectionHolder)
                     layout.selectedRange.range = selection.range
                 }
             }

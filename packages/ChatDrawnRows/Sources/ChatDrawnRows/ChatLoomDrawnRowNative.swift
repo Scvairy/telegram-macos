@@ -487,6 +487,7 @@ public final class ChatLoomDrawnRowNative {
     private var quotes: [Int: Quote] = [:]
     private var quoteNonce = 0
     private(set) var linkTap: LinkTap?
+    private var menuSelection: (stableId: AnyHashable, range: NSRange)?
     private var linkTapNonce = 0
 
     public init() {
@@ -737,6 +738,7 @@ public final class ChatLoomDrawnRowNative {
             }
         }
         if event.modifierFlags.contains(.control), event.clickCount == 1, showServiceMenu(event) { return true }
+        dropTextSelection(event)
         guard let (target, local, root, _) = hitTarget(for: event) else { return false }
         if event.modifierFlags.contains(.control) {
             if event.clickCount == 1 { showMenu(target, local: local, event: event, root: root) }
@@ -788,6 +790,21 @@ public final class ChatLoomDrawnRowNative {
             }
         }
         return false
+    }
+
+    // TIMGRAM: any plain click in the history drops the selection, also one a context menu made, which never becomes first responder.
+    private func dropTextSelection(_ event: NSEvent) {
+        guard event.modifierFlags.isDisjoint(with: [.control, .shift]), observedInteraction?.presentation.state != .selecting,
+              !ChatDrawnRowsHooks.shared.selectManagerIsEmpty(), let root = host?.drawnRoot, let window = root.window,
+              let hit = exposedView(event, root: root), hit === root || hit.isDescendant(of: root) else { return }
+        if ChatDrawnRowsHooks.shared.isSelectManagerFirstResponder(window) { _ = window.makeFirstResponder(nil) }
+        clearTextSelection()
+    }
+
+    private func clearTextSelection() {
+        menuSelection = nil
+        ChatDrawnRowsHooks.shared.selectManagerRemoveAll()
+        scheduleRefresh()
     }
 
     private func scrubDragged(_ event: NSEvent) {
@@ -1003,6 +1020,9 @@ public final class ChatLoomDrawnRowNative {
 
     private func showMenu(_ target: ChatLoomDrawnRowTarget, local: CGPoint, event: NSEvent, root: LoomView) {
         cancelPendingMenu()
+        // TIMGRAM: the word or link an earlier menu selected goes away with the next menu.
+        if let (stableId, range) = menuSelection, ChatDrawnRowsHooks.shared.selectManagerMatchesRange(stableId, range) { clearTextSelection() }
+        menuSelection = nil
         let item = target.item
         let presentation = item.chatInteraction.presentation
         var copyLink: ContextMenuItem?
@@ -1034,6 +1054,10 @@ public final class ChatLoomDrawnRowNative {
 
     private func showTextMenu(_ layout: ChatDrawnSelectableText, point: CGPoint, target: ChatLoomDrawnRowTarget, event: NSEvent, root: LoomView) -> Bool {
         guard layout.mayItems else { return false }
+        // TIMGRAM: a menu opened on a link outside the selection is about that link.
+        if layout.hasSelectText, let link = layout.link(at: point), NSIntersectionRange(link.2, layout.selectedRange.range).length == 0 {
+            layout.clearSelect()
+        }
         if (!layout.hasSelectText || layout.selectedRange.range.length == 0) && (!layout.alwaysStaticItems || layout.link(at: point) != nil) {
             layout.selectWord(at: point)
         }
@@ -1046,6 +1070,7 @@ public final class ChatLoomDrawnRowNative {
             let range = layout.selectedRange.range
             if !ChatDrawnRowsHooks.shared.selectManagerMatchesRange(target.item.stableId, range) {
                 ChatDrawnRowsHooks.shared.selectManagerClearAndSelect(range, layout, target.item.stableId, target.selectableIndex(layout), nil)
+                menuSelection = (target.item.stableId, range)
             }
         }
         scheduleRefresh()

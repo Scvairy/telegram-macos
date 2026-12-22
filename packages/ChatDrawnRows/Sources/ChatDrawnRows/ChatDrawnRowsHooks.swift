@@ -227,6 +227,9 @@ public struct ChatDrawnRowsHooks {
     public var richDocumentMediaConfig: (any ChatDrawnRichDocumentRow) -> (Media, CGSize, Int, Bool) -> (parent: Message, parameters: ChatMediaLayoutParameters)? = { _ in { _, _, _, _ in nil } }
     public var isSelectableServiceItem: (HostedRowItem) -> Bool = { _ in false }
     public var isStickerLocationRow: (HostedRowItem) -> (stampMaxX: CGFloat, contentTop: CGFloat)? = { _ in nil }
+    // TIMGRAM: dropping a selection that never became first responder.
+    public var selectManagerIsEmpty: () -> Bool = { true }
+    public var selectManagerRemoveAll: () -> Void = {}
     public var isSelectManagerFirstResponder: (NSWindow) -> Bool = { _ in false }
     public var selectManagerNotificationName: () -> Notification.Name = { Notification.Name("ChatDrawnRowsSelectManagerUnused") }
     public var selectManagerClearAndSelect: (NSRange, ChatDrawnSelectableText, AnyHashable, Int, NSWindow?) -> Void = { _, _, _, _, _ in }

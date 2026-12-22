@@ -962,12 +962,15 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
     private func measureFoldedBody(width: CGFloat, selectText: NSColor) -> ChatCompactRowGeometry.Body {
         let activeRanges = foldedBody?.blocks.compactMap { block -> (NSRange, Int)? in
             block.text.hasSelectText ? (block.text.selectedRange.range, block.fold.index) : nil
-        } ?? (richPage == nil ? selectManager.findAll(entry.stableId) : [])
+        } ?? []
         let measured = ChatLoomFoldedText(spans: textSpans, revealed: entry.additionalData.quoteRevealed, interactions: interactions, strokeLinks: strokeLinks,
                                           spoilerColor: spoilerRevealed ? nil : spoilerColor, mayItems: mayItems, selectText: selectText, width: width,
                                           identifiesBlocks: streamWindow == nil && !isThinking, thinking: isThinking)
         for block in measured.blocks {
-            if let range = activeRanges.first(where: { $0.1 == block.fold.index })?.0.intersection(NSRange(location: 0, length: block.text.value.length)) {
+            // TIMGRAM: keep the selection pointed at the text that shows it, or a click can't clear it.
+            if foldedBody == nil, richPage == nil {
+                selectManager.adoptSelection(for: entry.stableId, index: block.fold.index, in: block.text)
+            } else if let range = activeRanges.first(where: { $0.1 == block.fold.index })?.0.intersection(NSRange(location: 0, length: block.text.value.length)) {
                 block.text.selectedRange.range = range
                 if let previous = foldedBody?.blocks.first(where: { $0.fold.index == block.fold.index }) {
                     selectManager.moveSelection(from: previous.text, to: block.text)

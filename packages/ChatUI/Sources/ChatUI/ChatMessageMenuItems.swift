@@ -616,6 +616,8 @@ private func buildChatMenuItems(
             facts["scheduledCount"] = .int(ids.count)
         }
     }
+    // TIMGRAM: the whole link, wrapped, with Markdown characters left alone.
+    customRows["linkDestination"] = { [TimgramLinkPreviewItem(url: $0["url"]?.text ?? "", handler: actions["copySelectedLink"])] }
     let items = LoomMenuHost.items("chat.message.menu", bundle: .module, data: .record(LoomRecord(facts)), custom: { fields in
         customRows[fields["custom"]?.text ?? ""]?(fields) ?? []
     }, pick: { id in
