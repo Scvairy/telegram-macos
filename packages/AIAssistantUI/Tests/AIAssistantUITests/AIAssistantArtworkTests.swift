@@ -92,4 +92,13 @@ final class AIAssistantArtworkTests: XCTestCase {
             export(auto ? "chats-auto-night" : "chats-manual-night", dark)
         }
     }
+
+    func testDictatorSettingsIconFitsItsRowAtAnyScale() throws {
+        let context = try XCTUnwrap(CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let source = try XCTUnwrap(context.makeImage())
+        for scale in [1, 2] {
+            let icon = try XCTUnwrap(DictatorArtwork.settingsIcon(source, scale: CGFloat(scale)))
+            XCTAssertEqual([icon.width, icon.height], [24 * scale, 24 * scale])
+        }
+    }
 }

@@ -181,7 +181,8 @@ private let loomImageHost = AppTheme.images(specs: loomAppImageSpecs, custom: lo
 
 private func loomAppImage(_ name: String, presentation: TelegramPresentationTheme) -> CGImage? {
     switch name {
-    case "icon.dictator", "icon.dictator:installed": return DictatorArtwork.icon(size: 20)
+    // TIMGRAM: the raw app icon is 1024px and overflowed its settings row.
+    case "icon.dictator", "icon.dictator:installed": return DictatorArtwork.settingsIcon(scale: System.backingScale)
     case "ai.logo": return AIAssistantArtwork.dictatorLogo(size: 84) ?? AIAssistantArtwork.badge(size: 84)
     case "icon.walletStakingMinus": return Hosts.current.symbol("minus.circle.fill", color: .white, size: 17, weight: .regular) ?? TelegramVectorIcons.named(NSImage.removeTemplateName)?.precomposed(.white)
     case "icon.walletStakingPlus":
