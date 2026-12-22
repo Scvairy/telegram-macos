@@ -59,3 +59,13 @@ test "A member cannot manage a topic and only the active paid direct chat offers
     handle("topicMenu", args: [["item": true, "user": true, "paid": true, "current": false]])
     expect(count(items) == 4 && items[0].id == "pin" && items[1].id == "mute" && items[3].id == "delete")
 }
+
+test "A chat that can be in folders offers them above the destructive actions" {
+    handle("menu", args: [["mode": "history", "locationPeer": true, "repliesChat": true, "peer": ["kind": "supergroup", "clearHistory": true, "folders": true]]])
+    expect(count(items) == 5 && items[1].separator && items[2].custom == "folders" && items[3].id == "clearHistory" && items[4].id == "leave")
+    expect(items[2].title == "Add to folder..." && items[2].create == "Create new folder")
+    handle("menu", args: [["mode": "history", "locationPeer": true, "peer": ["kind": "chat", "folders": false]]])
+    expect(count(where(items, "custom", "folders")) == 0)
+    handle("menu", args: [["botForum": ["managedByUser": false, "folders": true]]])
+    expect(count(items) == 2 && items[1].custom == "folders")
+}
