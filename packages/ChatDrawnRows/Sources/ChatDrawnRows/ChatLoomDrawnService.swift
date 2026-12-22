@@ -80,13 +80,13 @@ public struct ChatLoomDrawnService {
     public static func unread(_ item: ChatLoomUnreadRowItem, width: CGFloat, height: CGFloat) -> Self? {
         let colors = item.presentation.colors
         guard let layers = item.layers(width: width, height: height, fill: ChatLoomTextBubble.color(colors.grayBackground),
-                                       ink: ChatLoomTextBubble.color(colors.grayText)) else { return nil }
+                                       ink: ChatLoomTextBubble.color(colors.grayText), accent: ChatLoomTextBubble.color(colors.accent)) else { return nil }
         // TIMGRAM: register the entire bar with the standard service-row click handler.
         var result = Self(kind: .unread, families: item.timgramRead == nil ? [] : [.service], requiresEnabledFamilies: false)
         if item.timgramRead != nil {
             result.regions.append((.timgramRead, CGRect(x: 0, y: 0, width: width, height: height)))
         }
-        result.accessibilityLabel = item.text
+        result.accessibilityLabel = item.accessibilityLabel
         result.documentLayers = layers
         return result
     }
