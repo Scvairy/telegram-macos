@@ -38,6 +38,13 @@ private final class PrivatePasteboardPlatform: PlatformServicing {
     var application: PlatformApplication { base.application }
     var input: PlatformInput { base.input }
     var glass: PlatformGlassFactory { base.glass }
+    var mapSnapshots: PlatformMapSnapshots { base.mapSnapshots }
+    var mediaControls: PlatformMediaControls { base.mediaControls }
+    var location: PlatformLocation { base.location }
+    var userVerification: PlatformUserVerification { base.userVerification }
+    var fonts: PlatformFonts { base.fonts }
+    var compositor: PlatformCompositor { base.compositor }
+    func isolatedService(_ helper: IsolatedHelper) -> IsolatedService { base.isolatedService(helper) }
     func pasteboard(named name: String) -> PlatformPasteboard { base.pasteboard(named: name) }
 }
 
