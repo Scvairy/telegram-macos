@@ -140,3 +140,15 @@ These are the modules you will touch most. Find anything else with `grep -rn "fu
 
 ## Shipping a beta
 A beta starts when `beta` is pushed to `origin`. Follow [docs/SHIPPING_BETA.md](docs/SHIPPING_BETA.md) step by step: bump the build number with a `Changelog:` when Telegram changes. Before pushing, show the user the notes from `python3 -I buildbox/beta-notes.py .`, and push only after the user confirms them. A push that only edits existing `.loom` screens, without a bump, ships them as a Loom update instead of an app build ([SHIPPING_BETA.md](docs/SHIPPING_BETA.md#screen-fixes-without-an-app-build)).
+
+
+## Keep Timgram changes portable across Telegram-macOS releases
+
+Timgram's own branch is `main` of the fork: branch from it, not from `loom`.
+
+- Prefer existing hooks and extension points. Keep Timgram-specific logic and helpers in dedicated files whenever possible.
+- Keep unavoidable edits to Telegram-owned files small. Mark each separate change with a nearby `// TIMGRAM:` comment explaining why it is needed and what must survive an upstream update. Use the file's comment syntax, such as `# TIMGRAM:` in shell scripts. Mark the original location of moved or removed code too.
+- These markers are the exception to the rule against comments in code ([START_HERE](docs/START_HERE.md)).
+- Never edit `packages/Loom` or another submodule for a Timgram change: the fork can't publish it. Put the change in this repository.
+- Before submitting or updating a PR, review the full diff against its base, including build files. Check each upstream hunk for a relevant marker and move separable logic into Timgram files. When updating Telegram, search the previous tree for `TIMGRAM:`, verify each integration point, drop fixes already covered upstream, and test the affected paths.
+- **Commits:** the author rule above is upstream's; use your own Git identity here. No `Co-Authored-By` or "Generated with" lines. Stage explicit paths, never `git add -A`.
