@@ -116,6 +116,7 @@ let package = Package(
                 .product(name: "Reachability", package: "Reachability"),
                 .product(name: "sqlcipher", package: "sqlcipher"),
                 .product(name: "SwiftSignalKit", package: "SSignalKit"),
+                .product(name: "IdentifiedEquatable", package: "Strings"), .product(name: "Strings", package: "Strings"), .product(name: "Colors", package: "Strings"),
                 .product(name: "StringTransliteration", package: "StringTransliteration"),
                 .product(name: "Svg", package: "Svg"),
                 .product(name: "TelegramApi", package: "TelegramApi"),
