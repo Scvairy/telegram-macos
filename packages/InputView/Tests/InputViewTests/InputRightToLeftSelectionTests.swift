@@ -83,6 +83,22 @@ final class InputRightToLeftSelectionTests: XCTestCase {
         }
     }
 
+    func testCaretOnAnEmptyLastLineStandsUnderTheText() throws {
+        let input = ChatInputTextView(frame: NSMakeRect(0, 0, 300, 80))
+        input.updateLayout(size: NSMakeSize(300, 80), textHeight: input.textHeightForWidth(300), transition: .immediate)
+        let editor = input.loomEditor
+        editor.insertText("Abc\n", replacementRange: editor.selectedRange())
+        let first = editor.editor.caretRect(at: 0), empty = editor.editor.caretRect(at: 4)
+        XCTAssertEqual(empty.minX, first.minX, accuracy: 0.01)
+        XCTAssertGreaterThan(empty.minY, first.minY)
+        editor.insertText("d", replacementRange: editor.selectedRange())
+        XCTAssertEqual(editor.editor.caretRect(at: 4).minX, empty.minX, accuracy: 0.01)
+        editor.insertText("\n\n", replacementRange: editor.selectedRange())
+        for index in [6, 7] {
+            XCTAssertEqual(editor.editor.caretRect(at: index).minX, first.minX, accuracy: 0.01, "\(index)")
+        }
+    }
+
     func testEmptyRightToLeftComposerCaretStandsAtTheEdge() throws {
         let input = ChatInputTextView(frame: NSMakeRect(0, 0, 300, 40))
         input.updateLayout(size: NSMakeSize(300, 40), textHeight: input.textHeightForWidth(300), transition: .immediate)

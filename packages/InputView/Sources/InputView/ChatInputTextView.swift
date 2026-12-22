@@ -215,8 +215,7 @@ public final class ChatInputTextView: NSObject, NSLayoutManagerDelegate {
                 let preserveSelectedRange = selectedRange.location != self.textView.textStorage?.length
                 
                 self.setAttributedString(value)
-                self.placeEmptyCaret()
-
+                
                 if preserveSelectedRange {
                     let clampedLocation = min(selectedRange.location, value.length)
                     let clampedLength = min(selectedRange.length, value.length - clampedLocation)
@@ -357,18 +356,7 @@ public final class ChatInputTextView: NSObject, NSLayoutManagerDelegate {
     }
 
     public var alignsCaretToText = false
-
-    // The container shifts its lines by the padding, but the editor's caret ignores that while there is no text.
-    private var emptyCaretShift: CGFloat {
-        guard customTextStorage.length == 0 else { return 0 }
-        return rightToLeftInterface ? customTextContainer.lineFragmentPadding : -customTextContainer.lineFragmentPadding
-    }
-
-    private func placeEmptyCaret() {
-        let view = editorMount.view
-        guard !alignsCaretToText, view.frame.minX != emptyCaretShift else { return }
-        ChatInputTextView.place(view, at: CGRect(origin: CGPoint(x: emptyCaretShift, y: view.frame.minY), size: view.frame.size), transition: .immediate)
-    }
+    private var laidOutEmpty = false // TIMGRAM: replaces the x offset that marked an empty field.
 
     public var textAnchorHeight: CGFloat?
     public var animatesTextPlacement = false
@@ -391,14 +379,14 @@ public final class ChatInputTextView: NSObject, NSLayoutManagerDelegate {
     }
 
     public func updateLayout(size: CGSize, textHeight: CGFloat, transition: ContainedViewLayoutTransition) {
-        let movingCaret = editorMount.view.frame.minX != emptyCaretShift || (alignsCaretToText && customTextStorage.length == 0)
+        let movingCaret = alignsCaretToText && (customTextStorage.length == 0 || laidOutEmpty)
+        laidOutEmpty = customTextStorage.length == 0
         let layout = viewportPresentation?.layout(for: size, textHeight: textHeight, anchor: textAnchorHeight,
                                                    allowsAnimation: animatesTextPlacement && !movingCaret, animatedTransition: transition.isAnimated,
                                                    textAttached: textView.window != nil, emojiAttached: containerView.window != nil)
         let viewportFrame = CGRect(origin: .zero, size: size)
         let contentRect = layout?.document ?? viewportFrame
         var textRect = layout?.text ?? viewportFrame
-        textRect.origin.x += emptyCaretShift
         if alignsCaretToText, customTextStorage.length == 0 {
             let caret = loomEditor.editor.caretRect(at: 0)
             textRect.origin.y = round(textRect.midY - caret.height / 2) - caret.minY
@@ -431,7 +419,6 @@ public final class ChatInputTextView: NSObject, NSLayoutManagerDelegate {
         didSet {
             guard rightToLeftInterface != oldValue else { return }
             applyInterfaceAlignment()
-            placeEmptyCaret()
             if let placeholder, placeholder.isVisible, let frame = placeholderFrame(placeholder, size: scrollView.frame.size) {
                 placeholder.view.setFrameOrigin(frame.origin)
             }
@@ -443,7 +430,6 @@ public final class ChatInputTextView: NSObject, NSLayoutManagerDelegate {
     }
 
     private func updatePlaceholder(animated: Bool) {
-        placeEmptyCaret()
         if placeholder == nil, placeholderString != nil {
             placeholder = EditablePlaceholderLabel()
         }
@@ -532,6 +518,9 @@ private extension NSTextStorage {
 }
 
 private final class ChatInputTextContainer: NSTextContainer {
+    // TIMGRAM: the lines apply the usual padding themselves. The editor adds lineFragmentPadding to the caret of an empty
+    // line but doesn't know the lines are shifted back by it, so that caret stood 5 pt right of the text.
+    static let linePadding: CGFloat = 5
     let quoteGeometry = EditableQuoteGeometry.cached
 
     override var isSimpleRectangularTextContainer: Bool {
@@ -540,6 +529,7 @@ private final class ChatInputTextContainer: NSTextContainer {
     
     override init(size: CGSize) {
         super.init(size: size)
+        lineFragmentPadding = 0 // TIMGRAM: see linePadding.
     }
     
     required convenience init(coder: NSCoder) {
@@ -548,6 +538,9 @@ private final class ChatInputTextContainer: NSTextContainer {
     
     override func lineFragmentRect(forProposedRect proposedRect: CGRect, at characterIndex: Int, writingDirection baseWritingDirection: NSWritingDirection, remaining remainingRect: UnsafeMutablePointer<CGRect>?) -> CGRect {
         var result = super.lineFragmentRect(forProposedRect: proposedRect, at: characterIndex, writingDirection: baseWritingDirection, remaining: remainingRect)
+        // TIMGRAM: see linePadding.
+        result.origin.x += ChatInputTextContainer.linePadding
+        result.size.width -= ChatInputTextContainer.linePadding * 2
         guard let quoteGeometry else { return result }
         let relation = layoutManager?.textStorage?.quoteRelation(at: characterIndex, neighborOffset: -1) ?? .plain
         let fragment = quoteGeometry.fragments[relation.rawValue]
@@ -1032,6 +1025,7 @@ extension ChatInputTextView {
                 index = max(index + 1, effectiveRange.upperBound)
             }
 
+            bounds = bounds.insetBy(dx: -ChatInputTextContainer.linePadding, dy: 0) // TIMGRAM: used rects no longer include it.
             bounds.origin.y += self.textView.textContainerOrigin.y
             let firstGlyphRange = self.customLayoutManager.glyphRange(forCharacterRange: NSMakeRange(range.location, 1), actualCharacterRange: nil)
             let lineHeight = self.customLayoutManager.boundingRect(forGlyphRange: firstGlyphRange, in: self.customTextContainer).height

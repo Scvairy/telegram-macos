@@ -54,7 +54,8 @@ final class ChatTextSendFlight {
         var fieldBounds = fieldView.bounds
         if compactSource, let usedRect = textView.usedTextRectInEditor {
             let textRect = fieldView.convert(textView.windowRect(fromEditor: usedRect), from: nil)
-            let sourceWidth = ceil(textRect.maxX - fieldBounds.minX + 16)
+            // TIMGRAM: 16 plus the 5 pt line padding the composer's used rect no longer includes.
+            let sourceWidth = ceil(textRect.maxX - fieldBounds.minX + 21)
             if sourceWidth > 0 {
                 fieldBounds.size.width = min(fieldBounds.width, sourceWidth)
             }
