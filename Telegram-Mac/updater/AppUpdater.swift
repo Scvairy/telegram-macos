@@ -37,6 +37,10 @@ private var updateChannelEnabled: Bool {
 }
 
 private var updatesManagedByAdministrator: Bool {
+    // TIMGRAM: official Telegram builds must never replace this app.
+    if Bundle.main.object(forInfoDictionaryKey: "TimgramDisableUpdates") as? Bool == true {
+        return true
+    }
     let defaults = UserDefaults.standard
     return defaults.objectIsForced(forKey: "TelegramDisableUpdates") && defaults.bool(forKey: "TelegramDisableUpdates")
 }
