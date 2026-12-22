@@ -141,3 +141,9 @@ test "exclude over limit, processing, unavailable and default layout selections"
     handle("menu", args: [["messageMenuLayout": true, "scheduled": true, "selection": ["count": 0, "sendNow": true, "reschedule": true, "photos": 0]]])
     expect(count(where(items, "id", "selectionReschedule")) == 0)
 }
+
+test "Copy Link opens a row with the whole link" {
+    expect(selectedTextItems(["protected": false, "linkCopyTitle": "Copy Link", "linkDestination": "https://t.me/srpsko_drzavljanstvo_i_dokumenta/1234"])
+        == [["title": "Copy Link", "icon": "menu_copy", "id": "copySelectedLink", "items": [["custom": "linkDestination", "url": "https://t.me/srpsko_drzavljanstvo_i_dokumenta/1234"]]]])
+    expect(selectedTextItems(["protected": false, "linkCopyTitle": "Copy Username"]) == [["title": "Copy Username", "icon": "menu_copy", "id": "copySelectedLink"]])
+}
