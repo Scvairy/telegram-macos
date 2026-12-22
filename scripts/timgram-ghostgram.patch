@@ -1,5 +1,31 @@
+diff --git a/Ghostgram/GGHooks/Core/GGNetworkHooks.swift b/Ghostgram/GGHooks/Core/GGNetworkHooks.swift
+index 00fe377942a6a93e25ae087dc6bbd26819a8fe08..044241fa5eb428e4d61d6b5628f10c47207368cc 100644
+--- a/Ghostgram/GGHooks/Core/GGNetworkHooks.swift
++++ b/Ghostgram/GGHooks/Core/GGNetworkHooks.swift
+@@ -5,7 +5,7 @@
+ import Foundation
+ import Postbox
+ import SwiftSignalKit
+-import MtProtoKit
++import NetworkPrimitives // TIMGRAM: Loom's core has no MtProtoKit.
+ import GGCore
+ 
+ /// The `initConnection` fields a feature may change. nil = keep upstream's value.
+diff --git a/Ghostgram/GGHooks/Core/GGPresenceHooks.swift b/Ghostgram/GGHooks/Core/GGPresenceHooks.swift
+index 3da34833ddedfe4ce8fc73f6565ad7f5c9c644e3..14cb12576ddb30ad0f8397fa440beacf9cfa1c71 100644
+--- a/Ghostgram/GGHooks/Core/GGPresenceHooks.swift
++++ b/Ghostgram/GGHooks/Core/GGPresenceHooks.swift
+@@ -6,7 +6,7 @@ import Foundation
+ import Postbox
+ import SwiftSignalKit
+ internal import TelegramApi
+-import MtProtoKit
++import NetworkPrimitives // TIMGRAM: Loom's core has no MtProtoKit.
+ import GGCore
+ 
+ public struct GGPresenceContext {
 diff --git a/submodules/TelegramCore/Package.swift b/submodules/TelegramCore/Package.swift
-index 2ebef21b3e..082efb56f3 100644
+index a4aefdf256de542426552978f9e122d2735196b4..3ff2965086747b68758f7450556ab97089cef58e 100644
 --- a/submodules/TelegramCore/Package.swift
 +++ b/submodules/TelegramCore/Package.swift
 @@ -32,6 +32,7 @@ let package = Package(
@@ -20,10 +46,10 @@ index 2ebef21b3e..082efb56f3 100644
              path: "Sources",
              swiftSettings: [
 diff --git a/submodules/TelegramCore/Sources/Account/Account.swift b/submodules/TelegramCore/Sources/Account/Account.swift
-index 8957b6ed17..09b1da0cff 100644
+index dd91c06f70cd602b9f9004424813ebda8a6be1ab..bc39c15703bc78beaab17057e89df171096246d8 100644
 --- a/submodules/TelegramCore/Sources/Account/Account.swift
 +++ b/submodules/TelegramCore/Sources/Account/Account.swift
-@@ -241,7 +241,8 @@ public class UnauthorizedAccount {
+@@ -234,7 +234,8 @@ public class UnauthorizedAccount {
              self.leanSyncCoreKeyDisposable.set(recordLoginLeanSyncCoreKey(accountManager: accountManager, accountId: id, network: network).start())
          }
  
@@ -33,7 +59,7 @@ index 8957b6ed17..09b1da0cff 100644
          |> map { sharedData -> ProxyServerSettings? in
              return sharedData.entries[SharedDataKeys.proxySettings]?.get(ProxySettings.self)?.effectiveActiveServer
          }
-@@ -1410,6 +1411,9 @@ public class Account {
+@@ -1388,6 +1389,9 @@ public class Account {
          self.accountManager = accountManager
          self.id = id
          self.basePath = basePath
@@ -43,7 +69,7 @@ index 8957b6ed17..09b1da0cff 100644
          self.testingEnvironment = testingEnvironment
          self.postbox = postbox
          self.network = network
-@@ -1469,7 +1473,8 @@ public class Account {
+@@ -1447,7 +1451,8 @@ public class Account {
          
          self.contactSyncManager = ContactSyncManager(postbox: postbox, network: network, accountPeerId: peerId, stateManager: self.stateManager)
          self.localInputActivityManager = PeerInputActivityManager()
@@ -53,7 +79,7 @@ index 8957b6ed17..09b1da0cff 100644
          #if os(iOS)
          // iOS only for now: the Rust engine is the macOS default, and its online keepalive cadence
          // (pings every 1-2 s while the account is in front) has not been measured there.
-@@ -1707,7 +1712,8 @@ public class Account {
+@@ -1685,7 +1690,8 @@ public class Account {
                  strongSelf._importantTasksRunning.set(value)
              }
          }))
@@ -63,7 +89,7 @@ index 8957b6ed17..09b1da0cff 100644
          |> map { sharedData -> ProxyServerSettings? in
              if let settings = sharedData.entries[SharedDataKeys.proxySettings]?.get(ProxySettings.self) {
                  return settings.effectiveActiveServer
-@@ -1991,6 +1997,8 @@ public func standaloneStateManager(
+@@ -1952,6 +1958,8 @@ public func standaloneStateManager(
                              return .single(nil)
                          case let authorizedState as AuthorizedAccountState:
                              Logger.shared.log("StandaloneStateManager", "state is valid")
@@ -73,7 +99,7 @@ index 8957b6ed17..09b1da0cff 100644
                              return postbox.transaction { transaction -> String? in
                                  return (transaction.getPeer(authorizedState.peerId) as? TelegramUser)?.phone
 diff --git a/submodules/TelegramCore/Sources/Account/AccountManager.swift b/submodules/TelegramCore/Sources/Account/AccountManager.swift
-index 08e373bad5..9a258094f2 100644
+index ec93fbc2fd4d5a9d631781356b8e01860678c468..d441222dfc25b856c8d880f0088199b43319fc66 100644
 --- a/submodules/TelegramCore/Sources/Account/AccountManager.swift
 +++ b/submodules/TelegramCore/Sources/Account/AccountManager.swift
 @@ -252,6 +252,8 @@ private var declaredEncodables: Void = {
@@ -116,7 +142,7 @@ index 08e373bad5..9a258094f2 100644
                              return nil
 diff --git a/submodules/TelegramCore/Sources/Ghostgram/GGCoreBridge b/submodules/TelegramCore/Sources/Ghostgram/GGCoreBridge
 new file mode 120000
-index 0000000000..c2140f1cb6
+index 0000000000000000000000000000000000000000..c2140f1cb68cff27789f1ed04afa3182da89ffbf
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Ghostgram/GGCoreBridge
 @@ -0,0 +1 @@
@@ -124,7 +150,7 @@ index 0000000000..c2140f1cb6
 \ No newline at end of file
 diff --git a/submodules/TelegramCore/Sources/Ghostgram/GGExtras b/submodules/TelegramCore/Sources/Ghostgram/GGExtras
 new file mode 120000
-index 0000000000..58a8eb2115
+index 0000000000000000000000000000000000000000..58a8eb2115616e0608f55a4c0148515d5cf32502
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Ghostgram/GGExtras
 @@ -0,0 +1 @@
@@ -132,17 +158,17 @@ index 0000000000..58a8eb2115
 \ No newline at end of file
 diff --git a/submodules/TelegramCore/Sources/Ghostgram/GGHooks b/submodules/TelegramCore/Sources/Ghostgram/GGHooks
 new file mode 120000
-index 0000000000..6b9a3594c8
+index 0000000000000000000000000000000000000000..6b9a3594c87ceb10f28ceae9439907f1528df3cd
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Ghostgram/GGHooks
 @@ -0,0 +1 @@
 +../../../../Ghostgram/GGHooks/Core
 \ No newline at end of file
 diff --git a/submodules/TelegramCore/Sources/Network/FetchV2.swift b/submodules/TelegramCore/Sources/Network/FetchV2.swift
-index c916f267d9..8d324f7745 100644
+index edb5a8c32a543b49f5b07b9a021b16d5536a6619..29840b2fa4e96844f0ab9291fce83f7260e8e82a 100644
 --- a/submodules/TelegramCore/Sources/Network/FetchV2.swift
 +++ b/submodules/TelegramCore/Sources/Network/FetchV2.swift
-@@ -506,10 +506,12 @@ private final class FetchImpl {
+@@ -488,10 +488,12 @@ private final class FetchImpl {
              if isStory {
                  self.defaultPartSize = 512 * 1024
              } else {
@@ -151,14 +177,14 @@ index c916f267d9..8d324f7745 100644
 +                self.defaultPartSize = ggDownloadPartSize(128 * 1024, fileSize: size)
              }
              self.cdnPartSize = 128 * 1024
--            self.masterPendingParts = self.fastDownloads ? fastDownloadMasterPendingParts : 6
+-            self.masterPendingParts = fastDownloadMasterPendingParts
 +            // GHOST: features may tune download parts (GGNetworkHooks.downloadParameters)
-+            self.masterPendingParts = ggDownloadPendingParts(self.fastDownloads ? fastDownloadMasterPendingParts : 6, fileSize: size)
-             self.cdnPendingParts = self.fastDownloads ? fastDownloadCdnPendingParts : 6
++            self.masterPendingParts = ggDownloadPendingParts(fastDownloadMasterPendingParts, fileSize: size)
+             self.cdnPendingParts = fastDownloadCdnPendingParts
              
              // The resource id tells concurrent downloads apart; an Api value prints only its constructor name.
 diff --git a/submodules/TelegramCore/Sources/Network/MultipartFetch.swift b/submodules/TelegramCore/Sources/Network/MultipartFetch.swift
-index 75d6f4f303..7b4d48ccf6 100644
+index 26bf2d137bc0436fb9ef4e25633a72415265e42c..ced8aac47602cf4c551a491b994707cf54f18d08 100644
 --- a/submodules/TelegramCore/Sources/Network/MultipartFetch.swift
 +++ b/submodules/TelegramCore/Sources/Network/MultipartFetch.swift
 @@ -584,8 +584,9 @@ private final class MultipartFetchManager {
@@ -174,7 +200,7 @@ index 75d6f4f303..7b4d48ccf6 100644
          } else {
              self.parallelParts = 1
 diff --git a/submodules/TelegramCore/Sources/Network/MultipartUpload.swift b/submodules/TelegramCore/Sources/Network/MultipartUpload.swift
-index 1dba02a704..7c86016bfc 100644
+index 1a44360be3ce7827ef2bc180013590d3e5ee7013..089c5bafc2341a70f269618382334633a5f77144 100644
 --- a/submodules/TelegramCore/Sources/Network/MultipartUpload.swift
 +++ b/submodules/TelegramCore/Sources/Network/MultipartUpload.swift
 @@ -424,6 +424,8 @@ enum MultipartUploadError {
@@ -187,20 +213,20 @@ index 1dba02a704..7c86016bfc 100644
          case download(Download)
          case multiplexed(manager: MultiplexedRequestManager, datacenterId: Int, consumerId: Int64)
 diff --git a/submodules/TelegramCore/Sources/Network/Network.swift b/submodules/TelegramCore/Sources/Network/Network.swift
-index 733724ba81..00c786a5bb 100644
+index 48ec6cc75487277e62f1ae071fb7fff6ca50fc27..95f2c52f991234ee4f91a6c73fca344ab220fafe 100644
 --- a/submodules/TelegramCore/Sources/Network/Network.swift
 +++ b/submodules/TelegramCore/Sources/Network/Network.swift
-@@ -606,6 +606,8 @@ func initializedNetwork(accountId: AccountRecordId, arguments: NetworkInitializa
+@@ -501,6 +501,8 @@ func initializedNetwork(accountId: AccountRecordId, arguments: NetworkInitializa
              
              let useTempAuthKeys: Bool = true
              
 +            // GHOST: features may change initConnection fields, e.g. the device model (GGNetworkHooks.initConnection)
 +            apiEnvironment = ggApplyInitConnectionParameters(apiEnvironment, accountId: accountId, supplementary: supplementary, testingEnvironment: testingEnvironment)
              let context = MTContext(serialization: serialization, encryptionProvider: arguments.encryptionProvider, apiEnvironment: apiEnvironment, isTestingEnvironment: testingEnvironment, useTempAuthKeys: useTempAuthKeys)
-             context.refreshesTemporaryKeys = !supplementary
-             
+             let isAppExtension = Bundle.main.bundlePath.hasSuffix(".appex")
+             let initialActiveServer = proxySettings?.effectiveActiveServer
 diff --git a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
-index 6c8c0fc272..1891e382a9 100644
+index 6c8c0fc2725b1aa1526b98797d5779516e41d4af..1891e382a9e0ca3ce7449ac0f1c881d33e7e4128 100644
 --- a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
 +++ b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
 @@ -810,17 +810,22 @@ private func opportunisticallyTransformOutgoingMedia(network: Network, postbox:
@@ -250,7 +276,7 @@ index 6c8c0fc272..1891e382a9 100644
          }
      }
 diff --git a/submodules/TelegramCore/Sources/PendingMessages/PendingMessageUploadedContent.swift b/submodules/TelegramCore/Sources/PendingMessages/PendingMessageUploadedContent.swift
-index 9ce88ec33d..93ca52658a 100644
+index 9ce88ec33d2e40d6cc1b4281a3645fbb5deea4ff..93ca52658ae8518922307c80d69fa3a70c3997d8 100644
 --- a/submodules/TelegramCore/Sources/PendingMessages/PendingMessageUploadedContent.swift
 +++ b/submodules/TelegramCore/Sources/PendingMessages/PendingMessageUploadedContent.swift
 @@ -273,6 +273,9 @@ func mediaContentToUpload(accountPeerId: PeerId, network: Network, postbox: Post
@@ -264,7 +290,7 @@ index 9ce88ec33d..93ca52658a 100644
                  if forceReupload {
                      let finalMediaReference: Signal<AnyMediaReference, NoError>
 diff --git a/submodules/TelegramCore/Sources/PendingMessages/StandaloneSendMessage.swift b/submodules/TelegramCore/Sources/PendingMessages/StandaloneSendMessage.swift
-index 35e969f5c9..9499ff43fa 100644
+index 5df16b78610a7eb14f8f350ae37b161d7081588d..b9ab680fb90d5311b507c7493ed628dae51ecf04 100644
 --- a/submodules/TelegramCore/Sources/PendingMessages/StandaloneSendMessage.swift
 +++ b/submodules/TelegramCore/Sources/PendingMessages/StandaloneSendMessage.swift
 @@ -493,6 +493,8 @@ private func sendUploadedMessageContent(
@@ -304,7 +330,7 @@ index 35e969f5c9..9499ff43fa 100644
              }
          } else {
 diff --git a/submodules/TelegramCore/Sources/SecretChats/SetSecretChatMessageAutoremoveTimeoutInteractively.swift b/submodules/TelegramCore/Sources/SecretChats/SetSecretChatMessageAutoremoveTimeoutInteractively.swift
-index 1474df556a..399946c910 100644
+index 1474df556a7472eb162b625702d0906275c83edd..399946c9104071e70966144200e465de4c230b9d 100644
 --- a/submodules/TelegramCore/Sources/SecretChats/SetSecretChatMessageAutoremoveTimeoutInteractively.swift
 +++ b/submodules/TelegramCore/Sources/SecretChats/SetSecretChatMessageAutoremoveTimeoutInteractively.swift
 @@ -26,6 +26,8 @@ func _internal_setSecretChatMessageAutoremoveTimeoutInteractively(transaction: T
@@ -317,17 +343,17 @@ index 1474df556a..399946c910 100644
          if let _ = transaction.getPeer(peerId) as? TelegramSecretChat, let state = transaction.getPeerChatState(peerId) as? SecretChatState {
              switch state.embeddedState {
 diff --git a/submodules/TelegramCore/Sources/State/AccountViewTracker.swift b/submodules/TelegramCore/Sources/State/AccountViewTracker.swift
-index 22a5128f21..224f1dcc14 100644
+index c24098b007ee96f1d1bf03f0232608d691974b08..65f9ccf7ec3edc6595cc4ead3e3fb6802a44a0e2 100644
 --- a/submodules/TelegramCore/Sources/State/AccountViewTracker.swift
 +++ b/submodules/TelegramCore/Sources/State/AccountViewTracker.swift
-@@ -3,6 +3,7 @@ import Postbox
+@@ -2,6 +2,7 @@ import Foundation
+ import Postbox
  import SwiftSignalKit
  internal import TelegramApi
- import MtProtoKit
 +import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
+ import NetworkPrimitives
  
  
- public enum CallListViewType {
 @@ -1023,6 +1024,8 @@ public final class AccountViewTracker {
                      
                      if let account = self.account {
@@ -338,7 +364,7 @@ index 22a5128f21..224f1dcc14 100644
                                  let request: Signal<Bool, MTRpcError>
                                  switch inputPeer {
 diff --git a/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift b/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift
-index 6d975a8594..539ebe1695 100644
+index 6d975a85941ffeffcf68afc76f6bd1095090605a..539ebe1695f6102d781c9d191c6b34dd6d04b2c8 100644
 --- a/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift
 +++ b/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift
 @@ -1,6 +1,7 @@
@@ -402,7 +428,7 @@ index 6d975a8594..539ebe1695 100644
  }
  
 diff --git a/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift b/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
-index 583acdab1e..e08f5d8c44 100644
+index 4ab473f00b81fa049531e801c58a0facb8389dfb..ae4e8b14470b90e4141583c99d34d932a57505b7 100644
 --- a/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
 +++ b/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
 @@ -1091,7 +1091,8 @@ private func validateBatch(postbox: Postbox, network: Network, transaction: Tran
@@ -435,17 +461,17 @@ index 583acdab1e..e08f5d8c44 100644
      }
      if let tag = box.validation.tag {
 diff --git a/submodules/TelegramCore/Sources/State/Holes.swift b/submodules/TelegramCore/Sources/State/Holes.swift
-index 414df21f06..873b367188 100644
+index bbb00ee5708acaf72b6b5c071026197b88fe1175..178cb0d9fc83c00b817d6bb97fab93ae45f3828d 100644
 --- a/submodules/TelegramCore/Sources/State/Holes.swift
 +++ b/submodules/TelegramCore/Sources/State/Holes.swift
-@@ -1,6 +1,7 @@
- import Foundation
+@@ -2,6 +2,7 @@ import Foundation
  import Postbox
  import SwiftSignalKit
-+import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
  internal import TelegramApi
- import MtProtoKit
++import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
+ import NetworkPrimitives
  
+ struct AccumulatedPeers {
 @@ -813,6 +814,9 @@ func historyFillStore(transaction: Transaction, postbox: Postbox, source: FetchM
          if let confirmation = confirmation, let reconciliation = reconciliation {
              applyStoredMessageConfirmation(transaction: transaction, accountPeerId: accountPeerId, mediaBox: postbox.mediaBox, confirmation: confirmation, versions: reconciliation.versions)
@@ -457,7 +483,7 @@ index 414df21f06..873b367188 100644
  
          // The holes kept below a newer message stored while the fill was in flight: the close skips them.
 diff --git a/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift b/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift
-index 580977cf6a..019aeab863 100644
+index a2b2623d9c63e38c8d00687820174603a91c84bf..52df596b5f860dfdeb3e13ddc9a9a407b6f11e0f 100644
 --- a/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift
 +++ b/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift
 @@ -82,7 +82,10 @@ func managedAutoremoveMessageOperations(network: Network, postbox: Postbox, isRe
@@ -473,7 +499,7 @@ index 580977cf6a..019aeab863 100644
                          } else {
                              transaction.updateMessage(message.id, update: { currentMessage in
 diff --git a/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift b/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift
-index b05d265c2f..4962efb219 100644
+index 742c18fb567b2457a699ac7b0e7bf4f0f1d57030..41b3f39404a8f07ba2ba9bc97c09b9336c9d81ca 100644
 --- a/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift
 +++ b/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift
 @@ -223,6 +223,8 @@ func managedReadReactionOrPollVoteActions(postbox: Postbox, network: Network, st
@@ -486,7 +512,7 @@ index b05d265c2f..4962efb219 100644
          return requestRetryingTransientErrors(network.request(Api.functions.messages.readMessageContents(id: [id.id])), logTag: "ConsumePersonalMessagesActions", describe: { "messages.readMessageContents" })
              |> map(Optional.init)
 diff --git a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
-index e8e08874bb..eb198060c1 100644
+index a26b505bc5c683e23054a2bb7dc1dd517fbdc584..25dd9bd6a04031e600981506111db963bbcafa6b 100644
 --- a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
 +++ b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
 @@ -147,6 +147,8 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId:
@@ -499,7 +525,7 @@ index e8e08874bb..eb198060c1 100644
                  if let activity = activity {
                      switch activity {
 diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift b/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
-index 8709b8cd90..29f3539824 100644
+index ff3fef8dfadcded2e4e1b1303ab7e7109684fa8e..30615ac28e7072653a86bc386dc51b93f4eca895 100644
 --- a/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
 +++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
 @@ -130,6 +130,8 @@ func managedSynchronizeConsumeMessageContentOperations(postbox: Postbox, network
@@ -512,7 +538,7 @@ index 8709b8cd90..29f3539824 100644
          return requestRetryingTransientErrors(network.request(Api.functions.messages.readMessageContents(id: operation.messageIds.map { $0.id })), once: once, logTag: "SynchronizeConsumeMessageContents", describe: { "messages.readMessageContents" })
          |> map(Optional.init)
 diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizePinnedChatsOperations.swift b/submodules/TelegramCore/Sources/State/ManagedSynchronizePinnedChatsOperations.swift
-index 82fd0910d0..db42b09ffb 100644
+index 768f1fa062694cedbcbe34693dd4adae6c88edbc..ef0e1515417caf0c803e3a30338f9d4d307d23b7 100644
 --- a/submodules/TelegramCore/Sources/State/ManagedSynchronizePinnedChatsOperations.swift
 +++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizePinnedChatsOperations.swift
 @@ -257,7 +257,9 @@ private func synchronizePinnedChats(transaction: Transaction, postbox: Postbox,
@@ -569,7 +595,7 @@ index 82fd0910d0..db42b09ffb 100644
                      inputDialogPeers.append(.inputDialogPeer(.init(peer: inputPeer)))
                  }
 diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift b/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
-index 342fef3208..d4bf292ed4 100644
+index 156d691a73cf405ce110e5e35f523cbdfafefc04..33eab582b1c9a42e9cb4c3216851d4042d0e3253 100644
 --- a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
 +++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
 @@ -133,6 +133,8 @@ func managedSynchronizeViewStoriesOperations(postbox: Postbox, network: Network,
@@ -582,7 +608,7 @@ index 342fef3208..d4bf292ed4 100644
          return .complete()
      }
 diff --git a/submodules/TelegramCore/Sources/State/MessageReactions.swift b/submodules/TelegramCore/Sources/State/MessageReactions.swift
-index b1a5ae4e33..194f45359a 100644
+index 5f03a37d9a9a92d609ea626b12d17395b4672044..9ff068894678c396d908b4db89060f0fc904caec 100644
 --- a/submodules/TelegramCore/Sources/State/MessageReactions.swift
 +++ b/submodules/TelegramCore/Sources/State/MessageReactions.swift
 @@ -22,6 +22,8 @@ public enum UpdateMessageReaction {
@@ -595,7 +621,7 @@ index b1a5ae4e33..194f45359a 100644
          guard let chatPeerId = messageIds.first?.peerId else {
              return
 diff --git a/submodules/TelegramCore/Sources/State/PendingThreadReads.swift b/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
-index 645c51d3f5..8d75946afd 100644
+index 8b906b2b263afb8361d7f6e2487e512841d7a457..a4a909d2992647eaea2958d727bec4d10412dfe3 100644
 --- a/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
 +++ b/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
 @@ -35,6 +35,9 @@ private func pendingThreadReadItems(_ entry: PreferencesEntry?) -> [PendingThrea
@@ -609,7 +635,7 @@ index 645c51d3f5..8d75946afd 100644
          var items = pendingThreadReadItems(entry)
          if let index = items.firstIndex(where: { $0.peerId == peerId.toInt64() && $0.threadId == threadId }) {
 diff --git a/submodules/TelegramCore/Sources/State/PinnedChatsServerWrite.swift b/submodules/TelegramCore/Sources/State/PinnedChatsServerWrite.swift
-index 09e7ac4357..61794a1453 100644
+index 09e7ac43571d1563578604b76ff9eb0a18dfadff..61794a14531699202ab5ad510892377b789e902b 100644
 --- a/submodules/TelegramCore/Sources/State/PinnedChatsServerWrite.swift
 +++ b/submodules/TelegramCore/Sources/State/PinnedChatsServerWrite.swift
 @@ -53,6 +53,10 @@ func setServerPinnedItemIds(transaction: Transaction, groupId: PeerGroupId, serv
@@ -635,7 +661,7 @@ index 09e7ac4357..61794a1453 100644
      var queued: (index: Int32, base: [PinnedItemId])?
      transaction.operationLogEnumerateEntries(peerId: pinnedSavedChatsLogPeerId, tag: OperationLogTags.SynchronizePinnedSavedChats, { entry in
 diff --git a/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift b/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
-index bc98fc9990..9c3a74775c 100644
+index bc98fc999069c3f75e325df256deaba271dff39d..9c3a74775c08865afbd079978546f08976791bdb 100644
 --- a/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
 +++ b/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
 @@ -301,10 +301,14 @@ func processSecretChatIncomingDecryptedOperations(encryptionProvider: Encryption
@@ -655,7 +681,7 @@ index bc98fc9990..9c3a74775c 100644
                                      var messageIds: [MessageId] = []
                                      for id in globallyUniqueIds {
 diff --git a/submodules/TelegramCore/Sources/State/ResetState.swift b/submodules/TelegramCore/Sources/State/ResetState.swift
-index d603b432fa..dba8884a2b 100644
+index d603b432fa9b22b6a03791d1fe3a144172a3d866..dba8884a2b81d4e6fd0d028eada87a37f5f0056f 100644
 --- a/submodules/TelegramCore/Sources/State/ResetState.swift
 +++ b/submodules/TelegramCore/Sources/State/ResetState.swift
 @@ -1,6 +1,7 @@
@@ -677,7 +703,7 @@ index d603b432fa..dba8884a2b 100644
                  let deletedIds = deleteStoredMessagesAsReceivedDeletion(transaction: transaction, mediaBox: postbox.mediaBox, ids: ghostTail)
                  Logger.shared.log("State", "account reset: deleted \(deletedIds.count) stored message(s) above the fetched top messages")
 diff --git a/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift b/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
-index 4f072ed199..6b28bf623c 100644
+index cf2e12a3ff5b0399cdc9573d47d293be27780a0d..ec0e1b7680123991be3102fabff99795c4fde98c 100644
 --- a/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
 +++ b/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
 @@ -2,6 +2,7 @@ import Foundation
@@ -685,7 +711,7 @@ index 4f072ed199..6b28bf623c 100644
  import SwiftSignalKit
  internal import TelegramApi
 +import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
- import MtProtoKit
+ import NetworkPrimitives
  
  /// What the server said about stored Cloud messages a regular-chat history fill did not get back, which it
 @@ -318,7 +319,10 @@ func applyStoredMessageConfirmation(transaction: Transaction, accountPeerId: Pee
@@ -701,7 +727,7 @@ index 4f072ed199..6b28bf623c 100644
      for message in confirmation.existing {
          if case let .Id(id) = message.id, isUnchanged(id) {
 diff --git a/submodules/TelegramCore/Sources/State/Sync/StateReplay+ChatList.swift b/submodules/TelegramCore/Sources/State/Sync/StateReplay+ChatList.swift
-index 8b053bf9e8..9634043cd9 100644
+index 8ed1623e69a046016987e814c991b8c2b4b278eb..35269d7eed2b92d008df22ce16813048f5869b2a 100644
 --- a/submodules/TelegramCore/Sources/State/Sync/StateReplay+ChatList.swift
 +++ b/submodules/TelegramCore/Sources/State/Sync/StateReplay+ChatList.swift
 @@ -118,7 +118,9 @@ extension ReplayContext {
@@ -716,7 +742,7 @@ index 8b053bf9e8..9634043cd9 100644
                  // "Fix the loop, both paths (Recommended)"): the push wrote over a local reorder not yet sent.
                  setServerSavedChatsPinnedThreads(transaction: transaction, accountPeerId: accountPeerId, server: itemIds.map { $0.toInt64() })
 diff --git a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
-index f2d51acb26..cd0f883c1f 100644
+index 12f50ee195867a3886be7c080be54f561eaff4dd..4725b3f7fd799dd19ed11473127f4729c8d4962c 100644
 --- a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
 +++ b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
 @@ -1,4 +1,5 @@
@@ -766,7 +792,7 @@ index f2d51acb26..cd0f883c1f 100644
          // A fetch in flight may be bringing the message with its old content, over the edited one or, with none stored
          // here, instead of it; it stores this edit in its place (Postbox's record of recent edits,
 diff --git a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift b/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
-index ab5370048d..78c8d217de 100644
+index ab5370048d1bd13856e1696ee775ebcdc2c48fe9..78c8d217decf7033a0bd915ba45c3543719fdfe1 100644
 --- a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
 +++ b/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
 @@ -235,6 +235,8 @@ private func validatePeerReadState(network: Network, postbox: Postbox, stateMana
@@ -788,7 +814,7 @@ index ab5370048d..78c8d217de 100644
          // Decide whether a request is needed before looking the peer up: inputSecretChat fails
          // with .retry when the peer is not a TelegramSecretChat, which would respin an operation
 diff --git a/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift b/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift
-index e8ecac4ca3..bdcb306b9c 100644
+index e8ecac4ca355b5ada737c0dd1acfa970986bfe2a..bdcb306b9cf8f09eea122f842c14d36329b8840e 100644
 --- a/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift
 +++ b/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift
 @@ -157,7 +157,19 @@ public extension Message {
@@ -829,7 +855,7 @@ index e8ecac4ca3..bdcb306b9c 100644
              return false
          }
 diff --git a/submodules/TelegramCore/Sources/SyncCore/SyncCore_MediaReference.swift b/submodules/TelegramCore/Sources/SyncCore/SyncCore_MediaReference.swift
-index d5be2f2137..b334695221 100644
+index d5be2f2137bb9f85b98ed1541f3233ba2f54bd2f..b334695221dd411f3bb6c35f8b94fa26eafebbb2 100644
 --- a/submodules/TelegramCore/Sources/SyncCore/SyncCore_MediaReference.swift
 +++ b/submodules/TelegramCore/Sources/SyncCore/SyncCore_MediaReference.swift
 @@ -77,7 +77,7 @@ public struct MessageReference: PostboxCoding, Hashable, Equatable {
@@ -842,7 +868,7 @@ index d5be2f2137..b334695221 100644
              self.content = .none
          }
 diff --git a/submodules/TelegramCore/Sources/SyncCore/SyncCore_ProxySettings.swift b/submodules/TelegramCore/Sources/SyncCore/SyncCore_ProxySettings.swift
-index 3fda88e0ed..de36c5a7b0 100644
+index 3fda88e0ed09a5a535cea13e84cbecd67cd30f32..de36c5a7b012912fde8b4836e3664a993a8b51cc 100644
 --- a/submodules/TelegramCore/Sources/SyncCore/SyncCore_ProxySettings.swift
 +++ b/submodules/TelegramCore/Sources/SyncCore/SyncCore_ProxySettings.swift
 @@ -128,6 +128,8 @@ public struct ProxySettings: Codable, Equatable {
@@ -855,7 +881,7 @@ index 3fda88e0ed..de36c5a7b0 100644
          } else {
              return nil
 diff --git a/submodules/TelegramCore/Sources/SyncCore/SyncCore_StandaloneAccountTransaction.swift b/submodules/TelegramCore/Sources/SyncCore/SyncCore_StandaloneAccountTransaction.swift
-index 43ff5971bb..0414856a03 100644
+index 43ff5971bb9eb8a142f7f8d826ecbd060cd6386e..0414856a03b3a42b44f548854fabb90948ce3a18 100644
 --- a/submodules/TelegramCore/Sources/SyncCore/SyncCore_StandaloneAccountTransaction.swift
 +++ b/submodules/TelegramCore/Sources/SyncCore/SyncCore_StandaloneAccountTransaction.swift
 @@ -163,6 +163,8 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
@@ -868,7 +894,7 @@ index 43ff5971bb..0414856a03 100644
              for attribute in previous {
                  if let attribute = attribute as? AudioTranscriptionMessageAttribute {
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Data/PeersData.swift b/submodules/TelegramCore/Sources/TelegramEngine/Data/PeersData.swift
-index 967786ba07..4171c32ccc 100644
+index 967786ba07b7fe3bcfc83867bad1eef3484e363d..4171c32ccc57aaaa46fe29cbb32583fcedc42c98 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Data/PeersData.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Data/PeersData.swift
 @@ -2391,6 +2391,8 @@ public extension TelegramEngine.EngineData.Item {
@@ -881,7 +907,7 @@ index 967786ba07..4171c32ccc 100644
                      return cachedPeerData.flags.contains(.copyProtectionEnabled)
                  } else if let group = peer as? TelegramGroup {
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift
-index 9a03eaba5a..cc0190c1d0 100644
+index 9a03eaba5a64f286c3a8d756485ff153b16c22fd..cc0190c1d06f7d87f7ab7b0fb7716b8d2af9d9fe 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift
 @@ -116,7 +116,7 @@ func _internal_applyMaxReadIndexInteractively(transaction: Transaction, stateMan
@@ -903,7 +929,7 @@ index 9a03eaba5a..cc0190c1d0 100644
                              var storeForwardInfo: StoreMessageForwardInfo?
                              if let forwardInfo = currentMessage.forwardInfo {
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift
-index b69968fdc0..2e4c4d57c0 100644
+index a80d202743d4116ce9c8376e9fd35c15fcd16614..88e54865425b560d3d8dd6f8bcc967b8ece19bff 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessagesInteractively.swift
 @@ -171,7 +171,8 @@ func deleteMessagesInteractively(transaction: Transaction, stateManager: Account
@@ -917,7 +943,7 @@ index b69968fdc0..2e4c4d57c0 100644
      stateManager?.notifyDeletedMessages(messageIds: messageIds.map(\.messageId))
      
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift
-index 5180a009d7..dd6f423e31 100644
+index 5180a009d786fe348801e2bb39852b0fc9b79b7c..dd6f423e31de56292aa92b69b58f3da94c822463 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift
 @@ -5,7 +5,10 @@ import SwiftSignalKit
@@ -978,7 +1004,7 @@ index 5180a009d7..dd6f423e31 100644
                      updateMessage = true
                      
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
-index 1974dcae74..d9c2c6c37d 100644
+index 1974dcae7435c84b4b46af140be9bcb3b8c56cb6..d9c2c6c37d0800c5c37b2e16f2ac2408f219ef70 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
 @@ -2123,6 +2123,8 @@ func _internal_markStoryAsSeen(account: Account, peerId: PeerId, id: Int32, asPi
@@ -991,7 +1017,7 @@ index 1974dcae74..d9c2c6c37d 100644
              |> `catch` { _ -> Signal<Api.Bool, NoError> in
                  return .single(.boolFalse)
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
-index 998ef86d71..0483930a97 100644
+index 44970f5df56fd13d799621823befa51a8001da16..4d19de2382f35a49d72f9675050db5d2ad863416 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
 @@ -286,7 +286,8 @@ public extension TelegramEngine {
@@ -1014,7 +1040,7 @@ index 998ef86d71..0483930a97 100644
                  return transaction.getPeer(peerId).flatMap { apiInputPeer($0, sourceMessageId: via, transaction: transaction) }
              }
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Translate.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Translate.swift
-index d26037854f..7fab404d21 100644
+index b1d857b23e1e3bbf1f178d6c81c4da55b1874ad7..213b78dbb6fc98817ec6df7b3398b871e0110fd5 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Translate.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Translate.swift
 @@ -30,6 +30,8 @@ public enum TranslationTone: String {
@@ -1054,7 +1080,7 @@ index d26037854f..7fab404d21 100644
      var translateToLang: String?
      var changeTone: Api.InputAiComposeTone?
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Payments/StarGifts.swift b/submodules/TelegramCore/Sources/TelegramEngine/Payments/StarGifts.swift
-index 0dd0434d65..510643e92d 100644
+index 766a154b59398d25ce84222bc79caec5a6028c2e..ec89d533c7f45f1de732ef0cf7d1bb4de76015de 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Payments/StarGifts.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Payments/StarGifts.swift
 @@ -2225,6 +2225,7 @@ private final class ProfileGiftsContextImpl {
@@ -1129,7 +1155,7 @@ index 0dd0434d65..510643e92d 100644
          self.stateValue.set(.single(state))
      }
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Payments/Stars.swift b/submodules/TelegramCore/Sources/TelegramEngine/Payments/Stars.swift
-index f7ed35f175..2bd2c9c380 100644
+index fca471da45e83090401a8fd918b6c597a87078bb..426f0fddff87dca7188fcb9cceff7a10be9f0b69 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Payments/Stars.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Payments/Stars.swift
 @@ -567,6 +567,7 @@ private final class StarsContextImpl {
@@ -1177,7 +1203,7 @@ index f7ed35f175..2bd2c9c380 100644
          return state
      }
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Peers/RecentlySearchedPeerIds.swift b/submodules/TelegramCore/Sources/TelegramEngine/Peers/RecentlySearchedPeerIds.swift
-index 6c77d2c4c3..a62e64c5d7 100644
+index 6c77d2c4c3df98da34fd76c1b362ddba2a5864cf..a62e64c5d780d32fec66c8b71bb11bb3b4f4db95 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Peers/RecentlySearchedPeerIds.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Peers/RecentlySearchedPeerIds.swift
 @@ -6,7 +6,8 @@ import SwiftSignalKit
@@ -1201,7 +1227,7 @@ index 6c77d2c4c3..a62e64c5d7 100644
                      }
                      return .complete()
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift b/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift
-index d8888d6e01..4688702b8f 100644
+index d8888d6e01bceaaa0d0254ecabcb42b019c9f061..4688702b8f7cbac019776bedd5ab140048e94342 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift
 @@ -1525,7 +1525,8 @@ public extension TelegramEngine {
@@ -1215,7 +1241,7 @@ index d8888d6e01..4688702b8f 100644
                      var limit = 5
                      let appConfiguration: AppConfiguration = transaction.getPreferencesEntry(key: PreferencesKeys.appConfiguration)?.get(AppConfiguration.self) ?? AppConfiguration.defaultValue
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Peers/TogglePeerChatPinned.swift b/submodules/TelegramCore/Sources/TelegramEngine/Peers/TogglePeerChatPinned.swift
-index aa11e5220c..5dc648700b 100644
+index aa11e5220c1df03c60f72bf74d9bb43c0df72480..5dc648700b615c157556664589025f54b748d2eb 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Peers/TogglePeerChatPinned.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Peers/TogglePeerChatPinned.swift
 @@ -57,7 +57,8 @@ func _internal_toggleItemPinned(postbox: Postbox, accountPeerId: PeerId, locatio
@@ -1229,7 +1255,7 @@ index aa11e5220c..5dc648700b 100644
              } else {
                  if let index = itemIds.firstIndex(of: itemId) {
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Peers/UpdateCachedPeerData.swift b/submodules/TelegramCore/Sources/TelegramEngine/Peers/UpdateCachedPeerData.swift
-index 9f5454550e..b90b633d45 100644
+index 9f5454550e3c181399365518cedf87c0d13d219b..b90b633d451e5de612da3a7c66e3ebf3a3e37db6 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Peers/UpdateCachedPeerData.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Peers/UpdateCachedPeerData.swift
 @@ -981,7 +981,8 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
@@ -1243,7 +1269,7 @@ index 9f5454550e..b90b633d45 100644
                                                  })
                                                  if !resourceIds.isEmpty {
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Resources/CollectCacheUsageStats.swift b/submodules/TelegramCore/Sources/TelegramEngine/Resources/CollectCacheUsageStats.swift
-index b1a50cbceb..2eeddd60c3 100644
+index 40bba4c23dd7d39f4f9c364070903e6ef17a4049..45af3bbe0d0b0d30ac43566428d6306e78a9f517 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Resources/CollectCacheUsageStats.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Resources/CollectCacheUsageStats.swift
 @@ -287,7 +287,7 @@ func _internal_renderStorageUsageStatsMessages(account: Account, stats: StorageU
@@ -1265,7 +1291,7 @@ index b1a50cbceb..2eeddd60c3 100644
                              } else {
                                  messageIsHidden[id] = false
 diff --git a/submodules/TelegramCore/Sources/Utils/CanSendMessagesToPeer.swift b/submodules/TelegramCore/Sources/Utils/CanSendMessagesToPeer.swift
-index 4705591cce..cc6233b6c4 100644
+index 4705591cce8244d3b913bf9d226bb5d9951273e6..cc6233b6c468f3dd4d632456965d59dd1ddb4212 100644
 --- a/submodules/TelegramCore/Sources/Utils/CanSendMessagesToPeer.swift
 +++ b/submodules/TelegramCore/Sources/Utils/CanSendMessagesToPeer.swift
 @@ -7,6 +7,8 @@ private final class LinkHelperClass: NSObject {
@@ -1278,7 +1304,7 @@ index 4705591cce..cc6233b6c4 100644
          return false
      }
 diff --git a/submodules/TelegramCore/Sources/Utils/MessageUtils.swift b/submodules/TelegramCore/Sources/Utils/MessageUtils.swift
-index 01bec102c6..184afc27e9 100644
+index 01bec102c62b823a0e6196cfe8c1b079c10d1211..184afc27e9a0b3578eb5186203f80304ace5a4c9 100644
 --- a/submodules/TelegramCore/Sources/Utils/MessageUtils.swift
 +++ b/submodules/TelegramCore/Sources/Utils/MessageUtils.swift
 @@ -560,6 +560,8 @@ public extension Message {
@@ -1291,7 +1317,7 @@ index 01bec102c6..184afc27e9 100644
              return true
          } else if let group = self.peers[self.id.peerId] as? TelegramGroup, group.flags.contains(.copyProtectionEnabled) {
 diff --git a/submodules/TelegramCore/Sources/Utils/PeerUtils.swift b/submodules/TelegramCore/Sources/Utils/PeerUtils.swift
-index ef64c4b825..20c8a09c39 100644
+index ef64c4b825107a1b7c551665683457bb653799b1..20c8a09c396d41372c1ea29a3062dff9de59e6d6 100644
 --- a/submodules/TelegramCore/Sources/Utils/PeerUtils.swift
 +++ b/submodules/TelegramCore/Sources/Utils/PeerUtils.swift
 @@ -38,6 +38,8 @@ public extension Peer {

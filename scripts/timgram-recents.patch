@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramCore/Sources/Authorization.swift b/submodules/TelegramCore/Sources/Authorization.swift
-index 96c133604e..0d77c44215 100644
+index 91a5afa865e05452250369a24d60e90f51b99274..3bae4cbeea2d05d1fe91e5fdd15a54a588d511d9 100644
 --- a/submodules/TelegramCore/Sources/Authorization.swift
 +++ b/submodules/TelegramCore/Sources/Authorization.swift
 @@ -90,7 +90,8 @@ func storeFutureLoginToken(accountManager: AccountManager<TelegramAccountManager
@@ -37,11 +37,11 @@ index 96c133604e..0d77c44215 100644
              guard let stringData = string.data(using: .utf8) else {
                  return nil
 diff --git a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
-index 5244f7b51f..2ef0651f4c 100644
+index 4725b3f7fd799dd19ed11473127f4729c8d4962c..295c8aa8133e6e6252eaf237c0bd1c32a7284c60 100644
 --- a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
 +++ b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
-@@ -5,6 +5,9 @@ internal import TelegramApi
- import MtProtoKit
+@@ -6,6 +6,9 @@ internal import TelegramApi
+ import NetworkPrimitives
  import EncryptionProvider
  
 +// TIMGRAM: notify the Mac picker of committed sends from other sessions by ID only.

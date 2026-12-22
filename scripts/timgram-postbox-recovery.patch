@@ -1,5 +1,5 @@
 diff --git a/submodules/Postbox/Sources/PeerMergedOperationLogView.swift b/submodules/Postbox/Sources/PeerMergedOperationLogView.swift
-index 8912d2c830..c1dda8372f 100644
+index 8912d2c830a02d0b9ace52cc9653ad1d7b93e599..c1dda8372f1b99ffc21c196d449b1a2f273e3d64 100644
 --- a/submodules/Postbox/Sources/PeerMergedOperationLogView.swift
 +++ b/submodules/Postbox/Sources/PeerMergedOperationLogView.swift
 @@ -44,84 +44,38 @@ final class MutablePeerMergedOperationLogView {
@@ -109,7 +109,7 @@ index 8912d2c830..c1dda8372f 100644
          }
          
 diff --git a/submodules/Postbox/Sources/PeerOperationLogTable.swift b/submodules/Postbox/Sources/PeerOperationLogTable.swift
-index 34e828b4c9..40b694285f 100644
+index 34e828b4c9309b30b1fd7346c029a975cc4b7194..40b694285fce3f8f2f14837d04ff4fd7e6a572f5 100644
 --- a/submodules/Postbox/Sources/PeerOperationLogTable.swift
 +++ b/submodules/Postbox/Sources/PeerOperationLogTable.swift
 @@ -255,39 +255,40 @@ final class PeerOperationLogTable: Table {
@@ -179,7 +179,7 @@ index 34e828b4c9..40b694285f 100644
              if let entry = parseEntry(peerId: peerId, tag: tag, tagLocalIndex: key.getInt32(9), value) {
 diff --git a/submodules/Postbox/Tests/PeerMergedOperationLogViewTests.swift b/submodules/Postbox/Tests/PeerMergedOperationLogViewTests.swift
 new file mode 100644
-index 0000000000..9a9ebdf17c
+index 0000000000000000000000000000000000000000..9a9ebdf17cb39a3db18d6f24efbc0e8465d8a39f
 --- /dev/null
 +++ b/submodules/Postbox/Tests/PeerMergedOperationLogViewTests.swift
 @@ -0,0 +1,197 @@
