@@ -23,6 +23,7 @@ final class ChatLoomHistoryRowMotionTests: XCTestCase {
                 "text": .list([.record(["text": .string("Message")])]), "tx": .int(60), "ty": .int(8),
                 "time": .list([.record(["text": .string("12:00")])]), "dx": .int(120), "dy": .int(revision == 1 ? 16 : 46)
             ]
+            if revision == 5 { rec["gga"] = .double(0.5) } // TIMGRAM: kept by anti-delete
             if key == shareKey { rec["chrome"] = .record(["share": .record(["n": .string("share"), "w": .int(20), "h": .int(20), "x": .int(150), "y": .int(10)])]) }
             return .record(rec)
         }
@@ -62,6 +63,29 @@ final class ChatLoomHistoryRowMotionTests: XCTestCase {
             XCTAssertTrue(anim.isAdditive && anim.duration == 0.2 && anim.timingFunction == CAMediaTimingFunction(name: .easeOut) && layer.animation(forKey: LoomRowMotion.boundsKey) == nil, file: file, line: line)
             XCTAssertEqual(abs(try XCTUnwrap((anim.fromValue as? NSValue)?.pointValue.y, file: file, line: line)), delta, accuracy: 0.5, file: file, line: line)
         }
+    }
+
+    // TIMGRAM: only a message kept by anti-delete is faded, and no row gets a layer of its own for it.
+    func testOnlyDeletedMessagesAreFaded() throws {
+        let view = try makeDrawnHistory(), root = try XCTUnwrap(view.layer)
+        func shownOpacity(_ id: Int) throws -> [Float] {
+            let target = try XCTUnwrap(targets(view, root: root, presented: false)[AnyHashable(id)])
+            XCTAssertTrue(target.isLayerless && !target.layers.isEmpty)
+            return target.layers.map { layer in
+                var value: Float = 1, next: CALayer? = layer
+                while let current = next, current !== root { value *= current.opacity; next = current.superlayer }
+                return value
+            }
+        }
+        func mark(_ id: Int, revision: Int) {
+            XCTAssertTrue(view.runtime.applyListOps("rows", [.update(key: .int(id), record: row(id, revision: revision), at: id - 1)])); view.updateNow()
+        }
+        for id in 3 ... 5 { XCTAssertTrue(try shownOpacity(id).allSatisfy { $0 == 1 }) }
+        mark(4, revision: 5)
+        XCTAssertTrue(try shownOpacity(4).contains { abs($0 - 0.5) < 0.01 })
+        for id in [3, 5] { XCTAssertTrue(try shownOpacity(id).allSatisfy { $0 == 1 }) }
+        mark(4, revision: 1)
+        XCTAssertTrue(try shownOpacity(4).allSatisfy { $0 == 1 })
     }
 
     func testKeyedSendAnchoredMotionGlideExclusionAndFollowGlide() throws {
