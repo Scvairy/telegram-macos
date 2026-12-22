@@ -71,3 +71,18 @@ test "Empty and reading space heights follow the current facts" {
     handle("spacing", args: [["bubbled": true, "m": ["bubbleEmptySpacerHeight": 11, "plainEmptySpacerHeight": 20]]])
     expect(state("spec").height == 11)
 }
+
+test "A held unread bar keeps its action whole, in accent, and stacks it when the chat is narrow" {
+    handle("unreadRow", args: [["w": 400, "h": 32, "text": "Unread messages.\nTap to read", "ink": "#808080", "accent": "#3080ff",
+        "m": ["historyHeaderFont": 13, "unreadHorizontalInset": 10, "unreadVerticalInset": 6, "unreadRadius": 10]]])
+    expect(count(state("spec").layers) == 3 && state("spec").layers[1].text == "Unread messages." && state("spec").layers[2].text == "Tap to read")
+    expect(state("spec").layers[1].c == "#808080" && state("spec").layers[2].c == "#3080ff")
+    expect(state("spec").layers[1].y == state("spec").layers[2].y && state("spec").layers[1].y > 6 && state("spec").layers[2].x > state("spec").layers[1].x + 60)
+    handle("heldHeight", args: [["w": 400, "h": 32, "text": "Unread messages.\nTap to read", "m": ["historyHeaderFont": 13, "unreadHorizontalInset": 10, "unreadVerticalInset": 6]]])
+    expect(state("spec").height == 32)
+    handle("heldHeight", args: [["w": 150, "h": 32, "text": "Unread messages.\nTap to read", "m": ["historyHeaderFont": 13, "unreadHorizontalInset": 10, "unreadVerticalInset": 6]]])
+    expect(state("spec").height > 45)
+    handle("unreadRow", args: [["w": 150, "h": 54, "text": "Unread messages.\nTap to read", "ink": "#808080", "accent": "#3080ff",
+        "m": ["historyHeaderFont": 13, "unreadHorizontalInset": 10, "unreadVerticalInset": 6, "unreadRadius": 10]]])
+    expect(state("spec").layers[2].y > state("spec").layers[1].y && state("spec").layers[2].x > state("spec").layers[1].x)
+}

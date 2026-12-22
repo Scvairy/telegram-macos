@@ -62,6 +62,37 @@ on measure(h) {
     spec = [...measureHeader(h), "kind": h.kind, "text": h.text, "detail": h.detail]
 }
 
+// TIMGRAM: the held bar's second line is its action. Both share one line while they fit, so resizing never splits the action.
+func heldText(h, m) {
+    let parts = split(h.text, "\n")
+    let inline = headerSize(text.measure(join(parts, " "), m.historyHeaderFont))
+    let column = separatorColumn(["w": h.w], ["column": m.historyColumn, "wideWidth": m.historyWideWidth])
+    let available = column - 2 * (m.unreadHorizontalInset + (h.vertical ? abs(m.serviceVerticalTopicOffset) : 0))
+    return ["lead": parts[0], "action": parts[1], "leadSize": headerSize(text.measure(parts[0], m.historyHeaderFont)),
+        "actionSize": headerSize(text.measure(parts[1], m.historyHeaderFont)), "inline": inline, "stacked": inline.w > available]
+}
+
+func heldHeight(held, m, height) = held.stacked ? max(height, ceil(held.leadSize.h + held.actionSize.h) + m.unreadVerticalInset * 2 + 10) : height
+
+on heldHeight(h) { spec = ["height": heldHeight(heldText(h, h.m), h.m, h.h)] }
+
+func heldRow(h, m) {
+    let held = heldText(h, m)
+    let size = held.stacked ? ["w": max(held.leadSize.w, held.actionSize.w), "h": held.leadSize.h + held.actionSize.h] : held.inline
+    let row = ["w": h.w, "h": h.h, "text": size, "offset": h.vertical ? m.serviceVerticalTopicOffset : 0]
+    let box = unreadLayout(row, ["column": m.historyColumn, "wideWidth": m.historyWideWidth, "x": m.unreadHorizontalInset, "y": m.unreadVerticalInset])
+    let b = box.background
+    let x = box.text[0]
+    let y = box.text[1]
+    let lead = held.stacked ? round((size.w - held.leadSize.w) / 2) : 0
+    let action = held.stacked ? round((size.w - held.actionSize.w) / 2) : size.w - held.actionSize.w
+    return b[2] <= 0 || b[3] <= 0 ? nil : ["layers": [
+        ["k": "fill.0", "t": "fill", "x": b[0], "y": b[1], "w": b[2], "h": b[3], "r": m.unreadRadius, "c": h.fill],
+        ["k": "text.u", "t": "label", "x": x + lead, "y": y, "font": m.historyHeaderFont, "c": h.ink, "text": held.lead],
+        ["k": "text.a", "t": "label", "x": x + action, "y": held.stacked ? y + held.leadSize.h : y, "font": m.historyHeaderFont, "c": h.accent, "text": held.action]
+    ]]
+}
+
 func unreadRow(h, m) {
     let size = headerSize(text.measure(h.text, m.historyHeaderFont))
     let row = ["w": h.w, "h": h.h, "text": size, "offset": h.vertical ? m.serviceVerticalTopicOffset : 0]
@@ -73,6 +104,6 @@ func unreadRow(h, m) {
     ]]
 }
 
-on unreadRow(h) { spec = unreadRow(h, h.m) }
+on unreadRow(h) { spec = contains(h.text, "\n") ? heldRow(h, h.m) : unreadRow(h, h.m) }
 
 Spacer()
