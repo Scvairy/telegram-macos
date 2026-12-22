@@ -301,6 +301,18 @@ test "Contact folder choices reflect current membership and dispatch the selecte
     expectCall("ui.request", args: [["headerFolderPick", 1]], count: 1)
 }
 
+test "A group lists its folders in More without contact rows and keeps the other picks in place" {
+    scenario("contact-folders")
+    set(headerPresentation: [:], rows: [], header: ["profile": true, "actions": ["buttons": [["action": "more", "subItems": [["action": "addMembers", "text": "Add"], ["action": "folder", "text": "Folder"], ["action": "leave", "text": "Leave", "destruct": true]]]]]])
+    expect(headerActionMenu(headerFolderItems(header.actions.buttons[0].subItems, []))[1].enabled == false)
+    handle("refreshHeaderFolders")
+    expectCall("ui.request", args: [["headerFolders"]], count: 1)
+    handle("headerMore", args: [0])
+    expect(count(headerMenuItems) == 3 && headerActionMenu(headerMenuItems)[1].items[1].checked && !headerActionMenu(headerMenuItems)[1].items[0].checked)
+    handle("headerPick", args: [2])
+    expectCall("ui.request", args: [["headerPick", 2]], count: 1)
+}
+
 test "Header columns stay centered and route taps and the destructive menu by their original indices" {
     set(headerPresentation: [:])
     set(rows: [["id": 1, "media": "peerinfo-row:1", "height": 320]], header: [

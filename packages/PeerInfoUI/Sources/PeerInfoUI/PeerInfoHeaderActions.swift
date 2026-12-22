@@ -58,7 +58,12 @@ func peerInfoHeaderActions<Context: AccountContextProtocol>(
     let contactMenu = directory && other && bot == nil && peerView.peerIsContact && peerView.peerId == user?.id
     let chatMenu = directory && threadId == nil && (group != nil || channel?.isMonoForum == false)
     let canExport = (contactMenu || chatMenu) && FeatureHiddenChatsHooks.context(for: context.account).current.allowsActivity(from: peerView.peerId) && peer.map { ChatNavigationHooks.shared.canExportChat($0, peerView.cachedData) } == true
+    // TIMGRAM: the folder submenu, for every chat but the contacts whose own menu already has it.
+    let joined = group?.membership == .Member || channel?.participationStatus == .member
+    let folderMenu = !contactMenu && threadId == nil && other && channel?.isMonoForum != true
+        && peerId.namespace != Namespaces.Peer.SecretChat && (user.map { !$0.isDeleted } ?? joined)
     let facts: LoomRecord = [
+        "folder": .bool(folderMenu),
         "editStories": .bool(channel?.adminRights?.rights.contains(.canEditStories) == true), "direct": .bool(access?.canManageDirect == true),
         "revenue": .bool(cachedChannel?.flags.contains(.canViewRevenue) == true || cachedChannel?.flags.contains(.canViewStarsRevenue) == true),
         "postStories": .bool(channel?.adminRights?.rights.contains(.canPostStories) == true),
@@ -146,6 +151,7 @@ func peerInfoHeaderActions<Context: AccountContextProtocol>(
     }
     func composite(_ id: String) -> (() -> Void)? {
         switch id {
+        case "folder": return {}
         case "autoDelete": return { LoomScreens.open("settings.chatautodelete", context: context, state: ["onlyDelete": .bool(true), "peerId": .string(String(peerId.toInt64()))], presentation: .modal) }
         case "exportHistory": return peer.map { peer in { ChatNavigationHooks.shared.showChatExport(context, peer) } }
         case "reportUser": return user.flatMap { user in userArguments.map { a in { a.reportUser(user) } } }
@@ -196,7 +202,7 @@ func peerInfoHeaderActions<Context: AccountContextProtocol>(
     guard runtime.handle("buttons", [.record(input)]), case let .record(result)? = runtime.value(of: "result") else { return .empty }
     var buttons: [LoomRecord] = []
     for case let .record(button) in result["buttons"]?.asList ?? [] { buttons.append(button) }
-    let folderSignal: Signal<[PeerFolderChoice], NoError>? = contactMenu ? user.flatMap { AppActions.perform(.featurePeerFolders, context, $0) } : nil
+    let folderSignal: Signal<[PeerFolderChoice], NoError>? = contactMenu || folderMenu ? peer.flatMap { AppActions.perform(.featurePeerFolders, context, $0) } : nil
     let folders: ((@escaping ([PeerInfoHeaderFolder]) -> Void) -> Void)? = folderSignal.map { signal in
         { reply in _ = (signal |> deliverOnMainQueue).start(next: reply) }
     }

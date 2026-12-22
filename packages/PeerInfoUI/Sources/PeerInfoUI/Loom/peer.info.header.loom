@@ -79,14 +79,19 @@ func headerMenuRows(subItems) = map(subItems, (item, index) => ["id": index, "ti
 
 func headerTimerSection(items, rows) = count(rows) > 1 && first(items).action == "autoDelete" ? [first(rows), ["separator": true]] + slice(rows, 1) : rows
 
-func headerContactMenu(items) {
-    let rows = map(headerMenuRows(items), (r, i) => items[i].action != "folder" ? r : [...r, "items": map(items[i].choices, (folder, j) =>
+// TIMGRAM: shared by the contact menu and the menus of groups, channels, bots and other users.
+func headerFolderRows(items) = map(headerMenuRows(items), (r, i) => items[i].action != "folder" ? r
+    : count(items[i].choices ?? []) == 0 ? [...r, "enabled": false]
+    : [...r, "items": map(items[i].choices, (folder, j) =>
         ["id": ["folder": j], "title": folder.title, "checked": folder.included, "enabled": folder.enabled])])
-    return headerTimerSection(items, rows)
-}
+
+func headerFolderItems(items, choices) = map(items, (item, i) => item.action == "folder" && item.choices == nil
+    ? [...item, "choices": choices ?? [], "pick": item.pick ?? i] : item)
+
+func headerContactMenu(items) = headerTimerSection(items, headerFolderRows(items))
 
 func headerActionMenu(subItems) {
-    let rows = headerMenuRows(subItems)
+    let rows = headerFolderRows(subItems)
     let separator = findIndex(subItems, item => item.destruct)
     return first(subItems).chatMenu == true ? headerTimerSection(subItems, rows)
         : separator < 0 ? rows : slice(rows, 0, separator) + [["separator": true]] + slice(rows, separator)
@@ -118,6 +123,7 @@ component HeaderActionButtons(buttons, busy = "", pending = -1) {
                     .onTap { emit("headerMore", b.index) }
                     .onMenu { emit("headerMore", b.index) }
                     .onLongPress { emit("headerMore", b.index) }
+                    .onHover { if hovering { emit("refreshHeaderFolders") } }
                     .id("peerHeader:action:" + b.id)
             }
         }

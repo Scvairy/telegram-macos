@@ -73,10 +73,10 @@ func allowHeaderTranslate(d) = d.translationHidden && d.translateChats && !d.thr
 
 func headerActionDestructive(id) = contains(["blockUser", "blockBot", "leave", "deleteGroup"], id)
 
-func addTranslation(commands) {
+func insertCommand(commands, id) {
     let first = findIndex(commands, command => headerActionDestructive(command))
-    return first == nil || first < 0 ? commands + ["translate"]
-        : slice(commands, 0, first) + ["translate"] + slice(commands, first, count(commands))
+    return first == nil || first < 0 ? commands + [id]
+        : slice(commands, 0, first) + [id] + slice(commands, first, count(commands))
 }
 
 func headerActionStyle(title, icon, animation, analytics) =
@@ -131,6 +131,7 @@ func headerActionFor(d, id, muted, animateUnmute) {
         : id == "discussion" ? headerActionStyle(l10n("PeerInfo.Action.Discussion"), "message", "menu_show_message", nil)
         : id == "shareChannel" || id == "shareTopic" ? headerActionStyle(l10n("PeerInfo.Action.Share"), "share", "menu_share", "share")
         : id == "translate" ? headerActionStyle(l10n("PeerInfo.Translate"), "translate", "menu_translate", nil)
+        : id == "folder" ? headerActionStyle(l10n("ChatList.Filter.AddToFolder"), "more", "menu_folder_add", nil)
         : id == "search" ? headerActionStyle(l10n("Context.Menu.Search"), "search", "menu_search", nil)
         : nil
     return [...style, "id": id, "destruct": headerActionDestructive(id), "targetBlocked": !d.blocked]
@@ -149,6 +150,7 @@ func chatMenuCommands(d) = visibleCommands([
     d.broadcast && d.discussion ? "discussion" : nil,
     d.broadcast && d.monoforum && (d.direct || d.creator) ? "monoforum" : nil,
     d.canExport ? "exportHistory" : nil,
+    d.folder == true ? "folder" : nil,
     (d.report || d.admin || d.trustedAdmin) && !d.creator ? "report" : nil,
     d.channel && d.member ? "leave" : nil
 ])
@@ -171,7 +173,9 @@ func headerCommands(d) {
     let account = d.directory == true && d.selfView == true && d.user && !d.thread && d.sidebar != true
     let peers = account ? ["setAccountPhoto", "addStory", "editInfo"] : user ? userCommands(d) : group ? groupCommands(d) : channel ? broadcastCommands(d) : topic ? ["mute", "shareTopic"] : []
     let muted = topic ? d.topicMuted : d.muted ?? false
-    let commands = allowHeaderTranslate(d) ? addTranslation(peers) : peers
+    let translated = allowHeaderTranslate(d) ? insertCommand(peers, "translate") : peers
+    // TIMGRAM: any chat can be added to folders and removed from them on its info page.
+    let commands = d.folder == true && !topic && !account ? insertCommand(translated, "folder") : translated
     let search = d.profile && d.other && (d.openedFromChat || d.group || d.channel)
     let desktop = d.directory && (group || channel) && !d.thread && !d.mono
     let priority = ["joinChannel", "mute", "addStory", "discussion", "manage", "liveStream", "channelVoiceChat", "basicVoiceChat", "giftChannel", "report", "leave"]
@@ -179,9 +183,13 @@ func headerCommands(d) {
     let sideActions = filter(desktop ? priority : sideOrder, id => contains(commands, id))
     let tiles = slice(sideActions, 0, min(3, count(sideActions)))
     let menu = desktop && d.sidebar != true ? chatMenuCommands(d) : []
-    let visible = d.sidebar == true ? tiles : desktop ? tiles + filter(menu, id => !contains(tiles, id)) : search ? commands + ["search"] : commands
+    // TIMGRAM: the narrow side panel keeps three tiles, the last one becomes More with the folders.
+    let sideMenu = d.sidebar == true && desktop && d.folder == true
+    let sideTiles = min(2, count(tiles))
+    let visible = sideMenu ? tiles + ["folder"] : d.sidebar == true ? tiles : desktop ? tiles + filter(menu, id => !contains(tiles, id)) : search ? commands + ["search"] : commands
     let actions = map(visible, id => headerActionFor(d, id, muted, group || channel))
-    let order = account || d.sidebar == true ? ["primary": range(count(actions)), "menu": []]
+    let order = sideMenu ? ["primary": range(sideTiles), "menu": [count(tiles)] + range(sideTiles, count(tiles))]
+        : account || d.sidebar == true ? ["primary": range(count(actions)), "menu": []]
         : desktop ? ["primary": range(count(tiles)), "menu": map(menu, id => findIndex(visible, item => item == id))]
         : actionOrder([...d, "keys": map(actions, action => action.animation)])
     return ["desktop": desktop, "broadcast": d.broadcast, "actions": actions, "order": order, "muted": muted, "more": l10n("PeerInfo.Action.More")]

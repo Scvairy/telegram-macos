@@ -248,3 +248,28 @@ test "Supergroup admin can edit archived stories without post rights" {
     expect(result.buttons[3].subItems[2].action == "boostStats" && result.buttons[3].subItems[3].action == "archiveStories")
     expect(result.buttons[3].subItems[4].text == "Manage group" && result.buttons[3].subItems[5].text == "Leave group")
 }
+
+test "Every chat offers its folders in More, also when all other actions fit" {
+    handle("commands", args: [["profile": true, "other": true, "group": true, "groupArguments": true, "member": true, "muted": true, "band": 431, "folder": true]])
+    expect([result.actions[0].id, result.actions[1].id, result.actions[2].id] == ["mute", "folder", "leave"])
+    expect(contains(result.order.menu, 1) && !contains(result.order.primary, 1))
+    handle("commands", args: [["group": true, "groupArguments": true, "member": true, "muted": true, "width": 417, "folder": true]])
+    expect(!contains(result.order.primary, 1) && contains(result.order.menu, 1))
+    handle("commands", args: [["broadcast": true, "channelArguments": true, "member": true, "profile": true, "other": true, "band": 431, "folder": true]])
+    expect(count(where(result.actions, "id", "folder")) == 1)
+    handle("commands", args: [["user": true, "userArguments": true, "other": true, "bot": true, "cached": true, "folder": true]])
+    expect(count(where(result.actions, "id", "folder")) == 1)
+    handle("commands", args: [["topicData": true, "folder": true]])
+    expect(count(where(result.actions, "id", "folder")) == 0)
+    handle("commands", args: [["directory": true, "profile": true, "channel": true, "supergroup": true, "groupArguments": true, "member": true, "muted": false, "folder": true]])
+    expect(count(where(result.actions, "id", "folder")) == 1)
+    handle("buttons", args: [["plan": result, "profile": true, "runnable": ["mute", "folder", "leave"]]])
+    expect(result.buttons[count(result.buttons) - 1].subItems[0].action == "folder")
+}
+
+test "The side panel swaps its third tile for More when the chat has folders" {
+    handle("commands", args: [["directory": true, "sidebar": true, "profile": true, "channel": true, "supergroup": true, "groupArguments": true, "member": true, "manageable": true, "muted": false, "folder": true]])
+    handle("buttons", args: [["plan": result, "profile": true, "runnable": ["mute", "manage", "leave", "folder"]]])
+    expect([result.buttons[0].action, result.buttons[1].action, result.buttons[2].action] == ["mute", "manage", "more"])
+    expect(count(result.buttons[2].subItems) == 2 && result.buttons[2].subItems[0].action == "folder" && result.buttons[2].subItems[1].action == "leave")
+}
