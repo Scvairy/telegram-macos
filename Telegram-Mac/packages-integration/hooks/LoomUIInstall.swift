@@ -508,7 +508,8 @@ private func renderLoomCustomImage(_ name: String, presentation: TelegramPresent
     case "icon.widgetCarouselPrevious": return TelegramThemeHooks.shared.image(.iconGeneralNext).precomposed(colors.text, flipHorizontal: true)
     case "icon.quickSwitcherAddAccountActive": return loomUprightImage(TelegramThemeHooks.shared.image(.iconAccountAddAccount).precomposed(colors.underSelectedColor, flipVertical: true))
     case "icon.affiliateLinkBadge": return TelegramThemeHooks.shared.image(.iconAffiliateLinkSmallBadge).cgImage(scale: System.backingScale)
-    case "icon.dictator", "icon.dictator:installed": return DictatorArtwork.icon(size: 20)
+    // TIMGRAM: the raw app icon is 1024px and overflowed its settings row.
+    case "icon.dictator", "icon.dictator:installed": return DictatorArtwork.settingsIcon(scale: System.backingScale)
     case "ai.logo": return AIAssistantArtwork.dictatorLogo(size: 84) ?? AIAssistantArtwork.badge(size: 84)
     case "icon.inviteLinkAccentGlyph": return TelegramThemeHooks.shared.image(.iconExportedInvitationLink).precomposed(colors.underSelectedColor.sRGB.lightness < 0.5 ? .black : .white)
     case "icon.passcodeTouchId": return LoomImage(icons[.passcodeTouchId], size: CGSize(width: 16, height: 16)).precomposed()
