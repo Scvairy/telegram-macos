@@ -1104,7 +1104,8 @@ component UnreadSeparator(layers, text = "", height = 0) {
     ZStack(alignment: .topLeading) {
         for l in layers key l.k {
             if l.t == "label" {
-                Text(text).font(size: l.font).color(l.c).lineLimit(1).offset(x: l.x, y: l.y)
+                // TIMGRAM: a held bar has two labels with their own text.
+                Text(l.text ?? text).font(size: l.font).color(l.c).lineLimit(1).offset(x: l.x, y: l.y)
             } else {
                 ServiceMessage(l: l)
             }
