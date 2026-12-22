@@ -25,6 +25,7 @@ struct ChatListFeed {
         let additionalSettings: AdditionalSettings
         let storyState: EngineStorySubscriptions?
         let suspiciousSession: [NewSessionReview]
+        let agentRequest: TimgramAgentRequest?
         let suggestions: [ServerProvidedSuggestion]
         let crashReportCard: ChatListCrashReportCard?
         let aiAssistant: ChatListAIAssistantItem?
@@ -63,7 +64,7 @@ struct ChatListFeed {
             appNotificationSettings(accountManager: context.sharedContext.accountManager),
             additionalSettings(accountManager: context.sharedContext.accountManager),
             storyState,
-            context.engine.chatListSessions(),
+            combineLatest(context.engine.chatListSessions(), ChatListFeed.agentRequest()),
             suggestions,
             birthdays,
             context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Birthday(id: context.peerId)),
@@ -73,11 +74,17 @@ struct ChatListFeed {
             PendingChatRemovals.get(context).hiddenPeerIds
         ) |> map { appearance, state, inAppSettings, additionalSettings, storyState, suspiciousSession, suggestionsPack, birthdays, myBirthday, missingBalanceState, appConfiguration, hasAuctionBids, pendingRemovals in
             RowInputs(appearance: appearance, state: state, inAppSettings: inAppSettings, additionalSettings: additionalSettings,
-                      storyState: storyState, suspiciousSession: suspiciousSession, suggestions: suggestionsPack.0,
+                      storyState: storyState, suspiciousSession: suspiciousSession.0, agentRequest: suspiciousSession.1, suggestions: suggestionsPack.0,
                       crashReportCard: suggestionsPack.1, aiAssistant: suggestionsPack.2, aiChats: suggestionsPack.3,
                       birthdays: birthdays, myBirthday: myBirthday, missingBalanceState: missingBalanceState,
                       appConfiguration: appConfiguration, hasAuctionBids: hasAuctionBids, simLimited: suggestionsPack.4?.limited == true, pendingRemovals: pendingRemovals)
         })
+    }
+
+    private static func agentRequest() -> Signal<TimgramAgentRequest?, NoError> {
+        return Signal { subscriber in
+            return ActionDisposable(action: TimgramAgentRequests.shared.observe { subscriber.putNext($0) })
+        } |> runOn(.mainQueue())
     }
 
     private func listUpdates(for filters: Signal<FilterData, NoError>) -> Signal<ListUpdate, NoError> {
@@ -185,7 +192,7 @@ struct ChatListFeed {
             }
             let freezeTime = inputs.appConfiguration.getGeneralValue("freeze_since_date", orElse: 0)
             let hiddenVisibility = HiddenChatsContext.context(for: context.account).current
-            let bannerKind = selectChatListBanner(
+            let selectedBanner = selectChatListBanner(
                 mode: mode, state: state, filter: filterData.filter, hasLater: update.list.hasLater,
                 hasSuspicious: !inputs.suspiciousSession.isEmpty, hasCrashReport: inputs.crashReportCard != nil,
                 suggestions: inputs.suggestions, hasMissingBalance: inputs.missingBalanceState.map { $0.balance.value > 0 && !$0.subscriptions.isEmpty } == true,
@@ -194,6 +201,9 @@ struct ChatListFeed {
                 hasFolderUpdates: folderUpdates != nil, hasAuctionBids: inputs.hasAuctionBids,
                 isPrivateHidden: hiddenVisibility.isPrivate, hiddenAddHintDismissed: hiddenVisibility.addHintDismissed,
                 shell: shell, empty: mapped.isEmpty, loading: update.list.isLoading, agents: showsOnlyAgents, simLimited: inputs.simLimited)
+            // TIMGRAM: an agent waits for the answer, so its question goes before every other card and in every folder.
+            let agentRequest = mode == .plain && state.splitState != .minimisize && state.forumPeer == nil && !update.list.hasLater ? inputs.agentRequest : nil
+            let bannerKind = agentRequest != nil ? .suspicious : selectedBanner
             switch shell.placeholder {
             case "empty": mapped.append(.empty(filterData.filter, mode, state.splitState, .init(state.forumPeer?.peer), hideContent: state.appear == .short))
             case "loading": mapped.append(.loading(filterData.filter))
@@ -204,7 +214,7 @@ struct ChatListFeed {
                     switch bannerKind {
                     case .hiddenChatsAdd: return .custom(ChatListBannerAction.hidden(context.account, shell.caption("hiddenChatsAdd")))
                     case .auction: return .auction
-                    case .suspicious: return inputs.suspiciousSession.first.map(UIChatListEntry.suspicious)
+                    case .suspicious: return agentRequest.map(UIChatListEntry.agentRequest) ?? inputs.suspiciousSession.first.map(UIChatListEntry.suspicious)
                     case .crashReport: return inputs.crashReportCard.map { .custom(ChatListBannerAction.crash($0)) }
                     case .buyStars:
                         guard let balance = inputs.missingBalanceState else { return nil }

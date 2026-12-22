@@ -103,7 +103,9 @@ on dismissNotice(row) {
 on closeBirthday(avatars) { account.dismissNotice(avatars == 0 ? "setupBirthday" : "todayBirthdays") }
 on bannerClose(id) { emit("dismissBanner", id) }
 on reviewLogin(row, accept) {
-    if row.reviewId != nil {
+    if row.request != nil {
+        emit("answerAgent", row.id, row.request.title + row.request.info, accept)
+    } else if row.reviewId != nil {
         session.review(row.reviewId, accept)
         if accept {
             ui.toast(l10n("NewSessionReview.Accept.Text"), l10n("NewSessionReview.Accept.Title"), ["tap": "openSessions"])
@@ -1059,7 +1061,7 @@ func sessionLayout(labels, width, scale) {
 }
 
 func sessionLayoutFor(row) {
-    let labels = ["title": l10n("NewSessionReview.Item.Title"), "info": l10n("NewSessionReview.Item.Text", row.device, row.location),
+    let labels = row.request ?? ["title": l10n("NewSessionReview.Item.Title"), "info": l10n("NewSessionReview.Item.Text", row.device, row.location),
                             "accept": l10n("NewSession.ItsMe"), "revoke": l10n("NewSession.IsntMe")]
     return viewportWidth > 40 ? sessionLayout(labels, viewportWidth, smoothText ? 1 : 2) : nil
 }
@@ -1087,15 +1089,15 @@ component ChatListSession(row) {
 component ChatListSessionFallback(row) {
     ZStack(alignment: .topLeading) {
         NewSessionNotice(fill: "card@0.4", stroke: "separator") {
-            Label(text: l10n("NewSessionReview.Item.Title"), role: .listMedium).textAlign(.center).fillWidth().padding(h: 10).margin(top: 10)
-            Label(text: l10n("NewSessionReview.Item.Text", row.device, row.location), role: .text, tone: .secondary).textAlign(.center).fillWidth().padding(h: 10).margin(top: 4)
+            Label(text: row.request.title ?? l10n("NewSessionReview.Item.Title"), role: .listMedium).textAlign(.center).fillWidth().padding(h: 10).margin(top: 10)
+            Label(text: row.request.info ?? l10n("NewSessionReview.Item.Text", row.device, row.location), role: .text, tone: .secondary).textAlign(.center).fillWidth().padding(h: 10).margin(top: 4)
             HStack(spacing: 0) {
-                HStack(spacing: 0) { TextButton(title: l10n("NewSession.ItsMe"), size: 13, weight: "medium", color: "accent", scale: 0.95).onTap { emit("reviewLogin", row, true) } }.justify(.center).pixelCenter("floor").fillWidth()
-                HStack(spacing: 0) { TextButton(title: l10n("NewSession.IsntMe"), size: 13, weight: "medium", color: "red", scale: 0.95).onTap { emit("reviewLogin", row, false) } }.justify(.center).pixelCenter("floor").fillWidth()
+                HStack(spacing: 0) { TextButton(title: row.request.accept ?? l10n("NewSession.ItsMe"), size: 13, weight: "medium", color: "accent", scale: 0.95).onTap { emit("reviewLogin", row, true) } }.justify(.center).pixelCenter("floor").fillWidth()
+                HStack(spacing: 0) { TextButton(title: row.request.revoke ?? l10n("NewSession.IsntMe"), size: 13, weight: "medium", color: "red", scale: 0.95).onTap { emit("reviewLogin", row, false) } }.justify(.center).pixelCenter("floor").fillWidth()
             }.fillWidth().margin(top: 10)
             Spacer()
         }.margin(leading: 5, top: 5, trailing: 5, bottom: 5).fillWidth().fillHeight()
-    }.frame(height: row.height).fillWidth().id(row.id).accessibility(l10n("NewSessionReview.Item.Title"))
+    }.frame(height: row.height).fillWidth().id(row.id).accessibility(row.request.title ?? l10n("NewSessionReview.Item.Title"))
 }
 
 component ChatListLoading(row, height) {

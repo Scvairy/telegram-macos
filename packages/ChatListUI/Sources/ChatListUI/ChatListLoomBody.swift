@@ -1,5 +1,6 @@
 import Foundation
 import FoundationUtils
+import InAppSettings
 import PlatformServices; import Colors
 import Postbox
 import TelegramCore
@@ -343,6 +344,10 @@ final class ChatListLoomBody {
             case ("newTopic", .empty): actions.createTopic()
             case let ("openBanner", .custom(banner)): banner.action()
             case let ("dismissBanner", .custom(banner)): banner.dismiss()
+            case let ("answerAgent", .agentRequest(request)):
+                // TIMGRAM: a card replaced after the click must not take the answer.
+                guard args.count == 3, args[1].asString == request.title + request.info else { return }
+                TimgramAgentRequests.shared.answer(request.id, args[2] == .bool(true) ? .accepted : .declined)
             case let ("openBanner", .sharedFolderUpdated(updates)): actions.applySharedFolderUpdates(updates)
             case let ("openBanner", .birthdays(peers)):
                 let view = self.screen.loomView, card = key + "-card"

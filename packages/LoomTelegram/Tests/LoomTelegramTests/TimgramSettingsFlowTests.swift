@@ -4,10 +4,10 @@ import XCTest
 import LoomTelegram
 
 final class TimgramSettingsFlowTests: XCTestCase {
-    private func source() throws -> String {
+    private func file(_ name: String) -> URL {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { root.deleteLastPathComponent() }
-        return try String(contentsOf: root.appendingPathComponent("SettingsUI/Sources/SettingsUI/Loom/settings.timgram.loom"), encoding: .utf8)
+        return root.appendingPathComponent("SettingsUI/Sources/SettingsUI/Loom/\(name).loom")
     }
 
     private func elements(_ runtime: LoomRuntime, _ match: (Element) -> Bool) -> [Element] {
@@ -31,7 +31,7 @@ final class TimgramSettingsFlowTests: XCTestCase {
 
     private static func state(ghostMode: Bool, antiDelete: Bool = false) -> Value {
         var fields: [String: Value] = ["ready": .bool(true), "ghostMode": .bool(ghostMode), "antiDelete": .bool(antiDelete)]
-        for key in ["hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping", "rememberLastFolder", "keepReadChats", "holdReadsOnReturn", "keepOwn", "keepSelfDestructing",
+        for key in ["hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping", "rememberLastFolder", "keepReadChats", "holdReadsOnReturn", "agentBridge", "keepOwn", "keepSelfDestructing",
                     "secretChats", "keepMedia", "editHistory", "excludeGroups", "excludeChannels", "excludeBots"] {
             fields[key] = .bool(false)
         }
@@ -41,6 +41,7 @@ final class TimgramSettingsFlowTests: XCTestCase {
     private final class Harness {
         var calls: [String] = []
         var push: ((Value) -> Void)?
+        var pushAgents: ((Value) -> Void)?
         let libraries = LoomTelegramLibraries.registry()
 
         init() {
@@ -48,14 +49,23 @@ final class TimgramSettingsFlowTests: XCTestCase {
                 self.push = update
                 return { self.push = nil }
             }
+            libraries.implementSource("timgramSettings.agents") { [unowned self] _, _, update in
+                self.pushAgents = update
+                return { self.pushAgents = nil }
+            }
+            for action in ["setAgent", "removeAgent"] {
+                libraries.implementAction("timgramSettings." + action) { [unowned self] args, _ in
+                    self.calls.append(([action] + args.map { $0.text }).joined(separator: " "))
+                }
+            }
             libraries.implementAction("timgramSettings.toggle") { [unowned self] args, _ in
                 self.calls.append((["toggle"] + args.map { $0.text }).joined(separator: " "))
             }
         }
     }
 
-    private func runtime(_ h: Harness) throws -> LoomRuntime {
-        let doc = try Document(data: LoomCompiler.compile(try source(), prelude: LoomPrelude.telegram, libraries: h.libraries, trust: .app).encoded())
+    private func runtime(_ h: Harness, _ name: String = "settings.timgram") throws -> LoomRuntime {
+        let doc = try compileFeatureLoom(file(name), libraries: h.libraries)
         let runtime = LoomRuntime(document: doc, initialState: [:], libraries: h.libraries, trust: .app)
         runtime.activateSources()
         _ = runtime.flush()
@@ -71,16 +81,16 @@ final class TimgramSettingsFlowTests: XCTestCase {
         let h = Harness()
         let runtime = try runtime(h)
         h.push?(Self.state(ghostMode: false))
-        XCTAssertEqual(ids(runtime), ["ghostMode"] + Self.antiDeleteBase + ["rememberLastFolder", "keepReadChats", "holdReadsOnReturn"])
+        XCTAssertEqual(ids(runtime), ["ghostMode"] + Self.antiDeleteBase + ["rememberLastFolder", "keepReadChats", "holdReadsOnReturn", "agentBridge"])
         h.push?(Self.state(ghostMode: true))
-        XCTAssertEqual(ids(runtime), ["ghostMode", "hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping"] + Self.antiDeleteBase + ["rememberLastFolder", "keepReadChats", "holdReadsOnReturn"])
+        XCTAssertEqual(ids(runtime), ["ghostMode", "hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping"] + Self.antiDeleteBase + ["rememberLastFolder", "keepReadChats", "holdReadsOnReturn", "agentBridge"])
     }
 
     func testDeletedMessageOptionsShowOnlyWhileSaving() throws {
         let h = Harness()
         let runtime = try runtime(h)
         h.push?(Self.state(ghostMode: false, antiDelete: true))
-        XCTAssertEqual(ids(runtime), ["ghostMode"] + Self.antiDeleteBase + ["keepMedia", "secretChats", "excludeGroups", "excludeChannels", "excludeBots", "rememberLastFolder", "keepReadChats", "holdReadsOnReturn"])
+        XCTAssertEqual(ids(runtime), ["ghostMode"] + Self.antiDeleteBase + ["keepMedia", "secretChats", "excludeGroups", "excludeChannels", "excludeBots", "rememberLastFolder", "keepReadChats", "holdReadsOnReturn", "agentBridge"])
         for id in ["antiDelete", "keepMedia", "excludeBots"] {
             try tap(runtime, id)
         }
@@ -92,10 +102,38 @@ final class TimgramSettingsFlowTests: XCTestCase {
         let h = Harness()
         let runtime = try runtime(h)
         h.push?(Self.state(ghostMode: true))
-        for id in ["ghostMode", "hideReadReceipts", "hideTyping", "rememberLastFolder", "keepReadChats", "holdReadsOnReturn"] {
+        for id in ["ghostMode", "hideReadReceipts", "hideTyping", "rememberLastFolder", "keepReadChats", "holdReadsOnReturn", "agentBridge"] {
             try tap(runtime, id)
         }
         pump(runtime)
-        XCTAssertEqual(h.calls, ["toggle ghostMode", "toggle hideReadReceipts", "toggle hideTyping", "toggle rememberLastFolder", "toggle keepReadChats", "toggle holdReadsOnReturn"])
+        XCTAssertEqual(h.calls, ["toggle ghostMode", "toggle hideReadReceipts", "toggle hideTyping", "toggle rememberLastFolder", "toggle keepReadChats", "toggle holdReadsOnReturn", "toggle agentBridge"])
+    }
+
+    func testAgentProgramsCanBeChangedAndSwitchedOff() throws {
+        let h = Harness()
+        let runtime = try runtime(h, "settings.timgram.agents")
+        func item(_ id: String, _ allowed: Bool, signer: Value) -> Value {
+            .record(["id": .string(id), "name": .string("Name " + id), "signer": signer, "remembered": .bool(true), "allowed": .bool(allowed),
+                     "savedMessages": .string("ask"), "sending": .string("never"), "lastUsed": .int(1_700_000_000)])
+        }
+        h.pushAgents?(.record(["ready": .bool(true), "items": .list([])]))
+        XCTAssertEqual(ids(runtime), [])
+        h.pushAgents?(.record(["ready": .bool(true), "items": .list([item("a", true, signer: .string("Dev")), item("b", false, signer: .null)])]))
+        let rows = ids(runtime).filter { $0.contains(":") }
+        XCTAssertEqual(rows, ["allowed:a", "savedMessages:a", "sending:a", "remove:a", "allowed:b", "remove:b"])
+        try tap(runtime, "allowed:a")
+        try tap(runtime, "allowed:b")
+        pump(runtime)
+        XCTAssertEqual(h.calls, ["setAgent a allowed no", "setAgent b allowed yes"])
+        h.calls = []
+        try tap(runtime, "savedMessages:a")
+        runtime.handle("picked", [.string("never")])
+        try tap(runtime, "sending:a")
+        runtime.handle("picked", [.string("ask")])
+        try tap(runtime, "remove:b")
+        XCTAssertEqual(h.calls, ["setAgent a savedMessages never", "setAgent a sending ask"], "removing waits for the confirmation")
+        runtime.handle("removeConfirmed", [])
+        pump(runtime)
+        XCTAssertEqual(h.calls.last, "removeAgent b")
     }
 }

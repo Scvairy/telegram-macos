@@ -1,0 +1,78 @@
+title "Timgram.Settings.Agents.Programs"
+meta analytics = "settings.timgram"
+meta ready = "data"
+meta commandBackKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import time
+import timgramSettings
+import ui
+import "./settings.date-format.loom"
+
+state data = ["ready": false, "items": []] from timgramSettings.agents()
+state now = 0 from time.now(60000)
+state chosen = ["id": "", "field": ""]
+
+func ruleTitle(rule) = l10n(["ask": "Timgram.Settings.Agents.Rule.Ask", "allow": "Timgram.Settings.Agents.Rule.Allow", "never": "Timgram.Settings.Agents.Rule.Never"][rule] ?? "Timgram.Settings.Agents.Rule.Never")
+func rowId(item, field) = field + ":" + item.id
+func itemFor(id, field) = find(data.items, item => rowId(item, field) == id)
+func rules(field, current) = map(field == "sending" ? ["ask", "never"] : ["ask", "allow", "never"], rule => ["title": ruleTitle(rule), "id": rule, "checked": rule == current])
+func about(item) = join([
+    item.signer != nil ? l10n("Timgram.Settings.Agents.Signer", item.signer) : l10n("Timgram.Settings.Agents.Unsigned"),
+    l10n("Timgram.Settings.Agents.LastUsed", lastSeenDate(item.lastUsed, now, nil, nil))], "\n")
+
+on toggle(id) {
+    let item = itemFor(id, "allowed")
+    if item != nil { timgramSettings.setAgent(item.id, "allowed", item.allowed ? "no" : "yes") }
+}
+on select(id) {
+    let saved = itemFor(id, "savedMessages")
+    let sending = itemFor(id, "sending")
+    if saved != nil {
+        chosen = ["id": saved.id, "field": "savedMessages"]
+        ui.menu("picked", rules("savedMessages", saved.savedMessages))
+    } else if sending != nil {
+        chosen = ["id": sending.id, "field": "sending"]
+        ui.menu("picked", rules("sending", sending.sending))
+    }
+}
+on picked(rule) { if chosen.id != "" { timgramSettings.setAgent(chosen.id, chosen.field, rule) } }
+on open(id) {
+    let item = itemFor(id, "remove")
+    if item != nil {
+        chosen = ["id": item.id, "field": "remove"]
+        ui.confirm("removeConfirmed", nil, l10n("Timgram.Settings.Agents.Remove.Confirm", item.name), l10n("Timgram.Settings.Agents.Remove"))
+    }
+}
+on removeConfirmed() { if chosen.field == "remove" { timgramSettings.removeAgent(chosen.id) } }
+
+SettingsScreen {
+    if data.ready {
+        if count(data.items) == 0 {
+            SectionGap()
+            Footer(text: l10n("Timgram.Settings.Agents.Empty"))
+        }
+        for item in data.items {
+            VStack(spacing: 0, alignment: .leading) {
+                SectionGap()
+                Header(text: item.name)
+                Card {
+                    SwitchRow(title: l10n("Timgram.Settings.Agents.Read"), on: item.allowed, id: rowId(item, "allowed"))
+                    if item.allowed {
+                        RowSeparator()
+                        SelectorRow(title: l10n("Timgram.Settings.Agents.SavedMessages"), value: ruleTitle(item.savedMessages), id: rowId(item, "savedMessages"))
+                        RowSeparator()
+                        SelectorRow(title: l10n("Timgram.Settings.Agents.Sending"), value: ruleTitle(item.sending), id: rowId(item, "sending"))
+                    }
+                    RowSeparator()
+                    ActionRow(title: l10n("Timgram.Settings.Agents.Remove"), id: rowId(item, "remove"), color: "red")
+                }
+                Footer(text: about(item))
+            }.fillWidth()
+        }
+        if count(data.items) > 0 {
+            SectionGap()
+            Footer(text: l10n("Timgram.Settings.Agents.Programs.Info"))
+        }
+    }
+}

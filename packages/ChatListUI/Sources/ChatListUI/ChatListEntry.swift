@@ -43,6 +43,7 @@ public enum UIChatListEntry : Comparable {
     case auction
     case sharedFolderUpdated(ChatFolderUpdates)
     case suspicious(NewSessionReview)
+    case agentRequest(TimgramAgentRequest) // TIMGRAM: an AI agent asks for access; it takes the place of the new login card.
     case birthdays([UIChatListBirthday])
     case custom(any UIChatListTextAction)
     case grace(Bool)
@@ -103,6 +104,8 @@ public enum UIChatListEntry : Comparable {
             if case .sharedFolderUpdated(updates) = rhs { return true }
         case let .suspicious(session):
             if case .suspicious(session) = rhs { return true }
+        case let .agentRequest(request):
+            if case .agentRequest(request) = rhs { return true }
         case let .custom(lhsAction):
             if case let .custom(rhsAction) = rhs {
                 return lhsAction.isEqual(rhsAction)
@@ -158,7 +161,7 @@ public enum UIChatListEntry : Comparable {
                 index = index.peerLocalPredecessor()
             }
             return ChatListIndex(pinningIndex: 0, messageIndex: index)
-        case .empty, .systemDeprecated, .suspicious, .sharedFolderUpdated:
+        case .empty, .systemDeprecated, .suspicious, .agentRequest, .sharedFolderUpdated:
             return ChatListIndex(pinningIndex: 0, messageIndex: MessageIndex.absoluteUpperBound().globalPredecessor().globalPredecessor())
         case .birthdays, .custom, .grace:
             return ChatListIndex(pinningIndex: 0, messageIndex: MessageIndex.absoluteUpperBound().globalSuccessor())
@@ -197,7 +200,7 @@ public enum UIChatListEntry : Comparable {
             return .sharedFolderUpdated
         case .loading:
             return .loading
-        case .suspicious:
+        case .suspicious, .agentRequest:
             return .suspicious
         case .birthdays:
             return .birthdays
@@ -269,7 +272,7 @@ func makeChatListEntryItem(_ entry: AppearanceWrapperEntry<UIChatListEntry>, arg
         return ChatListRow(initialSize, stableId: entry.entry.stableId, height: 70)
     case .sharedFolderUpdated:
         return ChatListRow(initialSize, stableId: entry.entry.stableId, height: 40)
-    case .suspicious:
+    case .suspicious, .agentRequest:
         return ChatListRow(initialSize, stableId: entry.entry.stableId, height: 64)
     case .grace:
         return ChatListRow(initialSize, stableId: entry.entry.stableId, height: 78)

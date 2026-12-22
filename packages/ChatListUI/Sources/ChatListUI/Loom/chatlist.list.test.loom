@@ -348,6 +348,18 @@ test "a new login can be confirmed or revoked only with a review id" {
     expectCall("session.review", count: 2)
 }
 
+test "an agent's question takes the login card and answers with its own text" {
+    set(viewportWidth: 300, rows: ["head": [["id": "suspicious", "kind": "session", "request": ["title": "Let Claude Code read chats?", "info": "Developer: Anthropic\nIt can read chats.", "accept": "Allow", "revoke": "Don't Allow"]]], "rest": [], "pinned": []])
+    expect(contains(element("suspicious-title").text, "Claude Code"))
+    expect(contains(element("suspicious-info").text, "It can read chats."))
+    expect(element("suspicious").frame.height == element("suspicious-title").frame.height + element("suspicious-info").frame.height + 64)
+    tap("suspicious-accept")
+    expectEvent("answerAgent", args: ["suspicious", "Let Claude Code read chats?Developer: Anthropic\nIt can read chats.", true])
+    tap("suspicious-revoke")
+    expectEvent("answerAgent", args: ["suspicious", "Let Claude Code read chats?Developer: Anthropic\nIt can read chats.", false])
+    expectCall("session.review", count: 0)
+}
+
 test "the system notice is snoozed only with the third button" {
     scenario("keepDeprecated")
     handle("openDeprecated")

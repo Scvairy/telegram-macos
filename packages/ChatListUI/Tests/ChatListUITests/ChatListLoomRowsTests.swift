@@ -1,3 +1,4 @@
+import InAppSettings
 import XCTest
 import AppKit
 import Foundation
@@ -477,7 +478,7 @@ final class ChatListLoomRowsTests: XCTestCase {
         }
         XCTAssertEqual(ChatListLoomRows.route(try XCTUnwrap(ChatListLoomBench.sampleArchive(items, mix: "archive"))), .archive)
         XCTAssertEqual(ChatListLoomRows.route(.space), .space)
-        for state: UIChatListEntry in [.empty(.allChats, .plain, .dual, nil, hideContent: false), .loading(.allChats), .grace(true), .birthdays([]), .systemDeprecated(.allChats), .suspicious(NewSessionReview(id: 1, device: "Mac", location: "Here", timestamp: 0))] {
+        for state: UIChatListEntry in [.empty(.allChats, .plain, .dual, nil, hideContent: false), .loading(.allChats), .grace(true), .birthdays([]), .systemDeprecated(.allChats), .suspicious(NewSessionReview(id: 1, device: "Mac", location: "Here", timestamp: 0)), .agentRequest(TimgramAgentRequest(title: "Read?", info: "", accept: "Yes", decline: "No"))] {
             XCTAssertEqual(ChatListLoomRows.route(state), .state)
         }
         XCTAssertEqual(ChatListLoomRows.route(.group(0, EngineChatList.GroupItem(id: .root, topMessage: nil, items: [], unreadCount: 0), false, .normal, .normal, false, nil)), .none)
