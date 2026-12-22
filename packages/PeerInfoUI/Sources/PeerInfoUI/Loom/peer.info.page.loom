@@ -229,12 +229,19 @@ on updatePage(nextRows, rawHeader) {
         rows = nextRows
         header = nextHeader
     }
-    if headerFolders == nil && headerPresentation.contactMenuOrder != nil { await loadHeaderFolders() }
+    if headerFolders == nil { await loadHeaderFolders() }
 }
 
+func headerOffersFolders(header) = find(header.actions.buttons ?? [], b => find(b.subItems ?? [], item => item.action == "folder") != nil) != nil
+
+// TIMGRAM: the chat may have changed folders elsewhere since the choices were loaded.
+on refreshHeaderFolders() { await loadHeaderFolders() }
+
 async func loadHeaderFolders() {
-    if header != nil && contains(headerPresentation.contactMenuOrder ?? [], "folder") && find(rows, r => find(r.card.rows ?? [], entry => entry.contactMode != nil) != nil) != nil {
-        headerFolders = []
+    let contact = contains(headerPresentation.contactMenuOrder ?? [], "folder") && find(rows, r => find(r.card.rows ?? [], entry => entry.contactMode != nil) != nil) != nil
+    // TIMGRAM: every chat with a folder command, not only contacts.
+    if header != nil && (contact || headerOffersFolders(header)) {
+        headerFolders = headerFolders ?? []
         let choices = await ui.request(["headerFolders"])
         headerFolders = choices ?? []
     }
@@ -474,7 +481,7 @@ on headerMore(index) {
     let button = headerPresentedActions(header, headerPresentation).buttons[index]
     let folder = count(headerFolders ?? []) == 0 ? [] : [["action": "folder", "text": l10n("PeerInfo.ContactActions.Folder"), "animation": "menu_folder_add", "choices": headerFolders]]
     let contacts = headerPresentation.contactMenuOrder == nil ? nil : headerContactItems(rows, (button.subItems ?? []) + folder, headerPresentation.contactMenuOrder)
-    let items = contacts ?? button.subItems ?? []
+    let items = headerFolderItems(contacts ?? button.subItems ?? [], headerFolders)
     headerMenu = index
     headerMenuItems = items
     let menu = contacts == nil ? headerActionMenu(items) : headerContactMenu(items)
@@ -1031,10 +1038,10 @@ ZStack(alignment: .topLeading) {
                 .onAppear {
                     if headerPresentation == nil { headerPresentation = options }
                     avatarPullEnabled = options.pullToExpand ?? true
-                    if headerFolders == nil && options.contactMenuOrder != nil { await loadHeaderFolders() }
+                    if headerFolders == nil { await loadHeaderFolders() }
                 }
                 .onChange(of: headerFolders == nil) {
-                    if headerFolders == nil && options.contactMenuOrder != nil { await loadHeaderFolders() }
+                    if headerFolders == nil { await loadHeaderFolders() }
                 }
                 .onChange(of: [headerAvatar != nil, avatarPullEnabled]) { headerAllowBounce(true, pageScroll) }
         }

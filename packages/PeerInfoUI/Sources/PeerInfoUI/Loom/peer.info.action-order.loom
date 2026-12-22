@@ -17,8 +17,9 @@ export func actionOrder(d) {
     let slots = actionSlots(d)
     let all = range(count(d.keys))
     let reorder = d.profile && d.other
-    let preferred = reorder ? filter(map(primaryOrder(d), key => findIndex(d.keys, name => name == key)), i => i >= 0) : all
-    let remaining = reorder ? filter(all, i => !contains(preferred, i)) : []
+    // TIMGRAM: the folder command is a submenu, so it always goes to More.
+    let preferred = reorder ? filter(map(primaryOrder(d), key => findIndex(d.keys, name => name == key)), i => i >= 0) : filter(all, i => d.keys[i] != "menu_folder_add")
+    let remaining = filter(all, i => !contains(preferred, i))
     let limit = min(count(preferred), count(remaining) == 0 && count(preferred) <= slots ? slots : slots - 1)
     return ["primary": slice(preferred, 0, limit), "menu": slice(preferred, limit) + remaining]
 }
