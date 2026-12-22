@@ -50,7 +50,8 @@ extension ChatController {
            let botInfo = user.botInfo,
            botInfo.flags.contains(.hasForum),
            user.restrictionText(context.contentSettings) == nil {
-            facts["botForum"] = .record(["managedByUser": .bool(botInfo.flags.contains(.forumManagedByUser))])
+            // TIMGRAM: the folder row.
+            facts["botForum"] = .record(["managedByUser": .bool(botInfo.flags.contains(.forumManagedByUser)), "folders": .bool(timgramOffersFolders(user, context: context))])
             actions["search"] = { [weak self] in
                 self?.chatInteraction.update { $0.updatedSearchMode(.init(inSearch: true)) }
                 self?.genericView.header.applySearchResponder()
@@ -66,7 +67,11 @@ extension ChatController {
         }
 
         let items = LoomMenuHost.items("chat.actions.menu", bundle: .module, data: .record(LoomRecord(facts)), custom: { fields in
-            customRows[fields["custom"]?.text ?? ""] ?? []
+            // TIMGRAM: the folder row.
+            if fields["custom"]?.text == "folders", let peer = chatInteraction.presentation.mainPeer {
+                return [timgramFolderMenuItem(fields, peer: peer, context: context)]
+            }
+            return customRows[fields["custom"]?.text ?? ""] ?? []
         }, pick: { id in
             actions[id.asList.map { $0.map { $0.text }.joined(separator: ":") } ?? id.text]?()
         })
@@ -213,6 +218,8 @@ extension ChatController {
             "kind": .string(kind),
             "discussion": .bool(discussion != nil),
             "creator": .bool(peer.groupAccess.isCreator),
+            // TIMGRAM: the folder row.
+            "folders": .bool(timgramOffersFolders(peer, context: context)),
         ]
         if canManageTimer, !isServicePeer(peer), !peer.isSecretChat, !paidMessages {
             let selected = chatInteraction.presentation.messageSecretTimeout?.timeout?.effectiveValue ?? 0

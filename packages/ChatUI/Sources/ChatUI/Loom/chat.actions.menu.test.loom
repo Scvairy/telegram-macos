@@ -116,3 +116,13 @@ test "Pressing the auto-delete row only offers its periods, in a private chat, a
     expect(count(where(items, "title", "Auto-Delete Messages")) == 1 && count(where(items, "id", "autoDelete")) == 0)
     expect(autoDeleteItem(0).items[1].id == ["timer", 86400] && count(autoDeleteItem(0).items) == 4)
 }
+
+test "A chat that can be in folders offers them above the destructive actions" {
+    handle("menu", args: [["mode": "history", "locationPeer": true, "repliesChat": true, "peer": ["kind": "supergroup", "clearHistory": true, "folders": true]]])
+    expect(count(items) == 5 && items[1].separator && items[2].custom == "folders" && items[3].id == "clearHistory" && items[4].id == "leave")
+    expect(items[2].title == "Add to folder..." && items[2].create == "Create new folder")
+    handle("menu", args: [["mode": "history", "locationPeer": true, "peer": ["kind": "chat", "folders": false]]])
+    expect(count(where(items, "custom", "folders")) == 0)
+    handle("menu", args: [["botForum": ["managedByUser": false, "folders": true]]])
+    expect(count(items) == 2 && items[1].custom == "folders")
+}

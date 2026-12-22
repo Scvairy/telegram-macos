@@ -40,6 +40,9 @@ func timerRow(selected, value) = ["title": value == 0 ? l10n("AutoremoveMessages
 func autoDeleteItem(selected) = ["title": l10n("Chat.Context.AutoDelete"), "icon": selected == 0 ? "menu_secret_chat" : timerIcon(selected),
     "items": map(timer.offered(timer.autoDeleteChoices(), selected), value => timerRow(selected, value))]
 
+// TIMGRAM: the chat's folders load when the row opens (timgramFolderMenuItem).
+func folderItem() = ["custom": "folders", "title": l10n("ChatList.Filter.AddToFolder"), "icon": "menu_add_to_folder", "create": l10n("Folders.List.Create")]
+
 func leaveItem(kind) = kind == "group" ? danger(l10n("ChatList.Context.DeleteAndExit"), "menu_delete", "leave")
     : kind == "channel" ? danger(l10n("ChatList.Context.LeaveChannel"), "menu_leave", "leave")
     : kind == "supergroup" ? danger(l10n("ChatList.Context.LeaveGroup"), "menu_leave", "leave")
@@ -56,6 +59,7 @@ func peerHead(m, p) = present([
 ]) + personalItems(p) + (p.exportTitle != nil ? [entry(p.exportTitle, "menu_file", "export")] : [])
 
 func peerTail(p) = present([
+    p.folders == true ? folderItem() : nil,
     p.timer != nil ? autoDeleteItem(p.timer.selected) : nil,
     p.clearHistory ? entry(l10n("Chat.Context.ClearHistory"), "menu_clear_history", "clearHistory") : nil,
     leaveItem(p.kind)
@@ -118,7 +122,8 @@ func withPlugins(m, items) = count(items) == 0 ? [] : !m.plugins || m.mode != "h
 
 export func botForumMenu(b) = present([
     entry(l10n("Context.Menu.Search"), "menu_search", "search"),
-    b.managedByUser ? entry(l10n("ForumTopic.Title.Create"), "menu_edit", "createTopic") : nil
+    b.managedByUser ? entry(l10n("ForumTopic.Title.Create"), "menu_edit", "createTopic") : nil,
+    b.folders == true ? folderItem() : nil
 ])
 
 export func actionsMenu(m) = m.botForum != nil ? botForumMenu(m.botForum)
