@@ -75,7 +75,7 @@ extension ChatHistoryRowActions {
             AppActions.perform(.featureShowPremiumBoarding, context, (context.window, .savedTags, true, nil, origin))
         }
 
-        let settings = peerReactionSettings(peerId: peerId, postbox: context.account.postbox)
+        let settings = peerReactionSettings(peerId: peerId, context: context)
         let orderedReactions = orderedReactionItems(context: context, isTags: isTags, threadId: chatInteraction.chatLocation.threadId)
         let signal = combineLatest(queue: .mainQueue(), context.reactions.stateValue, settings, orderedReactions) |> take(1)
 
@@ -98,14 +98,14 @@ extension ChatHistoryRowActions {
         }
 
         return origin.preservingPresentation(signal) |> map { builtin, settings, reactions in
-            let (available, accessToAll) = resolveReactionList(builtin: builtin, peerAllowed: settings.allowed, reactions: reactions, maxLimit: settings.maxLimit, starsAllowed: settings.starsAllowed, peer: peer, message: message, messageReactions: messageReactions, isTags: isTags, context: context, selected: selectedValues)
+            let (available, accessToAll, grid) = resolveReactionList(builtin: builtin, peerAllowed: settings.allowed, files: settings.files, reactions: reactions, maxLimit: settings.maxLimit, starsAllowed: settings.starsAllowed, peer: peer, message: message, messageReactions: messageReactions, isTags: isTags, context: context, selected: selectedValues)
             guard !available.isEmpty else { return nil }
 
             let compact = LoomSkinHost.token("messageMenuLayout", screen: "chat.message.menu") == 1
             let menuInput: Value = .record(["tags": .bool(isTags), "premium": .bool(context.isPremium)])
             guard case let .record(menu)? = reactionPalette.format(menuInput) else { return nil }
 
-            let width = compact ? 269 : ContextAddReactionsListView.width(for: available.count, maxCount: 7, allowToAll: accessToAll) + 20
+            let width = compact ? 269 : ContextAddReactionsListView.width(for: available.count, maxCount: 7, allowToAll: accessToAll || grid != nil) + 20
             let aboveText = menu["tagHint"]?.asString.map { ContextAddReactionsListView.premiumHint($0, width: width, compact: compact, openPremium: openSavedTagsPremium) }
             let rect = NSMakeRect(0, 0, width, 60 + (aboveText.map { $0.frame.height + (compact ? 5 : 4) } ?? 0))
             let panel = popupPanel(rect)
@@ -142,9 +142,9 @@ extension ChatHistoryRowActions {
                     applyReaction(request.value, request.sourceRect, request.isLarge)
                 }
             }
-            let revealHandlers = accessToAll ? makeRevealHandlers(context: context, message: message, isTags: isTags, reactions: reactions, messageReactions: messageReactions ?? [], submit: submit) : nil
+            let revealHandlers = accessToAll || grid != nil ? makeRevealHandlers(context: context, message: message, isTags: isTags, reactions: reactions, allowed: grid, messageReactions: messageReactions ?? [], submit: submit) : nil
             let allowLarge = menu["allowLarge"]?.isTruthy == true
-            let view = ContextAddReactionsListView.make(frame: rect, context: context, list: available, add: { value, _, fromRect in
+            let view = ContextAddReactionsListView.make(frame: rect, context: context, list: grid == nil ? available : Array(available.prefix(7)), add: { value, _, fromRect in
                 submit(.init(gesture: .quick, value: value.toUpdate(), sourceRect: fromRect))
             }, addLarge: allowLarge ? { value, fromRect in
                 submit(.init(gesture: .large, value: value.toUpdate(), sourceRect: fromRect, isLarge: true))
@@ -155,8 +155,8 @@ extension ChatHistoryRowActions {
         }
     }
 
-    private static func peerReactionSettings(peerId: PeerId, postbox: Postbox) -> Signal<(allowed: PeerAllowedReactions?, maxLimit: Int32?, starsAllowed: Bool?), NoError> {
-        getCachedDataView(peerId: peerId, postbox: postbox) |> map { cachedData in
+    private static func peerReactionSettings(peerId: PeerId, context: any AccountContextProtocol) -> Signal<(allowed: PeerAllowedReactions?, maxLimit: Int32?, starsAllowed: Bool?, files: [Int64: TelegramMediaFile]), NoError> {
+        getCachedDataView(peerId: peerId, postbox: context.account.postbox) |> map { cachedData -> (PeerAllowedReactions?, Int32?, Bool?) in
             if let group = cachedData as? CachedGroupData {
                 let settings = group.reactionSettings.knownValue
                 return (settings?.allowedReactions, nil, settings?.starsAllowed)
@@ -166,7 +166,12 @@ extension ChatHistoryRowActions {
                 return (settings?.allowedReactions, settings?.maxReactionCount, settings?.starsAllowed)
             }
             return (nil, nil, nil)
-        } |> take(1)
+        } |> take(1) |> mapToSignal { allowed, maxLimit, starsAllowed in
+            let limited = if case let .limited(reactions)? = allowed { reactions } else { [MessageReaction.Reaction]() }
+            let fileIds = limited.compactMap { if case let .custom(id) = $0 { id } else { nil } }
+            return context.engine.stickers.resolveInlineStickers(fileIds: fileIds) |> timeout(0.25, queue: .mainQueue(), alternate: .single([:]))
+                |> map { (allowed, maxLimit, starsAllowed, $0) }
+        }
     }
 
     private static let reactionPalette = ChatPresentationDocument("chat.history.reaction-palette", bundle: .module)
@@ -253,7 +258,7 @@ extension ChatHistoryRowActions {
         .builtin(value: item.value, staticFile: item.staticIcon._parse(), selectFile: item.selectAnimation._parse(), appearFile: item.appearAnimation._parse(), isSelected: selected.contains(item.value))
     }
 
-    private static func resolveReactionList(builtin: AvailableReactions?, peerAllowed: PeerAllowedReactions?, reactions: [RecentReactionItem], maxLimit: Int32?, starsAllowed: Bool?, peer: Peer, message: Message, messageReactions: [MessageReaction]?, isTags: Bool, context: any AccountContextProtocol, selected: Set<MessageReaction.Reaction>) -> ([ContextReaction], Bool) {
+    private static func resolveReactionList(builtin: AvailableReactions?, peerAllowed: PeerAllowedReactions?, files: [Int64: TelegramMediaFile], reactions: [RecentReactionItem], maxLimit: Int32?, starsAllowed: Bool?, peer: Peer, message: Message, messageReactions: [MessageReaction]?, isTags: Bool, context: any AccountContextProtocol, selected: Set<MessageReaction.Reaction>) -> ([ContextReaction], Bool, [RecentReactionItem]?) {
         let enabled = builtin?.enabled ?? []
         let allowedKind: Value
         let allowed: [MessageReaction.Reaction]
@@ -270,7 +275,7 @@ extension ChatHistoryRowActions {
             "enabled": reactionRecords(enabled.map(\.value), source: "enabled"), "recent": reactionRecords(reactions.map(recentReaction), source: "recent"),
             "allowed": reactionRecords(allowed, source: "allowed"), "onMessage": messageReactions.map { reactionRecords($0.map(\.value), source: "message") } ?? .null,
         ])
-        guard case let .record(plan)? = reactionPresentation("palette", [raw]) else { return ([], false) }
+        guard case let .record(plan)? = reactionPresentation("palette", [raw]) else { return ([], false, nil) }
         let available: [ContextReaction] = (plan["choices"]?.asList ?? []).compactMap { entry in
             guard case let .record(choice) = entry, let source = choice["source"]?.asString else { return nil }
             switch source {
@@ -286,7 +291,7 @@ extension ChatHistoryRowActions {
                 let fileId = Int64(id)
                 let reaction = MessageReaction.Reaction.custom(fileId)
                 let mediaId = MediaId(namespace: Namespaces.Media.CloudFile, id: fileId)
-                let file = source == "message" ? message.associatedMedia[mediaId] as? TelegramMediaFile : nil
+                let file = source == "message" ? message.associatedMedia[mediaId] as? TelegramMediaFile : files[fileId]
                 return .custom(value: reaction, fileId: fileId, file, isSelected: selected.contains(reaction))
             case "stars":
                 return .stars(file: LocalAnimatedSticker.premium_reaction_6.file, isSelected: selected.contains(.stars))
@@ -294,14 +299,23 @@ extension ChatHistoryRowActions {
                 return nil
             }
         }
-        return (available, plan["more"]?.isTruthy == true)
+        let grid = available.compactMap(gridReaction)
+        return (available, plan["more"]?.isTruthy == true, plan["grid"]?.isTruthy == true && grid.count == available.count ? grid : nil)
+    }
+
+    private static func gridReaction(_ reaction: ContextReaction) -> RecentReactionItem? {
+        switch reaction.value {
+        case let .builtin(emoji): return RecentReactionItem(.builtin(emoji))
+        case .custom: return reaction.file.map { RecentReactionItem(.custom(.init($0))) }
+        case .stars: return RecentReactionItem(.stars)
+        }
     }
 
     private static func reactionMediaId(_ id: MediaId) -> Value {
         .list([.int(Int(id.namespace)), .int(Int(id.id))])
     }
 
-    private static func makeRevealHandlers(context: any AccountContextProtocol, message: Message, isTags: Bool, reactions: [RecentReactionItem], messageReactions: [MessageReaction], submit: @escaping (ReactionRequest) -> Void) -> (prepare: () -> Void, reveal: (StickerFrameSource) -> Void)? {
+    private static func makeRevealHandlers(context: any AccountContextProtocol, message: Message, isTags: Bool, reactions: [RecentReactionItem], allowed: [RecentReactionItem]?, messageReactions: [MessageReaction], submit: @escaping (ReactionRequest) -> Void) -> (prepare: () -> Void, reveal: (StickerFrameSource) -> Void)? {
         let records: [Value] = messageReactions.enumerated().map { index, reaction in
             var record = reactionRecord(reaction.value, source: "message", index: index)
             record["selected"] = .bool(reaction.isSelected)
@@ -316,7 +330,7 @@ extension ChatHistoryRowActions {
             case .stars: return nil
             }
         }
-        let orderedTagItems = picker["usesSavedTagDefaults"]?.isTruthy == true ? reactions : nil
+        let orderedTagItems = picker["usesSavedTagDefaults"]?.isTruthy == true ? reactions : allowed
         let allowLarge = picker["allowLarge"]?.isTruthy == true
         var preparedWindow: ((ObjectIdentifier) -> Void)?
         let prepareWindow: () -> (ObjectIdentifier) -> Void = {
@@ -324,7 +338,7 @@ extension ChatHistoryRowActions {
             let react: (StickerPackItem, NSRect?, Bool) -> Void = { sticker, fromRect, isLarge in
                 let parsedFile = sticker.file._parse()
                 let value: UpdateMessageReaction = parsedFile.stickerText.map { .builtin($0) } ?? .custom(fileId: parsedFile.fileId.id, file: parsedFile)
-                submit(.init(gesture: .expanded, value: value, sourceRect: fromRect, isLarge: isLarge, sticker: parsedFile))
+                submit(.init(gesture: allowed == nil ? .expanded : .quick, value: value, sourceRect: fromRect, isLarge: isLarge, sticker: parsedFile))
             }
             let window = ChatHistoryUIHooks.shared.makeReactionsWindow(context, message.id.peerId, selectedItems, .reactions(orderedTagItems), { react($0, $1, false) }, allowLarge ? { react($0, $1, true) } : nil)
             preparedWindow = window

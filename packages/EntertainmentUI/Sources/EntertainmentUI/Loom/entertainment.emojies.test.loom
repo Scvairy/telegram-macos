@@ -776,3 +776,18 @@ test "a replayed session keeps its pack, ignores a stale search and sends the em
     expectCall("scroll.to", args: ["set_42", "top", false])
     expectCall("emojiPanel.insertCustomEmoji", count: 1)
 }
+
+test "a limited reaction picker shows every allowed reaction and nothing else" {
+    set(width: 320, popupMaterial: "glass", data: ["ready": true, "mode": "reactions", "limited": true, "userIsPremium": false,
+        "topReactions": [["kind": "builtin", "id": "e0"], ["kind": "builtin", "id": "e1"], ["kind": "builtin", "id": "e2"], ["kind": "custom", "id": "9", "item": ["id": "1_9"]], ["kind": "stars", "id": ""]],
+        "reactions": [["kind": "builtin", "id": "e0", "enabled": true, "item": ["id": "2_0", "stickerText": "e0"]], ["kind": "builtin", "id": "e1", "enabled": true, "item": ["id": "2_1", "stickerText": "e1"]], ["kind": "builtin", "id": "e2", "enabled": true, "item": ["id": "2_2", "stickerText": "e2"]], ["kind": "builtin", "id": "e3", "enabled": true, "item": ["id": "2_3", "stickerText": "e3"]]]])
+    expect(count(pickerSections()) == 1 && pickerSections()[0].id == "reactions_popular")
+    expect(count(pickerSections()[0].items) == 4 && last(pickerSections()[0].items).id == "1_9")
+    expect(!reactionIsLocked("reactions_popular", last(pickerSections()[0].items)))
+    expect(!element("searchBar").exists && !element("packTabs").exists)
+    expect(element("a.reactions_popular.2_0").exists && element("a.reactions_popular.1_9").exists)
+    handle("key", args: ["search"])
+    expect(!element("searchBar").exists)
+    set(data: ["ready": true, "mode": "reactions", "limited": false, "topReactions": [], "reactions": [["kind": "builtin", "id": "e0", "enabled": true, "item": ["id": "2_0", "stickerText": "e0"]], ["kind": "builtin", "id": "e1", "enabled": true, "item": ["id": "2_1", "stickerText": "e1"]], ["kind": "builtin", "id": "e2", "enabled": true, "item": ["id": "2_2", "stickerText": "e2"]], ["kind": "builtin", "id": "e3", "enabled": true, "item": ["id": "2_3", "stickerText": "e3"]]]])
+    expect(element("searchBar").exists)
+}

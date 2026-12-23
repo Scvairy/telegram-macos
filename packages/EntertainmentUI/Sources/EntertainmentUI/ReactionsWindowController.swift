@@ -16,8 +16,6 @@ import LoomCore
 private var reactions: ReactionsWindowController?
 
 public final class ReactionsWindowController {
-    
-    
     private let emojies: LoomScreenController?
     private let emojiPanel: EmojiesPanel
     private let context: any AccountContextProtocol
@@ -45,6 +43,7 @@ public final class ReactionsWindowController {
     private let presentation: TelegramPresentationTheme
     private let name: String
     private let moveTop: Bool
+    private let allowedCount: Value
     private let material: String
     
     private let parentWindow: HandlerWindow
@@ -56,6 +55,7 @@ public final class ReactionsWindowController {
         self.onClose = onClose
         self.name = name
         self.moveTop = moveTop
+        self.allowedCount = mode == .reactions && context.peerId != peerId ? orderedTags.map { .int($0.filter { $0.content != .stars }.count) } ?? .null : .null
         let emojiPanel = EmojiesPanel(selectedItems: selectedItems)
         self.emojiPanel = emojiPanel
         let geometry = ReactionPickerReveal.makeRuntime()
@@ -104,7 +104,7 @@ public final class ReactionsWindowController {
         let initialScreenRect = initialWindow.convertToScreen(initialView.convert(initialView.bounds, to: nil))
         let rowY = source.rowY.map { Value.double($0) } ?? .null
         let sourceSize = initialView.frame.size
-        guard geometry.handle("place", [ReactionPickerReveal.rectValue(initialScreenRect), .double(sourceSize.width), .double(sourceSize.height), rowY, .bool(moveTop)]),
+        guard geometry.handle("place", [ReactionPickerReveal.rectValue(initialScreenRect), .double(sourceSize.width), .double(sourceSize.height), rowY, .bool(moveTop), allowedCount]),
               case let .record(placement)? = geometry.value(of: "placement"),
               let frame = ReactionPickerReveal.rect(placement["window"]), let barInInitial = ReactionPickerReveal.rect(placement["bar"]),
               let inset = placement["inset"]?.asFiniteDouble, let raiseBy = placement["raiseBy"]?.asFiniteDouble,
@@ -116,7 +116,7 @@ public final class ReactionsWindowController {
             Analytics.shared.screens.hideStandalone(owner: previous)
         }
         reactions = self
-        emojies.view.frame = emojies.view.bounds
+        emojies.view.frame = CGRect(x: 0, y: 0, width: frame.width - 2 * inset, height: frame.height - 2 * inset)
         let (panel, popup) = makeView(emojies, frame: frame, inset: inset, material: material)
         let motion = ReactionPickerReveal.makeMotion(context)
         self.motion = motion
@@ -129,9 +129,6 @@ public final class ReactionsWindowController {
             Analytics.shared.screens.showStandalone(analyticsScreen, owner: self)
         }
         let context = self.context
-                
-        
-        
 
         panel.set(.Escape, nil, with: self, priority: .modal) { [weak self] _ in
             self?.close(animated: true)

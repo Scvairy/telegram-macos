@@ -19,11 +19,14 @@ func rect(x, y, width, height) = ["x": x, "y": y, "width": width, "height": heig
 func blend(a, b, t) = a + (b - a) * t
 func blendRect(a, b, t) = rect(blend(a.x, b.x, t), blend(a.y, b.y, t), blend(a.width, b.width, t), blend(a.height, b.height, t))
 
-func pickerPlacement(screen, anchorWidth, anchorHeight, rowY, moveTop) {
+func pickerHeight(items) = items == nil ? 300 : min(300, 16 + ceil(items / 8) * 34)
+
+func pickerPlacement(screen, anchorWidth, anchorHeight, rowY, moveTop, items) {
     let extra = anchorHeight == 60 ? 0 : anchorHeight - 60 + ((rowY ?? 8) - 8) + (moveTop ? 46 : 0)
-    let raise = screen.y < 200
+    let height = pickerHeight(items)
+    let raise = screen.y < height - 100
     return [
-        "window": rect(screen.x - 10, screen.y + screen.height - 320 + (screen.height + 20) - 32 + 36 - extra, 360, 340),
+        "window": rect(screen.x - 10, screen.y + screen.height - 320 + (screen.height + 20) - 32 + 36 - extra + 300 - height, 360, height + 40),
         "inset": 20,
         "bar": rect(10, 5, anchorWidth - 20, anchorHeight - 20),
         "raiseBy": raise ? 100 : 0,
@@ -49,8 +52,8 @@ on configure(mode, ownPeer, glass, blur) {
     ]
 }
 
-on place(screen, anchorWidth, anchorHeight, rowY, moveTop) {
-    placement = pickerPlacement(screen, anchorWidth, anchorHeight, rowY, moveTop)
+on place(screen, anchorWidth, anchorHeight, rowY, moveTop, items) {
+    placement = pickerPlacement(screen, anchorWidth, anchorHeight, rowY, moveTop, items)
 }
 
 func revealMask(frames, end, radius) = [

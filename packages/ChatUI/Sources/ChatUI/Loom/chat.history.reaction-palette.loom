@@ -33,7 +33,8 @@ func reactionPalette(raw) {
     let withStars = (raw.stars ? [["source": "stars"]] : []) + visible
     return [
         "choices": more && !capped ? slice(withStars, 0, 7) : withStars,
-        "more": more && !capped && (!raw.tags || raw.premium)
+        "more": more && !capped && (!raw.tags || raw.premium),
+        "grid": !raw.tags && (!more || capped) && count(withStars) > 7
     ]
 }
 

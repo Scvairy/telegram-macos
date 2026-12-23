@@ -49,7 +49,7 @@ state returnPack = ""
 state returning = false
 state selection = [] from emojiPanel.mediaSelection()
 state data = [
-    "ready": false, "mode": "emoji", "isPremium": false, "userIsPremium": false, "ignorePremium": false,
+    "ready": false, "mode": "emoji", "limited": false, "isPremium": false, "userIsPremium": false, "ignorePremium": false,
     "isSelfChat": false, "isGlass": false, "showsGlassSurface": false, "dark": false, "customTint": nil, "bottomInset": 0,
     "canDrag": false, "canSendLarge": false, "debugFocusFilter": false,
     "packs": [], "previewBudget": 0, "categories": [], "messageEffects": [],
@@ -74,7 +74,8 @@ func packTabs() = catalog.packTabs(browsePacks(), data.mode, data.customTint)
 func tints() = catalog.pickerTints(data.mode, data.isGlass, data.dark, data.customTint)
 func animatedRecents() = catalog.recentAnimated(data.recentAnimated, data.reactions, data.topics, data.topicIcon, data.mode, data.isPremium)
 func reactionMode() = contains(["reactions", "quickReaction", "defaultTags"], data.mode)
-func reactionRows() = reactionMode() ? catalog.reactionSections(catalog.reactionPlan(data.topReactions, data.recentReactions, data.reactions, data.mode, data.userIsPremium, data.ignorePremium)) : []
+func reactionRows() = !reactionMode() ? [] : catalog.reactionSections(data.limited ? catalog.limitedReactionPlan(data.topReactions, data.reactions)
+    : catalog.reactionPlan(data.topReactions, data.recentReactions, data.reactions, data.mode, data.userIsPremium, data.ignorePremium))
 func statusRows() = data.mode == "status" || data.mode == "backgroundIcon" ? catalog.statusSections(
     catalog.statusItems(catalog.clearStatus(data.mode), data.statusDefaults, data.recentStatus, data.featuredStatus), data.mode == "status", data.expirationDate, data.timestamp) : []
 func unicodeRows() = hasSegmentsTab() ? catalog.unicodeSections(data.segments, data.recentEmoji, data.skins, count(animatedRecents()) > 0) : []
@@ -105,15 +106,15 @@ func packHeaderLocked(section) = packs.headerLocked(section, data.mode, data.use
 func packAction(section) = packs.headerAction(section, data.mode, data.userIsPremium, data.ignorePremium)
 func visiblePackId(section) = data.mode == "messageEffects" ? "" : section.packId
 func statusRemaining(expirationDate, timestamp) = expirationDate != nil && expirationDate > timestamp ? expirationDate - timestamp : nil
-func reactionIsLocked(sectionId, item) = !item.placeholder && data.mode == "reactions" && !data.userIsPremium
+func reactionIsLocked(sectionId, item) = !item.placeholder && data.mode == "reactions" && !data.limited && !data.userIsPremium
     && (sectionId == "reactions_popular" || sectionId == "reactions_recent") && catalog.reactionIsCustom(item)
 func setSearchWindowFocused(focused) {
     if contains(["reactions", "defaultTags", "messageEffects"], data.mode) {
         emojiPanel.focusMediaSearch(focused)
     }
 }
-func inSearch() = searchFocused || query != "" || selectedCategory != ""
-func hideTabs() = inSearch() || data.mode == "messageEffects"
+func inSearch() = !data.limited && (searchFocused || query != "" || selectedCategory != "")
+func hideTabs() = inSearch() || data.limited || data.mode == "messageEffects"
 func isClearBg() = packs.transparentMode(data.mode) || data.isGlass
 func popupFill() = popupMaterial == "glass" ? "clear" : popupMaterial == "blur" ? "blur" : "card"
 func barFill() = isClearBg() || usesPickerStyle() ? "clear" : "card"
@@ -513,7 +514,7 @@ on toggleSearch() {
 }
 
 on key(name) {
-    if name == "search" {
+    if name == "search" && !data.limited {
         searchFocused = true
         setSearchWindowFocused(true)
         ui.focus("searchField")
@@ -783,7 +784,9 @@ component PickerBody(footer) {
         let edges = sectionEdges(sections)
         ZStack {
             ScrollView(offset: $offset) {
-                if !inSearch() {
+                if data.limited {
+                    ColorFill(color: "clear") {}.frame(height: 8).fillWidth()
+                } else if !inSearch() {
                     SearchBar()
                 }
                 List(spacing: 0) {
@@ -819,7 +822,7 @@ component PickerBody(footer) {
                         }
                     }.rowHeight(sectionHeight(section))
                 }.loadMore(threshold: 200, hasMore: freshResults()?.more == true, loading: searchLoading(), token: count(freshResults()?.items ?? []))
-                ColorFill(color: "clear") {}.frame(height: footer ? 8 : 56 + data.bottomInset).fillWidth()
+                ColorFill(color: "clear") {}.frame(height: footer || data.limited ? 8 : 56 + data.bottomInset).fillWidth()
             }.id("pickerScroll").fillWidth().fillHeight().bendsBottom(popupMaterial != "")
                 .onChange(of: visibleTab(edges, offset)) { emit("visibleChanged", newValue) }
             if searchActive() && !hasResults(sections) {

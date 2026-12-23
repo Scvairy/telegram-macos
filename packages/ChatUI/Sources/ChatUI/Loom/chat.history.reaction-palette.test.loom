@@ -103,3 +103,34 @@ test "Expanded picker markers keep selected builtin and custom reactions in mess
     expect(state("output").usesSavedTagDefaults)
     expect(!state("output").allowLarge)
 }
+
+test "A limited chat opens the grid only when its reactions outgrow the strip" {
+    handle("palette", args: [["tags": false, "channel": false, "premium": false, "catalog": true, "allowedKind": "limited",
+        "enabled": [], "recent": [], "onMessage": nil, "limit": nil, "stars": false,
+        "allowed": [["source": "allowed", "kind": "custom", "value": 0], ["source": "allowed", "kind": "custom", "value": 1], ["source": "allowed", "kind": "custom", "value": 2], ["source": "allowed", "kind": "custom", "value": 3], ["source": "allowed", "kind": "custom", "value": 4], ["source": "allowed", "kind": "custom", "value": 5], ["source": "allowed", "kind": "custom", "value": 6]]
+    ]])
+    expect(!state("output").grid && count(state("output").choices) == 7)
+    handle("palette", args: [["tags": false, "channel": false, "premium": false, "catalog": true, "allowedKind": "limited",
+        "enabled": [], "recent": [], "onMessage": nil, "limit": nil, "stars": false,
+        "allowed": [["source": "allowed", "kind": "custom", "value": 0], ["source": "allowed", "kind": "custom", "value": 1], ["source": "allowed", "kind": "custom", "value": 2], ["source": "allowed", "kind": "custom", "value": 3], ["source": "allowed", "kind": "custom", "value": 4], ["source": "allowed", "kind": "custom", "value": 5], ["source": "allowed", "kind": "custom", "value": 6], ["source": "allowed", "kind": "custom", "value": 7]]
+    ]])
+    expect(state("output").grid && !state("output").more && count(state("output").choices) == 8)
+    handle("palette", args: [["tags": false, "channel": false, "premium": false, "catalog": true, "allowedKind": "limited",
+        "enabled": [], "recent": [], "onMessage": nil, "limit": nil, "stars": true,
+        "allowed": [["source": "allowed", "kind": "custom", "value": 0], ["source": "allowed", "kind": "custom", "value": 1], ["source": "allowed", "kind": "custom", "value": 2], ["source": "allowed", "kind": "custom", "value": 3], ["source": "allowed", "kind": "custom", "value": 4], ["source": "allowed", "kind": "custom", "value": 5], ["source": "allowed", "kind": "custom", "value": 6]]
+    ]])
+    expect(state("output").grid && first(state("output").choices).source == "stars")
+    handle("palette", args: [["tags": false, "channel": false, "premium": false, "catalog": true, "allowedKind": "all",
+        "enabled": [], "recent": [], "onMessage": nil, "limit": nil, "stars": false,
+        "allowed": [["source": "allowed", "kind": "custom", "value": 0], ["source": "allowed", "kind": "custom", "value": 1], ["source": "allowed", "kind": "custom", "value": 2], ["source": "allowed", "kind": "custom", "value": 3], ["source": "allowed", "kind": "custom", "value": 4], ["source": "allowed", "kind": "custom", "value": 5], ["source": "allowed", "kind": "custom", "value": 6], ["source": "allowed", "kind": "custom", "value": 7]]
+    ]])
+    expect(!state("output").grid && state("output").more)
+}
+
+test "A message at its reaction limit opens a grid of its own reactions" {
+    handle("palette", args: [["tags": false, "channel": false, "premium": false, "catalog": true, "allowedKind": "limited",
+        "enabled": [], "recent": [], "onMessage": [["source": "message", "kind": "custom", "value": 0], ["source": "message", "kind": "custom", "value": 1], ["source": "message", "kind": "custom", "value": 2], ["source": "message", "kind": "custom", "value": 3], ["source": "message", "kind": "custom", "value": 4], ["source": "message", "kind": "custom", "value": 5], ["source": "message", "kind": "custom", "value": 6], ["source": "message", "kind": "custom", "value": 7], ["source": "message", "kind": "custom", "value": 8]], "limit": 9, "stars": false,
+        "allowed": [["source": "allowed", "kind": "custom", "value": 0], ["source": "allowed", "kind": "custom", "value": 1], ["source": "allowed", "kind": "custom", "value": 2], ["source": "allowed", "kind": "custom", "value": 3], ["source": "allowed", "kind": "custom", "value": 4], ["source": "allowed", "kind": "custom", "value": 5], ["source": "allowed", "kind": "custom", "value": 6], ["source": "allowed", "kind": "custom", "value": 7], ["source": "allowed", "kind": "custom", "value": 8], ["source": "allowed", "kind": "custom", "value": 9], ["source": "allowed", "kind": "custom", "value": 10], ["source": "allowed", "kind": "custom", "value": 11], ["source": "allowed", "kind": "custom", "value": 12], ["source": "allowed", "kind": "custom", "value": 13], ["source": "allowed", "kind": "custom", "value": 14], ["source": "allowed", "kind": "custom", "value": 15], ["source": "allowed", "kind": "custom", "value": 16], ["source": "allowed", "kind": "custom", "value": 17], ["source": "allowed", "kind": "custom", "value": 18], ["source": "allowed", "kind": "custom", "value": 19]]
+    ]])
+    expect(state("output").grid && count(state("output").choices) == 9 && first(state("output").choices).source == "message")
+}

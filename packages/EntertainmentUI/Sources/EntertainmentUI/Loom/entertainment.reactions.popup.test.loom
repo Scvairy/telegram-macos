@@ -82,3 +82,14 @@ test "a carried sticker flies from its menu frame into its slot" {
     expect(carries[0].x == [-43.5, 0] && carries[0].y == [8, 0])
     expect(carries[0].scaleX == [30 / 37, 1] && carries[0].scaleY == [30 / 34, 1])
 }
+
+test "a picker of a few allowed reactions is as tall as its rows and keeps its top edge" {
+    handle("place", args: [["x": 0, "y": 400, "width": 320, "height": 60], 320, 60, nil, false])
+    expect(placement.window.y == 224 && placement.window.height == 340)
+    handle("place", args: [["x": 0, "y": 400, "width": 320, "height": 60], 320, 60, nil, false, 17])
+    expect(placement.window.y == 406 && placement.window.height == 158)
+    handle("place", args: [["x": 0, "y": 400, "width": 320, "height": 60], 320, 60, nil, false, 80])
+    expect(placement.window.y == 224 && placement.window.height == 340)
+    handle("place", args: [["x": 0, "y": 60, "width": 320, "height": 60], 320, 60, nil, false, 17])
+    expect(placement.raiseBy == 0 && placement.animateNew)
+}
