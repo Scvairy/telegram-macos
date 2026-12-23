@@ -175,6 +175,7 @@ public final class EmojiesLoomSession: LoomBoundLibrary, LoomAppDataHost {
     private var segments: Value?
     private let fileResolver = EmojiesFileResolver(capacity: 384)
     private var cachedTheme: TelegramPresentationTheme { presentation ?? theme }
+    private var isLimited: Bool { mode == .reactions && orderedTags != nil }
     private var loadsReactionPacksFirst: Bool { rules.reactionsFirst }
     var analyticsScreen: AnalyticsScreen? { rules.analytics.flatMap(AnalyticsScreen.init(rawValue:)) }
 
@@ -834,7 +835,7 @@ public final class EmojiesLoomSession: LoomBoundLibrary, LoomAppDataHost {
         let didShow = self.didShow
         let linkedPack = self.linkedPack
         let reactionPackPreviewPublished = self.reactionPackPreviewPublished
-        let isEffects = mode == .messageEffects
+        let isEffects = mode == .messageEffects, limited = isLimited
 
         let categories = rules.categories.map { engine.stickers.emojiSearchCategories(kind: $0) } ?? .single(nil)
         let effects = isEffects ? engine.stickers.availableMessageEffects() : .single(nil)
@@ -864,7 +865,7 @@ public final class EmojiesLoomSession: LoomBoundLibrary, LoomAppDataHost {
 
         let makeData: () -> Disposable = { [weak self] in
             let packs: Signal<(view: EmojiesInstalledView, featured: [FeaturedStickerPackItem], isPreview: Bool), NoError>
-            if isEffects {
+            if isEffects || limited {
                 packs = .single((view: EmojiesInstalledView(packs: [], lists: ([:], [:], [])), featured: [], isPreview: false))
             } else if let previewLimit = loading.reactionPreviewLimit {
                 let complete = reactionPackPreviewPublished.get() |> filter { $0 } |> take(1) |> mapToSignal { _ in
@@ -991,7 +992,7 @@ public final class EmojiesLoomSession: LoomBoundLibrary, LoomAppDataHost {
         #endif
         return .record(LoomRecord(fields.merging([
             "ready": .bool(frame.ready),
-            "mode": .string(mode.rawValue),
+            "mode": .string(mode.rawValue), "limited": .bool(isLimited),
             "isPremium": .bool(fields["peerIsPremium"] == .bool(true) || ignorePremium),
             "userIsPremium": .bool(context.isPremium),
             "ignorePremium": .bool(ignorePremium),

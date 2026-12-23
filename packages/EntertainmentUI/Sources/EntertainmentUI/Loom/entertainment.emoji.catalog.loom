@@ -110,6 +110,10 @@ func reactionPlan(top, recent, available, mode, premium, ignorePremium) {
     let recentItems = filter(resolveReactions(slice(recent + fallback, 0, 80), enabledByEmoji), item => shown[item.id] == nil)
     return ["popular": popularItems, "recent": recentItems, "clearable": any(recentItems, item => reactionIsCustom(item))]
 }
+func limitedReactionPlan(allowed, available) = [
+    "popular": resolveReactions(allowed, groupBy(filter(available ?? [], "enabled"), entry => entry.kind == "builtin" ? entry.id : "")),
+    "recent": [], "clearable": false
+]
 func reactionIsCustom(item) = item.stickerText == nil
 
 func clearStatus(mode) = [
