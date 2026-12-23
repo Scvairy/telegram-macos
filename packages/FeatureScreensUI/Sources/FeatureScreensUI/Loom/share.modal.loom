@@ -131,6 +131,7 @@ func pastSeparator(rows, index, delta, current) {
     return distance < 0 ? current : index + delta * (distance + 1)
 }
 func highlightedRow() = highlighted == "" ? nil : first(listRows(), r => r.id == highlighted)
+func spacePicks(row) = multipleSelection && row != nil && (row.kind == "topic" || ((row.kind == "peer" || row.kind == "secret") && row.selectable))
 func countsForLimit(list) = count(filter(list, t => t.countsTowardLimit))
 func paneScope() = items.scope ?? ""
 func paneKey() = paneScope() + ":" + str(shownFolder)
@@ -234,9 +235,14 @@ on searchFocus(focused) {
 
 on tokenTextChanged(value) {
     let next = trim(value ?? "")
+    let picksRow = next == query && endsWith(value ?? "", " ") && spacePicks(highlightedRow())
     if next != query { highlighted = "" }
     query = next
     emit("cancelPending")
+    if picksRow {
+        tokenText = next
+        emit("activateRow", highlighted, "space")
+    }
 }
 
 on removeToken(removed) {
@@ -257,7 +263,7 @@ on removeToken(removed) {
     }
 }
 
-on togglePeer(peerId, title, countsTowardLimit, threadId) {
+on togglePeer(peerId, title, countsTowardLimit, threadId, keepsSearch) {
     if pickedIds[peerId] == true {
         withAnimation(0.2) {
             tokens = filter(tokens, t => t.id != peerId)
@@ -279,7 +285,7 @@ on togglePeer(peerId, title, countsTowardLimit, threadId) {
             if threadId != "" {
                 threadIds[peerId] = threadId
             }
-            if query != "" {
+            if query != "" && keepsSearch != true {
                 emit("clearSearch")
             }
         }
@@ -319,7 +325,7 @@ on activateRow(rowId, activation) {
             } else if row.premiumRequired {
                 emit("premiumRequired", row)
             } else if multipleSelection && row.selectable {
-                emit("togglePeer", row.peerId, title, row.countsTowardLimit, "")
+                emit("togglePeer", row.peerId, title, row.countsTowardLimit, "", activation == "space")
             } else if !submitting {
                 submitting = true
                 share.selectRecipient("recipientDone", row.peerId, "", comment, commentEntities, activation)
@@ -430,6 +436,8 @@ on key(name) {
         emit("moveHighlight", 1)
     } else if name == "up" {
         emit("moveHighlight", -1)
+    } else if name == "return" && focusedField != "comment" && (highlightedRow() != nil || query != "") {
+        emit("returnPressed")
     } else {
         ui.pass()
     }

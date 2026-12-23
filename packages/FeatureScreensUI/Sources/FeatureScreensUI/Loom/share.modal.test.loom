@@ -191,3 +191,56 @@ test "return in the comment sends to the recipient picked with the keyboard" {
     expect(count(tokens) == 1)
     expectCall("share.submit", count: 1)
 }
+
+test "return in the recipient field picks the highlighted chat" {
+    handle("moveHighlight", args: [1])
+    handle("moveHighlight", args: [1])
+    handle("moveHighlight", args: [1])
+    handle("key", args: ["return"])
+    expect(count(tokens) == 1 && tokens[0].id == "300")
+    expectCall("share.submit", count: 0)
+}
+
+test "return in the recipient field never sends" {
+    handle("togglePeer", args: ["300", "Maya", true, ""])
+    handle("key", args: ["return"])
+    expect(count(tokens) == 1)
+    expectCall("share.submit", count: 0)
+}
+
+test "space in the recipient field picks the highlighted chat" {
+    handle("moveHighlight", args: [1])
+    handle("moveHighlight", args: [1])
+    handle("moveHighlight", args: [1])
+    set(tokenText: " ")
+    handle("tokenTextChanged", args: [" "])
+    expect(count(tokens) == 1 && tokens[0].id == "300")
+    expect(tokenText == "" && query == "")
+    set(tokenText: " ")
+    handle("tokenTextChanged", args: [" "])
+    expect(count(tokens) == 0)
+    expect(tokenText == "")
+}
+
+test "space stays in the query while no chat is highlighted" {
+    set(tokenText: "maya ")
+    handle("tokenTextChanged", args: ["maya "])
+    expect(tokenText == "maya " && query == "maya")
+    expect(count(tokens) == 0)
+}
+
+test "space keeps the search while return clears it" {
+    set(tokenText: "maya", query: "maya", highlighted: "300")
+    set(items: ["ready": true, "scope": "", "communityChildren": [:], "rows": [
+        ["id": "300", "kind": "peer", "peerId": "300", "section": "", "title": "Maya", "tokenTitle": "Maya", "selectable": true, "countsTowardLimit": true]]])
+    set(tokenText: "maya ")
+    handle("tokenTextChanged", args: ["maya "])
+    expect(count(tokens) == 1 && tokens[0].id == "300")
+    expect(tokenText == "maya" && query == "maya" && highlighted == "300")
+    set(tokenText: "maya ")
+    handle("tokenTextChanged", args: ["maya "])
+    expect(count(tokens) == 0 && query == "maya")
+    handle("key", args: ["return"])
+    expect(count(tokens) == 1)
+    expect(tokenText == "" && query == "")
+}
