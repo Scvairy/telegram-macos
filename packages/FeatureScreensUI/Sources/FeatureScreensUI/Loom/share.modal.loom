@@ -140,6 +140,7 @@ func pastSeparator(rows, index, delta, current) {
     return distance < 0 ? current : index + delta * (distance + 1)
 }
 func highlightedRow() = highlighted == "" ? nil : first(keyboardRows(), r => r.id == highlighted)
+func spacePicks(row) = multipleSelection && row != nil && (row.kind == "topic" || ((row.kind == "peer" || row.kind == "secret") && row.selectable))
 func countsForLimit(list) = count(filter(list, t => t.countsTowardLimit))
 func paneScope() = items.scope ?? ""
 func paneKey() = paneScope() + ":" + str(shownFolder)
@@ -260,8 +261,14 @@ on searchFocus(focused) {
 }
 
 on tokenTextChanged(value) {
+    let next = trim(value ?? "")
+    let picksRow = next == query && endsWith(value ?? "", " ") && spacePicks(highlightedRow())
     applySearchQuery(value)
     emit("cancelPending")
+    if picksRow {
+        tokenText = next
+        emit("activateRow", highlighted, "space")
+    }
 }
 
 func removePickedPeer(id) {
@@ -283,7 +290,7 @@ on removeToken(removed) {
     finishSelectionChange()
 }
 
-on togglePeer(peerId, title, countsTowardLimit, threadId, secret) {
+on togglePeer(peerId, title, countsTowardLimit, threadId, secret, keepsSearch) {
     if pickedIds[peerId] == true {
         removePickedPeer(peerId)
     } else if limit > 0 && countsTowardLimit && countsForLimit(tokens) >= limit {
@@ -292,7 +299,7 @@ on togglePeer(peerId, title, countsTowardLimit, threadId, secret) {
         withAnimation(0.2) { tokens.append(["id": peerId, "title": title, "countsTowardLimit": countsTowardLimit, "secret": secret == true]) }
         pickedIds[peerId] = true
         if threadId != "" { threadIds[peerId] = threadId }
-        if query != "" { emit("clearSearch") }
+        if query != "" && keepsSearch != true { emit("clearSearch") }
     }
     finishSelectionChange()
 }
@@ -311,7 +318,7 @@ func selectPeerRow(row, forceMultiple, activation) {
             multipleSelection = true
             highlighted = ""
         }
-        emit("togglePeer", row.peerId, title, row.countsTowardLimit, "", row.kind == "secret")
+        emit("togglePeer", row.peerId, title, row.countsTowardLimit, "", row.kind == "secret", activation == "space")
     } else if !forceMultiple && !submitting {
         submitting = true
         share.selectRecipient("recipientDone", row.peerId, "", comment, commentEntities, activation)
