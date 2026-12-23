@@ -19,6 +19,7 @@ state dockDuration = 0
 state dockCurve = "easeOut"
 state motion = 0
 state curve = "easeOut"
+state dragging = false
 
 on configure(s) { panels = headerPanels(s) }
 
@@ -105,7 +106,8 @@ component ForumHeader(r, alpha, inset) {
                 ForumLabel(value: forum.status, role: panels.topicBar ? "forumStatus" : "previewFixed", frame: frames.status)
                     .accessibility(role: "staticText", value: forum.status).id("forum-header-status")
             }
-        }.frame(width: r[2], height: r[3]).pressOpacity(1).onTap { emit("profile") }.id("forum-header-profile")
+        }.frame(width: r[2], height: r[3]).pressOpacity(1).onTap { emit("profile") }
+            .onDrag { if !dragging { emit("dragWindow") } dragging = !ended }.id("forum-header-profile")
             .accessibility(forum.title, role: "buttonWithChildren")
         HeaderButton(kind: "more", r: [options[0], options[1], options[2], options[3]], alpha: 1, menu: true)
     }.frame(width: r[2], height: r[3]).margin(leading: r[0], top: r[1]).opacity(alpha)
@@ -172,10 +174,13 @@ ZStack(alignment: .topLeading) {
         let searchSlot = p.oneRow ? [field[0] + 4, field[1] + inner, max(0, field[2] - 8 - reserve - lock), 30] : field
         Slot(name: "chatlist.header.search", r: searchSlot, value: p.search ? (p.oneRow ? 2 : p.contacts ? 3 : 1) : 0).id("header-search")
     }
-    if p.forumTitle && facts.forum {
-        ForumHeader(r: f.forum, alpha: 1 - progress, inset: p.full ? f.forumInset : nil)
-    }
     ZStack(alignment: .topLeading) {
+        if p.title {
+            Title(r: [titleX, heading.y, heading.show ? withStatus : size[0], 20], size: size, show: heading.show, alpha: progress)
+        }
+        if p.forumTitle && facts.forum {
+            ForumHeader(r: f.forum, alpha: 1 - progress, inset: p.full ? f.forumInset : nil)
+        }
         if bottom.button != nil { ScrollUp(rect: bottom.button) }
         if p.search && !p.oneRow && !p.contacts {
             let search = lowered(f.search, shift)
@@ -203,9 +208,6 @@ ZStack(alignment: .topLeading) {
         }
         if p.apps && !(f.appsInTitle && progress < 1) {
             HeaderButton(kind: "apps", r: lowered(f.apps, f.appsInTitle ? 0 : shift), alpha: f.appsInTitle ? progress : 1)
-        }
-        if p.title {
-            Title(r: [titleX, heading.y, heading.show ? withStatus : size[0], 20], size: size, show: heading.show, alpha: progress)
         }
         if (p.compose ?? "") != "" {
             HeaderButton(kind: p.compose, r: lowered(f.compose, p.inlineCompose ? shift : 0), alpha: p.inlineCompose ? 1 : progress, menu: true)

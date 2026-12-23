@@ -267,6 +267,8 @@ public final class PeerListPane: LoomScreenLibrary {
             onTitle?()
         case ("profile", _):
             if let forum { openCurrentProfile?(forum.peerId) }
+        case ("dragWindow", _):
+            if let event = Platform.current.input.nativeEvent { header?.view.window?.performDrag(with: event) }
         case ("status", _):
             if let view = header?.view, view.element(id: "header-status") != nil { openStatus?(view, "header-status") }
         case ("composeMenuSelection", _):

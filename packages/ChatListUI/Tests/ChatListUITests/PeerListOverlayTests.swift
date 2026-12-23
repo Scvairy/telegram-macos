@@ -37,6 +37,50 @@ final class PeerListOverlayTests: XCTestCase {
         XCTAssertFalse(view.takesClick(at: CGPoint(x: 278, y: 294)))
     }
 
+    func testForumTitleTakesClicksAndDragsOverTheCollapsedStories() throws {
+        let document = try LoomScreenSource.bundled(id: "chatlist.header", bundle: .module).bundledDocument()
+        let stories = NSView(frame: .zero)
+        let view = LoomView(document: document, frame: CGRect(x: 0, y: 0, width: 445, height: 400), media: { element, _ in
+            element.style.image == "chatlist.header.stories" ? LoomHostedControl(stories, opacity: true) : nil
+        }, trust: .app, rendersInitially: false)
+        view.passesThroughUnpainted = true
+        view.backgroundToken = "clear"
+        view.userInterfaceLayoutDirection = .leftToRight
+        let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView?.addSubview(view)
+        defer { window.close() }
+        var events: [String] = []
+        view.onEmit = { name, _ in events.append(name) }
+        view.runtime.handle("configure", [.record(["mode": "plain", "short": true, "single": true, "forumPeer": true, "otherStories": true])])
+        view.runtime.set("metrics", .record([
+            "width": 445, "height": 400, "buttons": 0, "sidebar": 0, "header": 0, "left": 0, "scale": 2
+        ]))
+        view.runtime.set("facts", .record(["forum": true, "retina": true]))
+        view.runtime.set("forum", .record(["title": "Lab Forum", "status": "3 members", "controlsInset": 0]))
+        view.runtime.set("title", .record(["text": "Chats", "status": false, "statusKey": "", "statusWidth": 0, "statusHeight": 0]))
+        view.runtime.set("stories", .record(["shown": true, "count": 3, "progress": 0, "height": 30, "offset": 0]))
+        view.runtime.set("swipe", 0)
+        view.updateNow()
+        let title = CGPoint(x: 222, y: 20)
+        XCTAssertTrue(stories.isDescendant(of: view))
+        XCTAssertTrue(stories.convert(stories.bounds, to: view).contains(title))
+        XCTAssertTrue(view.hitTest(view.convert(title, to: view.superview)) === view)
+        XCTAssertEqual(view.interactiveElement(at: CGPoint(x: 25, y: 25))?.style.id, "header-back")
+        func send(_ type: NSEvent.EventType, _ point: CGPoint) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: [], timestamp: 0,
+                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        }
+        view.mouseDown(with: try send(.leftMouseDown, title))
+        view.mouseUp(with: try send(.leftMouseUp, title))
+        XCTAssertEqual(events, ["profile"])
+        view.mouseDown(with: try send(.leftMouseDown, title))
+        view.mouseDragged(with: try send(.leftMouseDragged, CGPoint(x: 240, y: 24)))
+        view.mouseDragged(with: try send(.leftMouseDragged, CGPoint(x: 260, y: 28)))
+        view.mouseUp(with: try send(.leftMouseUp, CGPoint(x: 260, y: 28)))
+        XCTAssertEqual(events, ["profile", "dragWindow"])
+    }
+
     func testForumSeparatorDoesNotInterceptRows() throws {
         let view = try overlay("chatlist.header")
         view.runtime.handle("configure", [.record(["mode": "forum", "full": false])])
