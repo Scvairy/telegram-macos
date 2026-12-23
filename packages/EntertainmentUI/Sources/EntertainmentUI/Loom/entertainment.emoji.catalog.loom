@@ -50,33 +50,36 @@ func stickyHeader(id, clearable) = ["id": id, "kind": "stickyHeader", "clearable
 func spacer(id) = ["id": id, "kind": "spacer", "height": packs.packGap()]
 
 func packEntry(pack, items, total) = ["id": pack.id, "pack": pack, "items": items, "total": total]
-func previewEntry(pack, remaining) {
-    let preview = remaining > 0 && pack.hasCover == true
-    let items = preview && count(pack.items) == 0 && pack.first != nil ? [pack.first] : pack.items
-    return packEntry(pack, items, preview ? max(count(items), min(remaining, pack.count ?? 0)) : count(items))
+func packItems(pack, mode) = pack.kind == "featured" && mode == "backgroundIcon" ? filter(pack.items, item => item.isTemplate == true) : pack.items
+func previewItems(pack) = max(count(pack.items), pack.first != nil ? 1 : 0)
+func previewTotal(pack, remaining) = previewItems(pack) == 0 ? 0 : max(previewItems(pack), min(remaining, pack.count ?? 0))
+func previewBudgets(installed, budget) = budget <= 0 ? [] : reduce(installed, ["remaining": budget, "before": []], (acc, pack) => [
+    "remaining": acc.remaining - (acc.remaining > 0 && pack.hasCover == true ? previewTotal(pack, acc.remaining) : 0),
+    "before": acc.before + [acc.remaining]
+]).before
+func packHead(pack, index, total, cover) = ["id": pack.id, "index": index, "total": total, "cover": cover]
+func installedHead(pack, index, remaining) = remaining > 0 && pack.hasCover == true
+    ? packHead(pack, index, previewTotal(pack, remaining), count(pack.items) == 0) : packHead(pack, index, count(pack.items), false)
+func packHeads(all, budget, mode) {
+    let indexes = groupBy(range(count(all)), index => all[index].kind)
+    let installed = indexes["installed"] ?? []
+    let remaining = previewBudgets(map(installed, index => all[index]), budget ?? 0)
+    let group = map(indexes["group"] ?? [], index => packHead(all[index], index, count(all[index].items), false))
+    let loaded = map(installed, (index, position) => installedHead(all[index], index, remaining[position] ?? 0))
+        + map(indexes["featured"] ?? [], index => packHead(all[index], index, count(packItems(all[index], mode)), false))
+    return uniqueBy(group + filter(loaded, head => head.total > 0), "id")
 }
-func loadedEntries(packs) = map(filter(packs, pack => count(pack.items) > 0), pack => packEntry(pack, pack.items, count(pack.items)))
-func installedEntries(installed, budget) = budget <= 0 ? loadedEntries(installed) : reduce(installed, ["entries": [], "remaining": budget], (acc, pack) =>
-    previewStep(acc, previewEntry(pack, acc.remaining), acc.remaining > 0 && pack.hasCover == true)).entries
-func previewStep(acc, entry, preview) = count(entry.items) == 0 ? acc
-    : ["entries": acc.entries + [entry], "remaining": preview ? acc.remaining - entry.total : acc.remaining]
-func featuredEntry(pack, mode) {
-    let items = mode == "backgroundIcon" ? filter(pack.items, item => item.isTemplate == true) : pack.items
-    return packEntry(pack, items, count(items))
-}
-func browsePacks(all, budget, mode) {
-    let group = map(filter(all, pack => pack.kind == "group"), pack => packEntry(pack, pack.items, count(pack.items)))
-    let installed = installedEntries(filter(all, pack => pack.kind == "installed"), budget ?? 0)
-    let featured = map(filter(all, pack => pack.kind == "featured"), pack => featuredEntry(pack, mode))
-    return uniqueBy(group + installed + filter(featured, entry => count(entry.items) > 0), "id")
-}
+func headItems(pack, head, mode) = head.cover ? [pack.first] : packItems(pack, mode)
+func browsePacks(all, budget, mode) = map(packHeads(all, budget, mode), head =>
+    packEntry(all[head.index], headItems(all[head.index], head, mode), head.total))
 
 func packIsInstalled(pack) = pack.kind != "featured"
-func packSection(entry) = animatedBlock("set_" + entry.id, entry.items, [
-    "packId": entry.id, "title": entry.pack.title ?? "", "groupEmojiPack": entry.pack.kind == "group",
-    "hasPremium": entry.pack.hasPremium == true, "isInstalled": packIsInstalled(entry.pack),
-    "totalCount": entry.total, "materialized": entry.total
-])
+func packSection(entry) = [
+    "id": "set_" + entry.id, "kind": "animatedBlock", "packId": entry.id, "title": entry.pack.title ?? "",
+    "groupEmojiPack": entry.pack.kind == "group", "hasPremium": entry.pack.hasPremium == true, "isInstalled": packIsInstalled(entry.pack),
+    "isBig": false, "isRecent": false, "isCollectibles": false, "isStatusCap": false,
+    "items": entry.items, "totalCount": entry.total, "materialized": entry.total
+]
 func packGapRow(entries, index) = index > 0 && (entries[index].pack.title ?? "") != "" ? spacer("gap_" + entries[index].id) : nil
 func packSections(entries) = filter(map(range(count(entries) * 2), slot =>
     slot % 2 == 0 ? packGapRow(entries, floor(slot / 2)) : packSection(entries[floor(slot / 2)])), row => row != nil)
@@ -86,11 +89,12 @@ func packTabMedia(pack, topic) = pack.cover != nil ? pack.cover
     : pack.thumbnailFile != nil ? "emojiesTab:fid:" + pack.thumbnailFile + ":" + topic
     : pack.hasCover == true || count(pack.items) > 0 ? "emojiesTab:top:" + pack.id + ":" + topic : ""
 func packTabTint(mode, customTint) = customTint ?? (mode == "emoji" ? "text" : "accent")
-func packTabs(entries, mode, customTint) = map(entries, entry => [
-    "id": entry.id, "title": entry.pack.title ?? "", "isInstalled": packIsInstalled(entry.pack), "isGroup": entry.pack.kind == "group", "hasPremium": entry.pack.hasPremium == true,
-    "archive": entry.pack.emojiPack == false, "tint": packTabTint(mode, customTint),
-    "media": packTabMedia(entry.pack, mode == "forumTopic" || mode == "backgroundIcon" ? "1" : "0")
-])
+func packTab(pack, mode, customTint) = [
+    "id": pack.id, "title": pack.title ?? "", "isInstalled": packIsInstalled(pack), "isGroup": pack.kind == "group", "hasPremium": pack.hasPremium == true,
+    "archive": pack.emojiPack == false, "tint": packTabTint(mode, customTint),
+    "media": packTabMedia(pack, mode == "forumTopic" || mode == "backgroundIcon" ? "1" : "0")
+]
+func packTabs(all, budget, mode, customTint) = map(packHeads(all, budget, mode), head => packTab(all[head.index], mode, customTint))
 
 func reactionKey(entry) = entry.kind + ":" + entry.id
 func resolveReactions(entries, enabledByEmoji) =

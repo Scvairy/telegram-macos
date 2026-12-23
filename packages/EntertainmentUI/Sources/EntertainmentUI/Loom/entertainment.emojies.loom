@@ -70,7 +70,7 @@ func searchLoading() = data.mode == "messageEffects" ? searchActive() && searchV
 func freshResults() = search.answers(found, searchRequest(), selectedCategory, searchValues()) ? found : nil
 func browsePacks() = catalog.browsePacks(data.packs, data.previewBudget, data.mode)
 func foundPacks() = search.matchingPacks(freshResults()?.infos ?? [], freshResults()?.entries ?? [], filter(data.packs, pack => pack.kind == "installed"))
-func packTabs() = catalog.packTabs(browsePacks(), data.mode, data.customTint)
+func packTabs() = catalog.packTabs(data.packs, data.previewBudget, data.mode, data.customTint)
 func tints() = catalog.pickerTints(data.mode, data.isGlass, data.dark, data.customTint)
 func animatedRecents() = catalog.recentAnimated(data.recentAnimated, data.reactions, data.topics, data.topicIcon, data.mode, data.isPremium)
 func reactionMode() = contains(["reactions", "quickReaction", "defaultTags"], data.mode)
