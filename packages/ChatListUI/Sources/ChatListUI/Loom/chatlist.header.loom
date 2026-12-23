@@ -22,6 +22,7 @@ state dockMove = ""
 state move = ""
 state menuMotion = nil
 state menuButton = nil
+state dragging = false
 
 on configure(s) { panels = headerPanels(s) }
 
@@ -126,7 +127,8 @@ component ForumHeader(r, alpha, inset) {
                 ForumLabel(value: forum.status, role: panels.topicBar ? "forumStatus" : "previewFixed", frame: frames.status)
                     .accessibility(role: "staticText", value: forum.status).id("forum-header-status")
             }
-        }.frame(width: r[2], height: r[3]).pressOpacity(1).onTap { emit("profile") }.id("forum-header-profile")
+        }.frame(width: r[2], height: r[3]).pressOpacity(1).onTap { emit("profile") }
+            .onDrag { if !dragging { emit("dragWindow") } dragging = !ended }.id("forum-header-profile")
             .accessibility(forum.title, role: "buttonWithChildren")
         HeaderButton(kind: "more", r: [options[0], options[1], options[2], options[3]], alpha: 1, menu: true)
     }.frame(width: r[2], height: r[3]).margin(leading: r[0], top: r[1]).opacity(alpha)
