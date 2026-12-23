@@ -110,3 +110,13 @@ test "a skin swap settles search even when its exit timer was cancelled" {
     expectEvent("release", count: 1)
     expect(element("current").visible && !element("viewport").visible)
 }
+
+test "the window drags only by the header, never by the first row" {
+    set(width: 375, height: 600, list: "rows")
+    handle("metrics", args: [0, 600, 375, 50, 0])
+    expect(!element("drag-region").exists)
+    handle("metrics", args: [36, 600, 90, 50, 36])
+    expect(element("drag-region").frame.height == 36)
+    handle("metrics", args: [90, 600, 375, 50, 90])
+    expect(element("drag-region").frame.height == 50)
+}
