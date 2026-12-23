@@ -335,6 +335,7 @@ on activateRow(rowId, activation) {
 }
 
 on open(id) {
+    if highlighted != "" && showCaption() && focusedField != "comment" { ui.focus("search") }
     emit("activateRow", id, "rowAction")
 }
 
@@ -432,11 +433,15 @@ on primary() {
 }
 
 on key(name) {
-    if name == "down" {
+    if name == "tab" && showCaption() {
+        ui.focus(focusedField == "comment" ? "search" : "comment")
+    } else if focusedField == "comment" {
+        ui.pass()
+    } else if name == "down" {
         emit("moveHighlight", 1)
-    } else if name == "up" {
+    } else if name == "up" && highlighted != "" {
         emit("moveHighlight", -1)
-    } else if name == "return" && focusedField != "comment" && (highlightedRow() != nil || query != "") {
+    } else if name == "return" && (highlightedRow() != nil || query != "") {
         emit("returnPressed")
     } else {
         ui.pass()
@@ -446,13 +451,16 @@ on key(name) {
 on moveHighlight(delta) {
     let rows = listRows()
     let n = count(rows)
+    if showCaption() && focusedField != "search" { ui.focus("search") }
     if n > 0 {
         let i = highlighted == "" ? -1
             : rows[highlightIndex].id == highlighted && rows[highlightIndex].kind != "separator" ? highlightIndex
             : findIndex(rows, r => r.id == highlighted && r.kind != "separator")
-        let next = i < 0 ? (delta > 0 ? 0 : n - 1) : clamp(i + delta, 0, n - 1)
+        let next = clamp(i + delta, 0, n - 1)
         let target = rows[next].kind == "separator" ? pastSeparator(rows, next, delta, i) : next
-        if target >= 0 {
+        if delta < 0 && (i < 0 || target == i) {
+            highlighted = ""
+        } else if target >= 0 {
             highlightIndex = target
             highlighted = rows[target].id
             ui.revealMinimal(highlighted, delta > 0 ? "top" : "bottom")
@@ -461,7 +469,9 @@ on moveHighlight(delta) {
 }
 
 on returnPressed() {
-    if highlightedRow() != nil && !(focusedField == "comment" && query == "" && count(tokens) > 0) {
+    if focusedField == "comment" && count(tokens) > 0 {
+        emit("doSubmit", "normal", 0, "returnKey")
+    } else if highlightedRow() != nil {
         emit("activateRow", highlighted, "returnKey")
     } else if query != "" {
         let first = firstActionableRow()
@@ -543,7 +553,7 @@ on submitDone(result) {
             let reason = seconds == nil ? l10n("SlowMode.Multiple.Error")
                 : l10n("Channel.SlowMode.ToolTip", padStart(str(floor(seconds / 60)), 2, "0"), padStart(str(seconds % 60), 2, "0"))
             if reason != "" {
-                share.tooltip("tokenField", reason, result.targetId ?? "")
+                share.tooltip("search", reason, result.targetId ?? "")
             }
         }
     }
@@ -634,7 +644,7 @@ Surface(role: .card) { VStack(spacing: 0) {
 
             HStack(spacing: 0) {
                 if showCaption() {
-                    RecipientInput(placeholder: layout.placeholder ?? l10n(placeholderKey), text: $tokenText, tokens: tokenItems(), failed: failedTokenIds, fieldId: "tokenField", changed: "tokenTextChanged")
+                    RecipientInput(placeholder: layout.placeholder ?? l10n(placeholderKey), text: $tokenText, tokens: tokenItems(), failed: failedTokenIds, changed: "tokenTextChanged")
                         .fillWidth()
                 } else {
                     SearchInputFrame(placeholder: searchPlaceholder(), filled: searchText != "") {

@@ -244,3 +244,61 @@ test "space keeps the search while return clears it" {
     expect(count(tokens) == 1)
     expect(tokenText == "" && query == "")
 }
+
+test "up from the first chat returns to the search field" {
+    set(tokenText: "maya", query: "maya")
+    set(items: ["ready": true, "scope": "", "communityChildren": [:], "rows": [
+        ["id": "1", "kind": "separator", "peerId": "", "section": "", "title": "Chats"],
+        ["id": "300", "kind": "peer", "peerId": "300", "section": "", "title": "Maya", "tokenTitle": "Maya", "selectable": true, "countsTowardLimit": true],
+        ["id": "301", "kind": "peer", "peerId": "301", "section": "", "title": "Maya B", "tokenTitle": "Maya B", "selectable": true, "countsTowardLimit": true]]])
+    handle("key", args: ["down"])
+    handle("key", args: ["down"])
+    expect(highlighted == "301")
+    handle("key", args: ["up"])
+    expect(highlighted == "300")
+    handle("key", args: ["up"])
+    expect(highlighted == "")
+    set(tokenText: "maya ")
+    handle("tokenTextChanged", args: ["maya "])
+    expect(count(tokens) == 0 && tokenText == "maya ")
+    handle("key", args: ["up"])
+    expect(highlighted == "")
+}
+
+test "tab switches between the search and the comment" {
+    focus("search")
+    handle("key", args: ["tab"])
+    expectCall("ui.focus", args: ["comment"], count: 1)
+    focus("comment")
+    handle("key", args: ["tab"])
+    expectCall("ui.focus", args: ["search"], count: 1)
+}
+
+test "arrows in the comment leave the chat list alone" {
+    focus("comment")
+    key("up")
+    key("down")
+    expect(highlighted == "")
+    expectCall("ui.focus", count: 0)
+}
+
+test "arrows move the cursor to the search field so space can pick" {
+    handle("key", args: ["down"])
+    expect(highlighted != "")
+    expectCall("ui.focus", args: ["search"], count: 1)
+    focus("search")
+    key("down")
+    expectCall("ui.focus", count: 1)
+}
+
+test "return in the comment sends while the search is kept" {
+    set(tokenText: "maya", query: "maya", highlighted: "300")
+    set(items: ["ready": true, "scope": "", "communityChildren": [:], "rows": [
+        ["id": "300", "kind": "peer", "peerId": "300", "section": "", "title": "Maya", "tokenTitle": "Maya", "selectable": true, "countsTowardLimit": true]]])
+    handle("tokenTextChanged", args: ["maya "])
+    expect(count(tokens) == 1 && query == "maya")
+    focus("comment")
+    handle("returnPressed")
+    expect(count(tokens) == 1)
+    expectCall("share.submit", count: 1)
+}
