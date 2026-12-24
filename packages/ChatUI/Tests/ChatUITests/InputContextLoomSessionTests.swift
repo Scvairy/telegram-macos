@@ -56,6 +56,19 @@ final class InputContextLoomSessionTests: XCTestCase {
         XCTAssertNil(InputContextLoomMedia.key(clue))
     }
 
+    func testLongPressOnAPhotoResultPreviewsThePhoto() throws {
+        let photo = TelegramMediaImage(imageId: MediaId(namespace: 0, id: 7), representations: [
+            TelegramMediaImageRepresentation(dimensions: PixelDimensions(width: 1280, height: 720), resource: LocalFileMediaResource(fileId: 7), progressiveSizes: [], immediateThumbnailData: nil, hasVideo: false, isPersonal: false)
+        ], immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
+        let row = InputMediaContextRow(entries: [.photo(image: photo)], results: [], sizes: [.init(width: 100, height: 100)])
+        let session = InputContextLoomMedia(chatInteraction: nil)
+        _ = session.prepare(.init(value: .null, kind: "", entries: ["1": .contextMediaResult(1, nil, row)], peers: []), result: nil)
+        let target = try XCTUnwrap(session.preview("1:0"))
+        XCTAssertEqual(target.media.kind, .image)
+        XCTAssertEqual(target.media.imageReference?.media.imageId, photo.imageId)
+        XCTAssertNil(session.preview("1:1"))
+    }
+
     func testPlacementScrollAndPaginationAcrossSearchAndInline() {
         let s1 = InputContextLoomMedia(chatInteraction: nil)
         let rows = makeRows(count: 6, height: 40, rendering: s1)
