@@ -127,7 +127,8 @@ final class InputContextLoomMedia: LoomSuggestionTarget {
             switch row.entries[cell] {
             case let .gif(_, file): media = .file(file, .gif)
             case let .sticker(_, file): media = InputContextLoomMedia.previewMedia(file, inline: true)
-            case .photo: return nil
+            // TIMGRAM: a long press on a photo (@pic) showed nothing and swallowed the click.
+            case let .photo(image): media = .image(.standalone(media: image))
             }
         default: return nil
         }
