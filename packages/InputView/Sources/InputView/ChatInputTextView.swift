@@ -7,6 +7,7 @@ import Localization
 public extension ChatInputTextView {
     static func rawTextHeight(for text: String, width: CGFloat) -> CGFloat {
         let layout = Self.editors.makeLayout(size: CGSize(width: width, height: 1000000.0), rules: rawTextRules)
+        layout.linePadding = 0 // TIMGRAM: see EditableQuoteRules.linePadding.
         layout.text.setAttributedString(NSAttributedString(string: text, attributes: [.font: LoomFont.normal(.text)]))
         layout.complete()
         return ceil(layout.usedRect.height + (text.isEmpty ? 2 : 0))
@@ -230,6 +231,9 @@ public final class ChatInputTextView: PlatformTextEditorHost {
         let size = CGSize(width: 340, height: 100000.0)
         self.measurement = Self.editors.makeLayout(size: size, rules: rules)
         self.textView = Self.editors.makeEditor(size: size, attributes: [.font: LoomFont.normal(.text)], rules: rules)
+        // TIMGRAM: see EditableQuoteRules.linePadding.
+        measurement.linePadding = 0
+        textView.layout.linePadding = 0
         self.editorView = textView.surface as! LoomView
         let mount = EditableEditorNativeMount(editorView)
         self.editorMount = mount
@@ -326,6 +330,7 @@ public final class ChatInputTextView: PlatformTextEditorHost {
     }
 
     public var alignsCaretToText = false
+    private var laidOutEmpty = false // TIMGRAM: replaces the x offset that marked an empty field.
     public var textAnchorHeight: CGFloat?
     public var animatesTextPlacement = false
 
@@ -347,7 +352,8 @@ public final class ChatInputTextView: PlatformTextEditorHost {
     }
 
     public func updateLayout(size: CGSize, textHeight: CGFloat, transition: ContainedViewLayoutTransition) {
-        let movingCaret = alignsCaretToText && (customTextStorage.length == 0 || editorMount.view.frame.minX != 0)
+        let movingCaret = alignsCaretToText && (customTextStorage.length == 0 || laidOutEmpty)
+        laidOutEmpty = customTextStorage.length == 0
         let layout = viewportPresentation?.layout(for: size, textHeight: textHeight, anchor: textAnchorHeight,
                                                    allowsAnimation: animatesTextPlacement && !movingCaret, animatedTransition: transition.isAnimated,
                                                    textAttached: textView.surface.hostWindow != nil, emojiAttached: containerView.window != nil)
@@ -356,8 +362,6 @@ public final class ChatInputTextView: PlatformTextEditorHost {
         var textRect = layout?.text ?? viewportFrame
         if alignsCaretToText, customTextStorage.length == 0 {
             let caret = textView.caretRect(at: 0)
-            let padding = textView.layout.linePadding
-            textRect.origin.x += rightToLeftInterface ? padding : -padding
             textRect.origin.y = round(textRect.midY - caret.height / 2) - caret.minY
         }
         ContainedViewLayoutTransition.immediate.updateFrame(view: containerView, frame: contentRect)
@@ -483,9 +487,15 @@ private extension NSAttributedString {
 }
 
 final class EditableQuoteRules: PlatformTextLineRules {
+    // TIMGRAM: the lines apply the usual padding themselves. The editor adds the container's padding to the caret of an
+    // empty line but doesn't know the lines are shifted back by it, so that caret stood 5 pt right of the text.
+    static let linePadding: CGFloat = 5
     let geometry = EditableQuoteGeometry.cached
 
     func adjustLine(_ rect: inout CGRect, at index: Int, in text: NSAttributedString) {
+        // TIMGRAM: see linePadding.
+        rect.origin.x += Self.linePadding
+        rect.size.width -= Self.linePadding * 2
         guard let geometry else { return }
         let fragment = geometry.fragments[text.quoteRelation(at: index, neighborOffset: -1).rawValue]
         for offset in fragment.xOffsets { rect.origin.x += offset }
@@ -892,7 +902,8 @@ extension ChatInputTextView {
         textStorage.enumerateAttribute(TextInputAttributes.quote, in: NSRange(location: 0, length: textStorage.length)) { value, range, _ in
             guard let quote = value as? TextInputTextQuoteAttribute else { return }
             guard self.layout.covers(range) else { return }
-            var bounds = self.layout.lineBounds(of: range)
+            // TIMGRAM: used rects no longer include linePadding.
+            var bounds = self.layout.lineBounds(of: range).insetBy(dx: -EditableQuoteRules.linePadding, dy: 0)
             bounds.origin.y += self.textView.textContainerOrigin.y
             let lineHeight = self.layout.rect(of: NSMakeRange(range.location, 1)).height
             quotes.append(.record([
