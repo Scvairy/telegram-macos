@@ -154,6 +154,8 @@ func settingsSearchableItems<Context: AccountContextProtocol>(context: Context, 
     return combineLatest(accountCount, localizations, proxyServers)
         |> map { count, localizations, proxyServers in
             settingsSearchItems("catalog", [
+                // TIMGRAM: turns on settings.search.timgram.loom.
+                "timgram": true,
                 "features": features,
                 "canAddAccount": .bool(count < maximumNumberOfAccounts),
                 "accountCount": .int(count),

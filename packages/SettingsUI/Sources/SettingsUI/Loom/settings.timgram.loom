@@ -11,6 +11,21 @@ state data = ["ready": false, "ghostMode": false, "hideReadReceipts": false, "hi
 
 state agents = ["ready": false, "items": []] from timgramSettings.agents()
 
+state focus = ""
+
+func target(id) = contains(["hideReadReceipts", "hideStoryViews", "hideOnline", "hideTyping"], id) && !data.ghostMode ? "ghostMode"
+    : id == "keepMedia" && !data.antiDelete && !data.keepOwn && !data.keepSelfDestructing ? "antiDelete"
+    : contains(["secretChats", "excludeGroups", "excludeChannels", "excludeBots"], id) && !data.antiDelete && !data.keepOwn && !data.keepSelfDestructing && !data.editHistory ? "antiDelete"
+    : id
+func revealFocus() {
+    if focus != "" && data.ready {
+        ui.reveal(target(focus))
+        focus = ""
+    }
+}
+
+on appear() { revealFocus() }
+on change(name) { if name == "data" { revealFocus() } }
 on toggle(id) { timgramSettings.toggle(id) }
 on select(id) { if id == "agents" { ui.push("settings.timgram.agents") } }
 
