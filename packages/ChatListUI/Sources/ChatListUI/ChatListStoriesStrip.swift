@@ -48,7 +48,9 @@ final class ChatListStoriesStrip {
         let entry = entries.first { $0.id == id }
         switch (event, entry) {
         case ("reveal", _): item?.reveal()
-        case ("loadMore", _): context.account.filteredStorySubscriptionsContext?.loadMore()
+        case ("loadMore", _):
+            // TIMGRAM: the archive has its own list; loading the main one left archived stories cut at the first page.
+            (item?.isArchive == true ? context.account.hiddenStorySubscriptionsContext : context.account.filteredStorySubscriptionsContext)?.loadMore()
         case ("storyMenuSelection", _): menuAction?(id)
         case let ("open", entry?): open(entry)
         case let ("compose", entry?): AppActions.perform(.featureShowStoryCreator, context, (context.window, sourceView(entry.story.peer.id), nil))
