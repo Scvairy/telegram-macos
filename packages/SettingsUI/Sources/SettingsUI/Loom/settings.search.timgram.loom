@@ -1,0 +1,114 @@
+import "./settings.search.catalog.loom"
+
+let firstNumber = 10000
+
+func words(list) = map(list, word => ["text": word])
+
+func extra(number, icon, title, synonyms, path, route) = [
+    "id": entryId("general", firstNumber + number), "icon": icon, "title": ["key": title],
+    "alternate": words(synonyms), "breadcrumbs": texts(path), "route": route
+]
+
+func timgramEntry(number, title, synonyms, path, focus) =
+    extra(number, "timgram", title, ["Timgram"] + synonyms, ["Timgram.Settings.Title"] + path, spot("settings.timgram", focus))
+
+func timgramScreenEntries() {
+    let ghost = ["Timgram.Settings.GhostMode"]
+    let saved = ["Timgram.Settings.AntiDelete.Enabled"]
+    let excluded = saved + ["Timgram.Settings.AntiDelete.Exclude.Header"]
+    let folders = ["Timgram.Settings.Folders.Header"]
+    let agents = ["Timgram.Settings.Agents.Header"]
+    let agentWords = ["AI agents", "MCP", "Claude", "Codex", "Агенты", "ИИ", "Мост"]
+    return [
+        extra(0, "timgram", "Timgram.Settings.Title", ["Ghostgram", "Тимграм"], [], spot("settings.timgram", "")),
+        timgramEntry(1, "Timgram.Settings.GhostMode", ["Invisible", "Невидимка", "Призрак"], [], "ghostMode"),
+        timgramEntry(2, "Timgram.Settings.GhostMode.HideReadReceipts", ["Ghost", "Read", "Прочитано", "Галочки"], ghost, "hideReadReceipts"),
+        timgramEntry(3, "Timgram.Settings.GhostMode.HideStoryViews", ["Ghost", "Stories", "Истории"], ghost, "hideStoryViews"),
+        timgramEntry(4, "Timgram.Settings.GhostMode.HideOnline", ["Ghost", "Online", "Last seen", "Онлайн", "В сети"], ghost, "hideOnline"),
+        timgramEntry(5, "Timgram.Settings.GhostMode.HideTyping", ["Ghost", "Typing", "Печатает"], ghost, "hideTyping"),
+        timgramEntry(10, "Timgram.Settings.AntiDelete.Enabled", ["Deleted messages", "Anti-delete", "Удалённые сообщения"], [], "antiDelete"),
+        timgramEntry(11, "Timgram.Settings.AntiDelete.KeepOwn", ["Deleted messages", "Удалённые сообщения"], saved, "keepOwn"),
+        timgramEntry(12, "Timgram.Settings.AntiDelete.KeepSelfDestructing", ["View once", "Timer", "Самоуничтожение", "Таймер"], saved, "keepSelfDestructing"),
+        timgramEntry(13, "Timgram.Settings.AntiDelete.EditHistory", ["Edited messages", "Изменённые сообщения", "Правки"], saved, "editHistory"),
+        timgramEntry(14, "Timgram.Settings.AntiDelete.KeepMedia", ["Photos", "Videos", "Files", "Медиа", "Фото"], saved, "keepMedia"),
+        timgramEntry(15, "Timgram.Settings.AntiDelete.SecretChats", ["Secret chats", "Секретные чаты"], saved, "secretChats"),
+        timgramEntry(16, "Timgram.Settings.AntiDelete.ExcludeGroups", [], excluded, "excludeGroups"),
+        timgramEntry(17, "Timgram.Settings.AntiDelete.ExcludeChannels", [], excluded, "excludeChannels"),
+        timgramEntry(18, "Timgram.Settings.AntiDelete.ExcludeBots", [], excluded, "excludeBots"),
+        timgramEntry(30, "Timgram.Folders.RememberLast", ["Folders", "Папки"], folders, "rememberLastFolder"),
+        timgramEntry(31, "Timgram.Folders.KeepReadChats", ["Folders", "Папки"], folders, "keepReadChats"),
+        timgramEntry(40, "Timgram.Settings.HoldReadsOnReturn", ["Unread", "Tap to read", "Непрочитанные"], [], "holdReadsOnReturn"),
+        timgramEntry(50, "Timgram.Settings.Agents.Bridge", agentWords, agents, "agentBridge"),
+        extra(51, "timgram", "Timgram.Settings.Agents.Programs", ["Timgram", "Permissions", "Разрешения"] + agentWords, ["Timgram.Settings.Title"] + agents, page("settings.timgram.agents"))
+    ]
+}
+
+func generalSpot(number, title, synonyms, focus) = extra(number, "general", title, synonyms, ["AccountSettings.General"], spot("settings.general", focus))
+
+func generalScreenEntries() = [
+    extra(100, "general", "AccountSettings.General", ["Advanced", "Продвинутые"], [], spot("settings.general", "")),
+    generalSpot(101, "GeneralSettings.Spelling.CheckWhileTyping", ["Spelling", "Орфография"], "spellWhileTyping"),
+    generalSpot(102, "GeneralSettings.Spelling.CheckGrammarSpelling", ["Grammar", "Грамматика"], "spellGrammar"),
+    generalSpot(103, "GeneralSettings.Spelling.CheckSpellingAutomatically", ["Autocorrect", "Автозамена"], "spellAuto"),
+    generalSpot(104, "GeneralSettings.EmojiReplacements", ["Emoji", "Эмодзи"], "emojiReplacements"),
+    generalSpot(105, "GeneralSettings.BigEmoji", ["Emoji", "Эмодзи"], "bigEmoji"),
+    generalSpot(106, "GeneralSettings.ShowCallsTab", ["Calls", "Звонки"], "callsTab"),
+    generalSpot(107, "GeneralSettings.StatusBarItem", ["Menu bar", "Tray", "Строка меню", "Трей"], "statusBar"),
+    generalSpot(108, "GeneralSettings.PreviewChats.Text", ["Preview", "Предпросмотр"], "previewChats"),
+    extra(109, "general", "GeneralSettings.Shortcuts", ["Hotkeys", "Горячие клавиши", "Сочетания клавиш"], ["AccountSettings.General"], page("settings.shortcuts")),
+    generalSpot(110, "GeneralSettings.CopyRTF", ["RTF", "Copy", "Копирование"], "rtf"),
+    generalSpot(111, "GeneralSettings.SendLargePhotos", ["HD", "Photos", "Фото"], "largePhotos"),
+    generalSpot(112, "GeneralSettings.ForceTouch.Reply", ["Force Touch", "Trackpad", "Трекпад"], "forceTouchReply"),
+    generalSpot(113, "GeneralSettings.SendByEnter", ["Return", "Send", "Отправка"], "sendEnter"),
+    generalSpot(114, "GeneralSettings.SendByCmdEnter", ["Command", "Return", "Send", "Отправка"], "sendCmdEnter"),
+    extra(115, "general", "GeneralSettings.CallSettings.Text", ["Microphone", "Camera", "Speaker", "Микрофон", "Камера", "Динамик"], ["AccountSettings.General"], page("calls.settings")),
+    generalSpot(116, "GeneralSettings.ShowProfileId.Text", ["ID", "Peer ID"], "profileId")
+]
+
+func privacyExtra(number, title, synonyms, route) = extra(number, "privacy", title, synonyms, ["AccountSettings.PrivacyAndSecurity"], route)
+func privacyRule(number, title, synonyms, rule) = privacyExtra(number, title, synonyms, ["kind": "selective", "rule": rule])
+func privacySpot(number, title, synonyms, focus) = privacyExtra(number, title, synonyms, spot("settings.privacy", focus))
+
+func privacyScreenEntries() = [
+    privacyRule(200, "PrivacySettings.VoiceMessages", ["Voice", "Video messages", "Голосовые", "Кружки"], "voiceMessages"),
+    privacyRule(201, "PrivacySettings.PhoneNumber", ["Phone", "Телефон"], "phoneNumber"),
+    privacyRule(202, "PrivacySettings.Bio", ["About", "О себе"], "bio"),
+    privacyRule(203, "PrivacySettings.Birthday", ["Birthday", "День рождения"], "birthday"),
+    privacyRule(204, "PrivacySettings.Gifts", ["Gifts", "Подарки"], "gifts"),
+    privacyRule(205, "PrivacySettings.SavedMusic", ["Music", "Музыка"], "savedMusic"),
+    privacySpot(206, "PrivacySettings.Messages", ["Paid messages", "Платные сообщения"], "messages"),
+    privacySpot(207, "PrivacySettings.GlobalTimer", ["Auto-delete", "Автоудаление", "Таймер"], "globalTimer"),
+    privacySpot(208, "HiddenChats.Phrase.Title", ["Hidden chats", "Скрытые чаты"], "hiddenChats"),
+    privacySpot(209, "PrivacyAndSecurity.SecretChatWebPreview.Text", ["Link preview", "Secret chats", "Секретные чаты", "Предпросмотр ссылок"], "secretPreview"),
+    privacySpot(210, "PrivacyAndSecurity.ViewController.LockdownMode", ["Lockdown", "Блокировка"], "lockdown")
+]
+
+func dataSpot(number, title, synonyms, focus) = extra(number, "data", title, synonyms, ["AccountSettings.DataAndStorage"], spot("settings.data_storage", focus))
+
+func dataScreenEntries() = [
+    dataSpot(300, "DataAndStorage.AutomaticDownload", ["Auto-download", "Автозагрузка"], "autoDownload"),
+    dataSpot(301, "DataAndStorage.DownloadFolder", ["Downloads", "Загрузки"], "folder"),
+    dataSpot(302, "ExportData.MenuRow", ["Backup", "Экспорт", "Архив"], "export"),
+    dataSpot(303, "SpeechToText.Title", ["Transcription", "Voice", "Расшифровка", "Распознавание"], "transcription")
+]
+
+func stickerSpot(number, title, synonyms, focus) = extra(number, "stickers", title, synonyms, ["AccountSettings.Stickers"], spot("stickers.installed", focus))
+
+func stickerScreenEntries() = [
+    stickerSpot(400, "InstalledStickers.LoopAnimated", ["Animation", "Анимация"], "loopAnimatedStickers"),
+    stickerSpot(401, "InstalledStickers.CustomEmoji", ["Emoji", "Эмодзи"], "customEmoji"),
+    stickerSpot(402, "InstalledStickers.DynamicPackOrder", ["Order", "Порядок"], "dynamicPackOrder")
+]
+
+func archiveScreenEntries() {
+    let root = ["Archive.Title"]
+    let route = page("settings.archive")
+    return [
+        extra(500, "general", "Archive.Title", ["Archive", "Архив"], [], route),
+        extra(501, "general", "Archive.UnmutedChats.Text", ["Archive", "Архив"], root, route),
+        extra(502, "general", "Archive.Folders.Text", ["Archive", "Folders", "Архив", "Папки"], root, route)
+    ]
+}
+
+func timgramEntries(facts) = facts.timgram != true ? [] : timgramScreenEntries() + generalScreenEntries() + privacyScreenEntries()
+    + dataScreenEntries() + stickerScreenEntries() + archiveScreenEntries()

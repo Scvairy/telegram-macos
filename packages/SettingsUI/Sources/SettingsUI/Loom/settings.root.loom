@@ -54,7 +54,8 @@ state recentOrder = []
 state pendingLogoutAccount = nil
 state opening = ""
 let searchIdNamespace = 4294967296
-let thumbs = ["profile": "icon.settingsProfile", "proxy": "icon.settingsProxy", "stickers": "icon.settingsStickers", "notifications": "icon.settingsNotifications", "privacy": "icon.settingsPrivacy", "data": "icon.settingsStorage", "appearance": "icon.settingsAppearance", "language": "icon.settingsLanguage", "support": "icon.settingsAskQuestion", "faq": "icon.settingsFaq"]
+// TIMGRAM: "general" and "timgram" are for settings.search.timgram.loom.
+let thumbs = ["general": "icon.settingsGeneral", "timgram": "settingsRoot:0:timgramAppIcon", "profile": "icon.settingsProfile", "proxy": "icon.settingsProxy", "stickers": "icon.settingsStickers", "notifications": "icon.settingsNotifications", "privacy": "icon.settingsPrivacy", "data": "icon.settingsStorage", "appearance": "icon.settingsAppearance", "language": "icon.settingsLanguage", "support": "icon.settingsAskQuestion", "faq": "icon.settingsFaq"]
 
 let sections = [
     "settings.shortcuts": "shortcuts", "calls.settings": "calls", "settings.litemode": "power", "settings.data_storage": "data", "stickers.installed": "stickers", "settings.general": "general",
@@ -860,7 +861,8 @@ component SearchDirectory() {
     let settings = searchItems(results)
     let recent = results.recentIds != nil ? count(settings) : 0
     let items = results.recentIds != nil ? settings + (results.faq ?? []) : settings
-    let icons = ["profile": "account-name", "proxy": "settingsProxy", "stickers": "settingsStickers", "notifications": "settingsNotifications", "privacy": "settingsSecurity", "data": "settingsStorage", "appearance": "settingsAppearance", "language": "settingsLanguage", "support": "settingsAskQuestion"]
+    // TIMGRAM: "general" and "timgram" are for settings.search.timgram.loom.
+    let icons = ["general": "settingsGeneral", "timgram": "timgramAppIcon", "profile": "account-name", "proxy": "settingsProxy", "stickers": "settingsStickers", "notifications": "settingsNotifications", "privacy": "settingsSecurity", "data": "settingsStorage", "appearance": "settingsAppearance", "language": "settingsLanguage", "support": "settingsAskQuestion"]
     Surface {
         ScrollView {
             List(spacing: 0, alignment: .leading) {

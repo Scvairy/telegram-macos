@@ -53,7 +53,7 @@ final class TimgramSettingsSearchTests: XCTestCase {
         libraries.implementSource("settingsRoot.state") { _, _, _ in return {} }
         libraries.implementAction("settingsRoot.search") { _, _ in }
         let languages: [Value] = (0..<40).map { ["code": .string("l\($0)"), "title": .string("Language \($0)"), "localized": .string("Localized \($0)")] }
-        let items = try entries("catalog", ["canAddAccount": true, "proxyKinds": ["socks5"], "languages": .list(languages)], libraries)
+        let items = try entries("catalog", ["timgram": true, "canAddAccount": true, "proxyKinds": ["socks5"], "languages": .list(languages)], libraries)
         let faq = try entries("questions", .list((0..<120).map { ["title": .string("How do I use feature number \($0) of the voice chat in Telegram?"), "section": "General Questions", "anchor": .null] }), libraries)
         XCTAssertGreaterThan(items.asList?.count ?? 0, 100)
         XCTAssertEqual(faq.asList?.count, 120)
@@ -89,7 +89,7 @@ final class TimgramSettingsSearchTests: XCTestCase {
             return (fields["items"]?.asList?.count ?? -1, fields["faq"]?.asList?.count ?? -1)
         }
         for round in 0..<3 {
-            for (query, settings, questions) in [("v", true, true), ("vo", false, true), ("voice", false, true), ("voicex", false, false), ("privacy", true, false)] {
+            for (query, settings, questions) in [("v", true, true), ("vo", true, true), ("voice", true, true), ("voicex", false, false), ("ghost", true, false), ("timgram", true, false), ("hotkeys", true, false), ("privacy", true, false)] {
                 field.setString(query)
                 view.updateNow()
                 RunLoop.main.run(until: Date().addingTimeInterval(0.15))
@@ -100,6 +100,28 @@ final class TimgramSettingsSearchTests: XCTestCase {
             }
             field.setString("")
             view.updateNow()
+        }
+    }
+
+    func testEveryEntryHasTextsAndADestination() throws {
+        let libraries = LoomTelegramLibraries.registry()
+        libraries.implement("app.wordTokens") { .list(Self.tokens($0.first?.asString ?? "")) }
+        let items = try entries("catalog", ["timgram": true, "canAddAccount": true, "proxyKinds": ["socks5"], "languages": []], libraries).asList ?? []
+        XCTAssertGreaterThan(items.count, 130)
+        var ids = Set<String>()
+        for item in items {
+            guard case let .record(fields) = item, case let .record(title)? = fields["title"], case let .record(route)? = fields["route"] else { XCTFail("\(item)"); continue }
+            XCTAssertTrue(ids.insert(fields["id"]?.asString ?? "").inserted, "\(item)")
+            for text in [title] + (fields["breadcrumbs"]?.asList ?? []).compactMap({ value -> LoomRecord? in if case let .record(text) = value { return text }; return nil }) {
+                guard let key = text["key"]?.asString else { continue }
+                XCTAssertNotNil(Self.strings[key], key)
+            }
+            guard route["kind"]?.asString == "screen", let screen = route["screen"]?.asString, let focus = route["focus"]?.asString, focus != "" else { continue }
+            let file = Self.loom.appendingPathComponent(screen + ".loom")
+            guard FileManager.default.fileExists(atPath: file.path) else { continue }
+            let source = try String(contentsOf: file, encoding: .utf8)
+            XCTAssertTrue(source.contains("state focus") && source.contains("ui.reveal("), "\(screen) can't open at a row")
+            XCTAssertTrue(source.contains("\"\(focus)\""), "\(screen) has no row \(focus)")
         }
     }
 }

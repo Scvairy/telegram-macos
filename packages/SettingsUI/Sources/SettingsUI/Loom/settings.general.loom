@@ -27,6 +27,9 @@ state forceTouch = nil from settings.get("app.force_touch")
 state sending = nil from settings.get("input.send_with")
 state profileId = nil from settings.get("app.show_ids")
 state ready = nil
+// TIMGRAM: settings search opens this screen at a row.
+state focus = ""
+on appear() { if focus != "" { ui.reveal(focus) } }
 
 let settingKeys = ["spellWhileTyping": "input.spell_check", "spellGrammar": "input.grammar_check", "spellAuto": "input.auto_correct", "emojiReplacements": "emoji.replace", "predictEmoji": "emoji.suggest", "bigEmoji": "emoji.large", "contactsTab": "app.contacts_tab", "callsTab": "app.calls_tab", "statusBar": "app.menu_bar_icon", "previewChats": "app.preview_chats", "rtf": "app.copy_formatting", "largePhotos": "media.send_large_photos", "profileId": "app.show_ids"]
 let forceTouchActions = ["forceTouchReply": "reply", "forceTouchEdit": "edit", "forceTouchForward": "forward", "forceTouchReact": "react"]

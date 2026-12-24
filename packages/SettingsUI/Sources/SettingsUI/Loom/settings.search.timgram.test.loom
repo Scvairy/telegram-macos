@@ -1,0 +1,15 @@
+import "./settings.search.catalog.loom"
+
+let facts = ["timgram": true, "canAddAccount": true, "proxyKinds": ["mtp", "socks5"], "languages": [["code": "de", "title": "German", "localized": "Deutsch"]]]
+
+test "the Timgram catalog is off unless the app asks for it" {
+    expect(timgramEntries(["canAddAccount": true]) == [])
+    expect(count(timgramEntries(facts)) > 50)
+}
+
+test "added entries keep their stored ids and never collide with the stock catalog" {
+    let all = map(settingsEntries(facts) + timgramEntries(facts), item => item.id)
+    expect(count(unique(all)) == count(all))
+    expect(timgramEntries(facts)[0].id == "68719486736")
+    expect(timgramEntries(facts)[1].route == ["kind": "screen", "screen": "settings.timgram", "focus": "ghostMode"])
+}

@@ -161,6 +161,8 @@ func settingsSearchableItems<Context: AccountContextProtocol>(context: Context) 
     return combineLatest(canAddAccount, localizations, proxyServers)
         |> map { canAddAccount, localizations, proxyServers in
             let facts = Value.record([
+                // TIMGRAM: turns on settings.search.timgram.loom.
+                "timgram": true,
                 "canAddAccount": .bool(canAddAccount),
                 "proxyKinds": .list(proxyServers.map { .string($0.loomKind) }),
                 "languages": .list(localizations.map { .record(["code": .string($0.languageCode), "title": .string($0.title), "localized": .string($0.localizedTitle)]) }),
