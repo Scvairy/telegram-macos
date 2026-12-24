@@ -35,6 +35,8 @@ test "options for a player without quality choices keep the speed slider and the
     expectCall("ui.menu", args: ["optionPicked", [
         ["id": ["kind": "rate"], "title": "Playback Speed", "slider": ["min": 0.2, "max": 2.5, "mid": 1, "value": 1, "icon": "menu_speed"]],
         ["separator": true],
+        ["id": ["kind": "reset"], "title": "Set to Default", "icon": "menu_reset", "enabled": false],
+        ["separator": true],
     ], "", ["open": "optionsMenuOpen", "close": "optionsMenuClose", "slide": "rateSlid"]])
 }
 
@@ -44,7 +46,7 @@ test "options preserve the speed reset and label every resolution with the neare
     expectCall("ui.menu", args: ["optionPicked", [
         ["id": ["kind": "rate"], "title": "Playback Speed", "slider": ["min": 0.2, "max": 2.5, "mid": 1, "value": 1.25, "icon": "menu_speed"]],
         ["separator": true],
-        ["id": ["kind": "reset"], "title": "Set to Default", "icon": "menu_reset"],
+        ["id": ["kind": "reset"], "title": "Set to Default", "icon": "menu_reset", "enabled": true],
         ["separator": true],
         ["id": ["kind": "quality", "value": nil], "title": "Auto", "checked": false],
         ["id": ["kind": "quality", "value": 0], "title": "360p", "checked": false],
@@ -71,6 +73,8 @@ test "automatic quality stays selected even when there are no manual choices" {
     expectCall("ui.menu", args: ["optionPicked", [
         ["id": ["kind": "rate"], "title": "Playback Speed", "slider": ["min": 0.2, "max": 2.5, "mid": 1, "value": 1, "icon": "menu_speed"]],
         ["separator": true],
+        ["id": ["kind": "reset"], "title": "Set to Default", "icon": "menu_reset", "enabled": false],
+        ["separator": true],
         ["id": ["kind": "quality", "value": nil], "title": "Auto", "checked": true],
     ], "", ["open": "optionsMenuOpen", "close": "optionsMenuClose", "slide": "rateSlid"]])
 }
@@ -81,7 +85,7 @@ test "moving the speed slider sets the rate and keeps the open menu's slider and
     expectCall("ui.menuUpdate", args: [[
         ["id": ["kind": "rate"], "title": "Playback Speed", "slider": ["min": 0.2, "max": 2.5, "mid": 1, "value": 1.5, "icon": "menu_speed"]],
         ["separator": true],
-        ["id": ["kind": "reset"], "title": "Set to Default", "icon": "menu_reset"],
+        ["id": ["kind": "reset"], "title": "Set to Default", "icon": "menu_reset", "enabled": true],
         ["separator": true],
     ]])
 }

@@ -202,6 +202,8 @@ public extension Window {
         window.colorSpace = nil
         window.isReleasedWhenClosed = false
         window.isOpaque = true
+        // TIMGRAM: the default window color is white in the light theme and showed around a full-screen video.
+        window.backgroundColor = .black
         window.hasShadow = false
         window.level = .screenSaver
         return window
