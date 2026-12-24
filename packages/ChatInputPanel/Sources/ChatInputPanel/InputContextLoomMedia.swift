@@ -128,7 +128,7 @@ final class InputContextLoomMedia: LoomSuggestionTarget {
             switch row.entries[cell] {
             case let .gif(_, file): media = .file(file, .gif)
             case let .sticker(_, file): media = InputContextLoomMedia.previewMedia(file, inline: true)
-            // TIMGRAM: a long press on a photo (@pic) showed nothing and swallowed the click.
+            // TIMGRAM: upstream previews only GIFs and stickers here.
             case let .photo(image): media = .image(.standalone(media: image))
             }
         default: return nil
@@ -420,7 +420,7 @@ final class InputContextThumbnailLayer: LoomSlotArtwork {
     }
 }
 
-private struct InputContextLoomPressPreview: QuickPreviewSource {
+struct InputContextLoomPressPreview: QuickPreviewSource {
     weak var view: LoomView?
     weak var session: InputContextLoomMedia?
 
