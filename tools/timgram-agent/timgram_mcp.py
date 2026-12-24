@@ -50,7 +50,9 @@ CHANGES = {
         "required": ["chat"],
     },
     "send_poll": {"add": DELIVERY},
-    "send_checklist": {"add": DELIVERY},
+    "send_checklist": {"add": dict({
+        "done": {"type": "array", "items": {"type": "integer"}, "description": "Numbers of the tasks in items that are already done, counted from 1. Not with schedule_at."},
+    }, **DELIVERY)},
     "send_location": {"add": DELIVERY},
     "send_contact": {"add": DELIVERY},
     "send_sticker": {"add": DELIVERY},

@@ -12,7 +12,7 @@ Lets AI agents on this Mac use the account open in Timgram for Mac, without a lo
 - What they can send:
   - `send_message`: text with formatting, replies, quotes, effects, comments (chat and topic from `read_comments`).
   - `send_file`: photo, video, GIF, `.webp` sticker, voice, round video, music, document, or an album of 2 to 10 (`paths`).
-  - `send_poll` (also quizzes), `send_checklist` (needs Premium), `send_location`, `send_contact`, `send_sticker`, `send_dice`. These, `send_file` and `send_message` take `reply_to`, `topic`, `silent` and `schedule_at`.
+  - `send_poll` (also quizzes), `send_checklist` (needs Premium; `done` ticks tasks right after sending), `send_location`, `send_contact`, `send_sticker`, `send_dice`. These, `send_file` and `send_message` take `reply_to`, `topic`, `silent` and `schedule_at`.
   - `forward_messages`, `share_live_location`, `saved_stickers` (favorites, saved GIFs), `send_custom_emoji`, `send_quick_reply`, `inline_query` then `send_inline_result`, `reply_story`, `start_bot`.
 - `inline_query` also asks, because the query goes to the bot from your account.
 - Files are absolute paths on this Mac, at most 40 MB each. Timgram follows symlinks first, shows the real name and folder, and sends a copy made before it asks. It refuses folders, empty files and its own data folders.
