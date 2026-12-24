@@ -72,7 +72,7 @@ package = Package(
                 .product(name: "LoomWireBytes", package: "Loom"), .product(name: "InputView", package: "InputView"),
             ] + deps.map { .product(name: $0.0, package: $0.0, condition: nil) },
             path: "Sources/AIAssistantUI",
-            exclude: ["Loom", "WidgetHTML"], resources: [.copy("Resources/DictatorLogo.png"), .copy("Resources/DictatorMark.png")], plugins: [
+            exclude: ["Loom", "WidgetHTML"], resources: [.copy("Resources/DictatorLogo.png"), .copy("Resources/DictatorMark.png"), .copy("Resources/timgram-agent-tools.json")], plugins: [
                 .plugin(name: "LoomScreensPlugin", package: "LoomTelegram"),
                 .plugin(name: "WidgetHTMLPlugin"),
             ]),

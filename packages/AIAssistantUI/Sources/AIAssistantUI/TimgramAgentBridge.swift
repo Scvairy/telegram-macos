@@ -15,11 +15,17 @@ public final class TimgramAgentBridge {
         return support.appendingPathComponent("Timgram Agent/bridge.sock").path
     }
 
+    /// The actions the bridge offers, in the format of Dictator's catalog.
+    static var catalogURL: URL? {
+        return Bundle.module.url(forResource: "timgram-agent-tools", withExtension: "json")
+    }
+
     private var server: TimgramAgentBridgeServer?
     private var stopObserving: (() -> Void)?
 
     public func install() {
         guard stopObserving == nil else { return }
+        LocalAgentCatalog.fallbackURL = TimgramAgentBridge.catalogURL
         stopObserving = TimgramAgentBridgeSetting.observeEnabled { [weak self] in self?.apply($0) }
     }
 
@@ -64,21 +70,38 @@ public final class TimgramAgentBridge {
         }
         let access = TimgramAgentAccess.shared
         access.markUsed(program.id)
-        let call = TimgramAgentCalls.shared.begin(program, action: action, text: request["params"].flatMap { ($0 as? [String: Any])?["text"] as? String })
-        defer { TimgramAgentCalls.shared.end(call) }
         var params = TimgramAgentBridgePolicy.parameters(request["params"] as? [String: Any] ?? [:])
-        params[TimgramAgentCalls.parameter] = call
-        let dispatcher = LocalAgentActionDispatcher(environment: environment, permissions: {
-            TimgramAgentBridgePolicy.permissions(user: LocalAgentPermissions.load(), grant: access.grant(for: program.id))
+        if let refusal = TimgramAgentSending.refusal(action, params) {
+            return failure(refusal)
+        }
+        let isSending = TimgramAgentBridgePolicy.askActions.contains(action)
+        let permissions = {
+            TimgramAgentBridgePolicy.permissions(user: userPermissions(), grant: access.grant(for: program.id))
+        }
+        let sender = TimgramAgentSender(environment: environment, program: program, permissions: permissions, isCurrent: {
+            TimgramAgentBridgeSetting.isEnabled && currentEnvironment() === environment
         })
-        let result = dispatcher.perform(action: action, params: params, audit: { action, params, result in
-            guard TimgramAgentBridgePolicy.askActions.contains(action) else { return }
+        let result: Result<Any, LocalAgentActionError>
+        switch isSending ? sender.details(action, &params) : .success([]) {
+        case let .success(details):
+            let call = TimgramAgentCalls.shared.begin(program, action: action, params: params, details: details)
+            defer { TimgramAgentCalls.shared.end(call) }
+            if TimgramAgentSender.actions.contains(action) {
+                result = sender.perform(action, params, call: call)
+            } else {
+                params[TimgramAgentCalls.parameter] = call
+                result = LocalAgentActionDispatcher(environment: environment, permissions: permissions).perform(action: action, params: params)
+            }
+        case let .failure(error):
+            result = .failure(error)
+        }
+        if isSending {
             AIAgentAuditLog.shared.append(AIAgentAuditEntry(action: action, params: TimgramAgentBridgePolicy.parameters(params), result: result, chatKey: nil, agent: nil, source: "timgram-bridge"))
-        })
+        }
         switch result {
         case let .success(value):
             // A finished send is reported even if access ended meanwhile; what was read is not.
-            guard TimgramAgentBridgePolicy.askActions.contains(action) || (TimgramAgentBridgeSetting.isEnabled && access.grant(for: program.id)?.isAllowed == true && currentEnvironment() === environment) else {
+            guard isSending || (TimgramAgentBridgeSetting.isEnabled && access.grant(for: program.id)?.isAllowed == true && currentEnvironment() === environment) else {
                 return failure("Access ended or the account changed during the request.")
             }
             return ["ok": true, "result": jsonReady(value)]
@@ -130,7 +153,7 @@ public final class TimgramAgentBridge {
 
     /// Dictator would rather leave a message as a draft in its assistant's chat. Refusing that makes it ask, see `confirm`.
     public static func refusesDraft(_ confirmation: LocalAgentConfirmation) -> Bool {
-        return confirmation.handsOff && confirmation.draft.map { TimgramAgentCalls.shared.isSending($0.text) } == true
+        return confirmation.handsOff && confirmation.draft.map { TimgramAgentCalls.shared.isSending($0) } == true
     }
 
     /// Shows a question about a bridge call above the chat list. False when the question isn't about one.
@@ -138,7 +161,8 @@ public final class TimgramAgentBridge {
         guard let call = confirmation.call.flatMap({ TimgramAgentCalls.id(inParameters: $0.params) }), let program = TimgramAgentCalls.shared.program(call) else {
             return false
         }
-        ask(TimgramAgentRequest(id: call, title: "\(program.name): \(confirmation.title)", info: confirmation.text, accept: confirmation.actionTitle, decline: L.timgram.settingsAgentsAskDecline)) { answer in
+        let shown = described(confirmation)
+        ask(TimgramAgentRequest(id: call, title: shown.title, info: shown.text, accept: confirmation.actionTitle, decline: L.timgram.settingsAgentsAskDecline)) { answer in
             switch answer {
             case .accepted: completion(.approved)
             case .declined: completion(.declined)
@@ -146,6 +170,19 @@ public final class TimgramAgentBridge {
             }
         }
         return true
+    }
+
+    public static func described(_ confirmation: LocalAgentConfirmation) -> (title: String, text: String) {
+        guard let call = confirmation.call.flatMap({ TimgramAgentCalls.id(inParameters: $0.params) }), let program = TimgramAgentCalls.shared.program(call) else {
+            return (confirmation.title, confirmation.text)
+        }
+        let details = confirmation.always?.scope == .savedMessages ? [] : TimgramAgentCalls.shared.details(call)
+        return ("\(program.name): \(confirmation.title)", (details + [confirmation.text]).joined(separator: "\n"))
+    }
+
+    private static func userPermissions() -> LocalAgentPermissions {
+        let url = LocalAgentPermissions.defaultURL
+        return TimgramAgentBridgePolicy.userPermissions(try? Data(contentsOf: url), exists: FileManager.default.fileExists(atPath: url.path), hasDictator: DictatorInstaller.lookup() != nil)
     }
 
     /// The service keeps its account environment private, and Dictator's package can't be changed from here. Reading it
@@ -185,11 +222,25 @@ enum TimgramAgentBridgePolicy {
         "list_chats", "search_chats", "unread_count", "unread_chats", "unread_mentions", "list_folders", "chat_info", "list_topics",
         "read_messages", "get_messages", "message_context", "read_comments", "search_messages", "message_counts", "message_link",
         "resolve_link", "scheduled_messages", "reaction_list", "transcribe_voice", "download_media", "list_contacts", "search_public",
+        "sticker_sets", "search_sticker_sets", "quick_replies",
     ]
-    static let askActions: Set<String> = ["send_message"]
+    static let askActions: Set<String> = [
+        "send_message", "send_file", "send_poll", "send_checklist", "send_location", "share_live_location", "send_contact", "send_sticker",
+        "saved_stickers", "send_custom_emoji", "send_dice", "forward_messages", "send_quick_reply", "inline_query", "send_inline_result",
+        "reply_story", "start_bot",
+    ]
 
     static func allows(_ action: String) -> Bool {
         return readActions.contains(action) || askActions.contains(action)
+    }
+
+    /// Without Dictator its off switch can't be reached, so what an earlier install left there doesn't count.
+    /// Its blocked chats still do, and an unreadable file keeps everything closed.
+    static func userPermissions(_ data: Data?, exists: Bool, hasDictator: Bool) -> LocalAgentPermissions {
+        guard exists else { return LocalAgentPermissions() }
+        guard let data, var user = try? JSONDecoder().decode(LocalAgentPermissions.self, from: data) else { return LocalAgentPermissions(enabled: false) }
+        if !hasDictator { user.enabled = true }
+        return user
     }
 
     /// `user` is what the user set for Dictator: its off switch, blocked chats and a closed Saved Messages also hold here.
@@ -221,36 +272,61 @@ final class TimgramAgentCalls {
     static let shared = TimgramAgentCalls()
     static let parameter = "_timgramCall"
 
+    private struct Call {
+        let program: TimgramAgentProgram
+        let action: String
+        let text: String
+        let details: [String]
+    }
+
     private let lock = NSLock()
-    private var calls: [String: (program: TimgramAgentProgram, sending: String?)] = [:]
+    private var calls: [String: Call] = [:]
+    private var inlineResults: [String: [[String]: String]] = [:]
 
     static func id(inParameters json: String) -> String? {
         return ((try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any])?[parameter] as? String
     }
 
-    func begin(_ program: TimgramAgentProgram, action: String, text: String?) -> String {
+    func begin(_ program: TimgramAgentProgram, action: String, params: [String: Any], details: [String] = []) -> String {
         let id = UUID().uuidString
-        lock.lock()
-        calls[id] = (program, TimgramAgentBridgePolicy.askActions.contains(action) ? text : nil)
-        lock.unlock()
+        let text = (params["text"] ?? params["caption"]) as? String ?? ""
+        locked { calls[id] = Call(program: program, action: action, text: text, details: details) }
         return id
     }
 
     func end(_ id: String) {
-        lock.lock()
-        calls[id] = nil
-        lock.unlock()
+        locked { calls[id] = nil }
     }
 
     func program(_ id: String) -> TimgramAgentProgram? {
-        lock.lock()
-        defer { lock.unlock() }
-        return calls[id]?.program
+        return locked { calls[id]?.program }
     }
 
-    func isSending(_ text: String) -> Bool {
+    func details(_ id: String) -> [String] {
+        return locked { calls[id]?.details ?? [] }
+    }
+
+    func isSending(_ draft: LocalAgentConfirmation.Draft) -> Bool {
+        return locked { calls.values.contains { $0.action == draft.tool && $0.text == draft.text } }
+    }
+
+    func note(_ results: [[String: Any]], of program: TimgramAgentProgram, bot: String, query: String) {
+        var titles: [[String]: String] = [:]
+        for result in results {
+            guard let id = result["id"] as? String else { continue }
+            let parts = [result["type"], result["title"], result["description"]].compactMap { $0 as? String }.filter { !$0.isEmpty }
+            titles[[bot, query, id]] = TimgramAgentSending.line(parts.joined(separator: ", "))
+        }
+        locked { inlineResults[program.id] = titles }
+    }
+
+    func inlineResult(_ id: String, of program: TimgramAgentProgram, bot: String, query: String) -> String? {
+        return locked { inlineResults[program.id]?[[bot, query, id]] }
+    }
+
+    private func locked<T>(_ body: () -> T) -> T {
         lock.lock()
         defer { lock.unlock() }
-        return calls.values.contains { $0.sending == text }
+        return body()
     }
 }

@@ -255,6 +255,7 @@ func installLocalAgentHooks() {
     ChatAgentHooks.install(makeChatAgentHooks())
     // TIMGRAM: local access for AI agents, off until turned on in Settings → Timgram.
     TimgramAgentBridge.shared.install()
+    AppActions.register(.timgramAgentMedia) { timgramAgentMedia($1, account: $0.account) }
 }
 
 private func localAgentOpenChat(_ context: AccountContext, _ input: (PeerId, String?)) {
@@ -439,8 +440,10 @@ private func localAgentConfirm(_ context: any AccountContextProtocol, confirmati
             answer(.declined)
             return
         }
+        // TIMGRAM: a bridge call names its program and lists what it sends here too.
+        let shown = TimgramAgentBridge.described(confirmation)
         Platform.current.application.activate(ignoringOtherApps: true)
-        confirmLockdownCategory(for: context.window, category: category, scope: scope, title: confirmation.title, information: confirmation.text, action: confirmation.actionTitle, blockedInformation: L.lockdown.blockedAssistantAction, useLoomCaption: true, completion: { answer($0 ? .approved : .declined) })
+        confirmLockdownCategory(for: context.window, category: category, scope: scope, title: shown.title, information: shown.text, action: confirmation.actionTitle, blockedInformation: L.lockdown.blockedAssistantAction, useLoomCaption: true, completion: { answer($0 ? .approved : .declined) })
         return
     }
     // TIMGRAM: the agent bridge asks above the chat list, not in the assistant's chat.

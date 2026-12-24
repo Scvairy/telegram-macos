@@ -264,6 +264,50 @@ enum L {
     }
 
     enum timgram {
+        static var agentsSendAction: String { Localization.translate(key: "Timgram.Agents.Send.Action", hash: 0xef4f1de5b65e50cb) }
+        static func agentsSendAlbum(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Album", hash: 0x8cee935c63d8fc51, [p1]) }
+        static func agentsSendCaption(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Caption", hash: 0xcdc1bc08e6774d52, [p1]) }
+        static func agentsSendCaptionLink(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Caption.Link", hash: 0x3e59b665958c5b6d, [p1]) }
+        static func agentsSendChecklist(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Checklist", hash: 0x0629de518e684d1c, [p1]) }
+        static var agentsSendChecklistAdd: String { Localization.translate(key: "Timgram.Agents.Send.Checklist.Add", hash: 0xe85eed5609b4647d) }
+        static var agentsSendChecklistComplete: String { Localization.translate(key: "Timgram.Agents.Send.Checklist.Complete", hash: 0xdb0587a208205a49) }
+        static func agentsSendContact(_ p1: String, _ p2: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Contact", hash: 0x24f9e52379b8e7da, [p1, p2]) }
+        static func agentsSendDice(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Dice", hash: 0x4761feaa5d92fdeb, [p1]) }
+        static func agentsSendEffect(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Effect", hash: 0x1d06a168214a4328, [p1]) }
+        static func agentsSendFile(_ p1: String, _ p2: String, _ p3: String, _ p4: String) -> String { Localization.translate(key: "Timgram.Agents.Send.File", hash: 0xbd5243ae3f262c15, [p1, p2, p3, p4]) }
+        static var agentsSendFileAudio: String { Localization.translate(key: "Timgram.Agents.Send.File.Audio", hash: 0x430f38c53fc8696a) }
+        static var agentsSendFileDocument: String { Localization.translate(key: "Timgram.Agents.Send.File.Document", hash: 0x4c9cd92d741bcd41) }
+        static var agentsSendFileGif: String { Localization.translate(key: "Timgram.Agents.Send.File.Gif", hash: 0xffbb624f12031b68) }
+        static var agentsSendFilePhoto: String { Localization.translate(key: "Timgram.Agents.Send.File.Photo", hash: 0x91c7e317b29eac24) }
+        static var agentsSendFileSticker: String { Localization.translate(key: "Timgram.Agents.Send.File.Sticker", hash: 0x1fb3038503b90f5d) }
+        static var agentsSendFileVideo: String { Localization.translate(key: "Timgram.Agents.Send.File.Video", hash: 0xd38066d5a816c2ef) }
+        static var agentsSendFileVideoNote: String { Localization.translate(key: "Timgram.Agents.Send.File.VideoNote", hash: 0x089b04619922941f) }
+        static var agentsSendFileVoice: String { Localization.translate(key: "Timgram.Agents.Send.File.Voice", hash: 0x624bb2bf21bb37c6) }
+        static func agentsSendInlineQuery(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.InlineQuery", hash: 0xe08cb83ed91c16a8, [p1]) }
+        static var agentsSendInlineQueryAsk: String { Localization.translate(key: "Timgram.Agents.Send.InlineQuery.Ask", hash: 0xcda2580dad33dbef) }
+        static func agentsSendInlineQueryText(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.InlineQuery.Text", hash: 0xeb9ea2cd8bdce1e8, [p1]) }
+        static func agentsSendInlineResult(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.InlineResult", hash: 0x5678030eac0a0e85, [p1]) }
+        static func agentsSendLocation(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Location", hash: 0x446835a9499eee2c, [p1]) }
+        static var agentsSendLocationHere: String { Localization.translate(key: "Timgram.Agents.Send.Location.Here", hash: 0xfdb4714c7525a58a) }
+        static func agentsSendMessage(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Message", hash: 0x939d5c0fb1080116, [p1]) }
+        static func agentsSendMore(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.More", hash: 0x9bf33245d6539266, [p1]) }
+        static var agentsSendNoPreview: String { Localization.translate(key: "Timgram.Agents.Send.NoPreview", hash: 0xb0698f70f4ffec9f) }
+        static func agentsSendPoll(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Poll", hash: 0xf60663da6c3ffe3c, [p1]) }
+        static var agentsSendPollAnonymous: String { Localization.translate(key: "Timgram.Agents.Send.Poll.Anonymous", hash: 0x136f0e15574aa489) }
+        static var agentsSendPollMultiple: String { Localization.translate(key: "Timgram.Agents.Send.Poll.Multiple", hash: 0xe067d9ba3d227ec7) }
+        static var agentsSendPollPublic: String { Localization.translate(key: "Timgram.Agents.Send.Poll.Public", hash: 0xae823904a3c9ff70) }
+        static func agentsSendQuickReply(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.QuickReply", hash: 0x8d0583df036c0dd2, [p1]) }
+        static func agentsSendQuiz(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Quiz", hash: 0x8c33d679daa5eda3, [p1]) }
+        static func agentsSendQuote(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Quote", hash: 0xf0467b4698165898, [p1]) }
+        static func agentsSendReply(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Reply", hash: 0x79a7241ca84d99ee, [p1]) }
+        static var agentsSendSchedule: String { Localization.translate(key: "Timgram.Agents.Send.Schedule", hash: 0xcdf37ca8ffea410b) }
+        static func agentsSendScheduled(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Scheduled", hash: 0x0099e9ea5500bc5f, [p1]) }
+        static var agentsSendSilent: String { Localization.translate(key: "Timgram.Agents.Send.Silent", hash: 0xb8984677535b4559) }
+        static func agentsSendSticker(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Sticker", hash: 0x9a017718fea27269, [p1]) }
+        static func agentsSendThread(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Thread", hash: 0xc8472c958c22dfa4, [p1]) }
+        static func agentsSendTitle(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Title", hash: 0xc1a8ed3b92f02730, [p1]) }
+        static func agentsSendTopic(_ p1: String) -> String { Localization.translate(key: "Timgram.Agents.Send.Topic", hash: 0xcf387c6354094364, [p1]) }
+        static var agentsSendWhenOnline: String { Localization.translate(key: "Timgram.Agents.Send.WhenOnline", hash: 0x255ef0504b4dc6a5) }
         static var settingsAgentsAskAllow: String { Localization.translate(key: "Timgram.Settings.Agents.Ask.Allow", hash: 0xa6acb2ca2e647425) }
         static var settingsAgentsAskDecline: String { Localization.translate(key: "Timgram.Settings.Agents.Ask.Decline", hash: 0x30932959c6200947) }
         static func settingsAgentsAskSigned(_ p1: String) -> String { Localization.translate(key: "Timgram.Settings.Agents.Ask.Signed", hash: 0x8710428c4f104e2d, [p1]) }

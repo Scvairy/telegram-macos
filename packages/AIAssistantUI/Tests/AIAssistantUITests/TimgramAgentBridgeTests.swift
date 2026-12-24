@@ -30,6 +30,25 @@ final class TimgramAgentBridgeTests: XCTestCase {
         XCTAssertFalse(TimgramAgentBridgePolicy.permissions(user: LocalAgentPermissions(enabled: false), grant: grant(), known: known).enabled)
     }
 
+    func testWorksWithoutDictator() throws {
+        let url = try XCTUnwrap(TimgramAgentBridge.catalogURL)
+        let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let tools = try XCTUnwrap(catalog["tools"] as? [[String: Any]])
+        XCTAssertEqual(Set(tools.compactMap { $0["name"] as? String }), TimgramAgentBridgePolicy.readActions.union(TimgramAgentBridgePolicy.askActions))
+        XCTAssertTrue(tools.allSatisfy { ($0["rule"] as? String).flatMap(LocalAgentRule.init(rawValue:)) != nil })
+
+        func user(_ json: String?, hasDictator: Bool) -> LocalAgentPermissions {
+            return TimgramAgentBridgePolicy.userPermissions(json.map { Data($0.utf8) }, exists: json != nil, hasDictator: hasDictator)
+        }
+        let off = #"{"version":2,"enabled":false,"blockedChats":["42"]}"#
+        XCTAssertTrue(user(nil, hasDictator: false).enabled)
+        XCTAssertTrue(user(off, hasDictator: false).enabled)
+        XCTAssertEqual(user(off, hasDictator: false).blockedChats, ["42"])
+        XCTAssertFalse(user(off, hasDictator: true).enabled)
+        XCTAssertFalse(user("broken", hasDictator: false).enabled)
+        XCTAssertFalse(TimgramAgentBridgePolicy.userPermissions(nil, exists: true, hasDictator: false).enabled)
+    }
+
     func testEachProgramHasItsOwnRules() {
         var user = LocalAgentPermissions(enabled: true)
         func rules(_ grant: TimgramAgentGrant?) -> LocalAgentPermissions {
@@ -46,9 +65,9 @@ final class TimgramAgentBridgeTests: XCTestCase {
     }
 
     func testAQuestionAboutACallNamesItsProgram() throws {
-        let id = TimgramAgentCalls.shared.begin(program, action: "send_message", text: "Hi")
+        let id = TimgramAgentCalls.shared.begin(program, action: "send_message", params: ["text": "Hi"], details: ["Without a notification"])
         var question = LocalAgentConfirmation(title: "Send as you?", text: "To Ann: Hi", actionTitle: "Send")
-        question.draft = LocalAgentConfirmation.Draft(chat: "Ann", text: "Hi")
+        question.draft = LocalAgentConfirmation.Draft(chat: "Ann", text: "Hi", tool: "send_message")
         question.call = LocalAgentDeferredCall(action: "send_message", params: ["text": "Hi", TimgramAgentCalls.parameter: id], chatKey: nil)
         var draft = question
         draft.handsOff = true
@@ -58,7 +77,7 @@ final class TimgramAgentBridgeTests: XCTestCase {
         XCTAssertTrue(TimgramAgentBridge.confirm(question) { outcomes.append($0) })
         let request = try XCTUnwrap(TimgramAgentRequests.shared.current)
         XCTAssertEqual(request.title, "Agent: Send as you?")
-        XCTAssertEqual(request.info, "To Ann: Hi")
+        XCTAssertEqual(request.info, "Without a notification\nTo Ann: Hi")
         TimgramAgentRequests.shared.answer(request.id, .accepted)
         XCTAssertEqual(outcomes, [.approved])
         TimgramAgentCalls.shared.end(id)
