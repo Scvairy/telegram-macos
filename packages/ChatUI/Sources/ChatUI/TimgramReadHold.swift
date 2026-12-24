@@ -72,8 +72,8 @@ final class TimgramReadHold {
         |> distinctUntilChanged
     }
 
-    func didAppear(in window: NSWindow?) {
-        self.window = window
+    func didAppear(in window: PlatformWindow?) {
+        self.window = window as? NSWindow
         self.isOnScreen = true
     }
 

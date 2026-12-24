@@ -139,7 +139,7 @@ final class GalleryVideoPlayback {
             LoomScreens.open("settings.transcription", context: context, presentation: .push, navigation: context.bindings.rootNavigation())
         case "menu":
             guard args.count == 2, let view = loomView, let anchor = view.popoverAnchor(id: args[1].text, slot: args[1].text),
-                  let event = view.pressTapEvent ?? GalleryMenuPresentation.event(at: anchor) else { return }
+                  let event = (view.pressTapEvent as? PlatformInputEvent) ?? GalleryMenuPresentation.event(at: anchor) else { return }
             let handler = args[0].text
             let options = handler == "optionsMenu" ? [optionsMenuState()] : []
             GalleryMenuPresentation.run(in: view, event: event, anchor: anchor) {

@@ -536,7 +536,7 @@ component PackTabButton(tab, removable) {
 }
 
 component TabsBar(footer, entries) {
-    let tabs = catalog.packTabs(entries, data.mode, data.customTint)
+    let tabs = map(entries, entry => catalog.packTab(entry.pack, data.mode, data.customTint))
     let installed = installedIds()
     let segments = catalog.segmentTabs(data.segments)
     PickerSurface(fill: barFill(), footer: footer) { VStack(spacing: 0) {

@@ -1,4 +1,5 @@
 import LottiePlayer
+import CoreMedia
 import Foundation
 import SwiftSignalKit
 import protocol TelegramMediaPlayer.MediaDataReader
@@ -165,7 +166,11 @@ final class IsolatedChunkMediaDataReader: MediaDataReader {
         if failure != nil { return .error }
         guard let prefetch else { waiting = true; return .waitingForMoreData }
         switch prefetch.take() {
-        case let .value(frame): return .frame(frame.sampleBuffer)
+        case let .value(frame):
+            // TIMGRAM: the public Telegram-iOS core takes a CMSampleBuffer here.
+            let sample = frame.sampleBuffer
+            guard CFGetTypeID(sample) == CMSampleBufferGetTypeID() else { return .error }
+            return .frame(sample as! CMSampleBuffer)
         case .waiting: waiting = true; return .waitingForMoreData
         case .end: return .endOfStream
         case let .failed(error):

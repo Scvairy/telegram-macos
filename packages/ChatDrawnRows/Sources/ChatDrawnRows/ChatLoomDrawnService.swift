@@ -77,7 +77,7 @@ public struct ChatLoomDrawnService {
         guard let layers = item.layers(width: width, height: height, fill: ChatLoomTextBubble.color(colors.grayBackground),
                                        ink: ChatLoomTextBubble.color(colors.grayText), accent: ChatLoomTextBubble.color(colors.accent)) else { return nil }
         // TIMGRAM: register the entire bar with the standard service-row click handler.
-        var result = Self(kind: .unread, families: item.timgramRead == nil ? [] : [.service], requiresEnabledFamilies: false)
+        var result = Self(kind: .unread, families: item.timgramRead == nil ? [] : [.service])
         if item.timgramRead != nil {
             result.regions.append((.timgramRead, CGRect(x: 0, y: 0, width: width, height: height)))
         }

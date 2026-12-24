@@ -32,20 +32,88 @@ private final class PrivatePasteboardPlatform: PlatformServicing {
     var cursor: PlatformCursor { base.cursor }
     var haptics: PlatformHaptics { base.haptics }
     var sounds: PlatformSounds { base.sounds }
+    var audio: PlatformAudio { base.audio }
+    func makeVideoFrameDisplay<Sample>(for display: AnyObject, sample: Sample.Type) -> PlatformVideoFrameDisplay<Sample>? { base.makeVideoFrameDisplay(for: display, sample: sample) }
+    @discardableResult func drawGradient(_ colors: [PlatformColor], from start: CGPoint, to end: CGPoint, in nativeContext: AnyObject) -> Bool { base.drawGradient(colors, from: start, to: end, in: nativeContext) }
+    func sampleVideoLayer(_ nativeLayer: AnyObject) -> PlatformSampleVideoLayer? { base.sampleVideoLayer(nativeLayer) }
+    var speech: PlatformSpeech { base.speech }
     var notifications: PlatformNotifications { base.notifications }
+    var mapSnapshots: PlatformMapSnapshots { base.mapSnapshots }
+    func makeMapView(accessibilityLabel: String) -> PlatformMapView? { base.makeMapView(accessibilityLabel: accessibilityLabel) }
+    func makeWidgetStage(content: AnyObject, origin: CGPoint, canvasSize: CGSize, scale: CGFloat) -> PlatformWidgetStage? { base.makeWidgetStage(content: content, origin: origin, canvasSize: canvasSize, scale: scale) }
+    func makeRemoteWidgetHost(width: CGFloat, windowThreshold: @escaping () -> Double) -> PlatformRemoteWidgetHost? { base.makeRemoteWidgetHost(width: width, windowThreshold: windowThreshold) }
+    func makePreviewMap(showsPitchControl: Bool) -> PlatformPreviewMap? { base.makePreviewMap(showsPitchControl: showsPitchControl) }
     var filePanels: PlatformFilePanels { base.filePanels }
+    var filePreviews: PlatformFilePreviews? { base.filePreviews }
+    func makeExternalVideoPlayer() -> PlatformExternalVideoPlayer? { base.makeExternalVideoPlayer() }
+    func makeAACEncoder(_ configuration: PlatformAACEncoderConfiguration) -> PlatformAACEncoder? { base.makeAACEncoder(configuration) }
+    func makeH264Encoder(_ configuration: PlatformH264EncoderConfiguration) -> PlatformH264Encoder? { base.makeH264Encoder(configuration) }
+    var videoMedia: PlatformVideoMedia? { base.videoMedia }
+    func makeVideoEncoder(_ configuration: PlatformVideoEncoderConfiguration) -> PlatformVideoEncoder? { base.makeVideoEncoder(configuration) }
+    func makeVideoFileExport(_ request: PlatformVideoFileExportRequest) -> PlatformVideoFileExport? { base.makeVideoFileExport(request) }
+    func makeVideoEditSession(url: URL) -> PlatformVideoEditSession? { base.makeVideoEditSession(url: url) }
     var sharing: PlatformSharing { base.sharing }
+    var mediaControls: PlatformMediaControls { base.mediaControls }
+    var mediaFiles: PlatformMediaFiles { base.mediaFiles }
+    var capturePermissions: PlatformCapturePermissions { base.capturePermissions }
+    var captureProtection: PlatformCaptureProtection { base.captureProtection }
+    var captureDevices: PlatformCaptureDevices { base.captureDevices }
+    func makeCameraSession(uniqueID: String) -> PlatformCameraSession? { base.makeCameraSession(uniqueID: uniqueID) }
+    var location: PlatformLocation { base.location }
+    var userVerification: PlatformUserVerification { base.userVerification }
     var application: PlatformApplication { base.application }
     var input: PlatformInput { base.input }
     var glass: PlatformGlassFactory { base.glass }
-    var mapSnapshots: PlatformMapSnapshots { base.mapSnapshots }
-    var mediaControls: PlatformMediaControls { base.mediaControls }
-    var location: PlatformLocation { base.location }
-    var userVerification: PlatformUserVerification { base.userVerification }
+    var videoMessageMovies: PlatformVideoMessageMovies? { base.videoMessageMovies }
+    func cameraVideoRecorder(queue: DispatchQueue) -> PlatformCameraVideoRecorder? { base.cameraVideoRecorder(queue: queue) }
+    func makeStoryCamera() -> PlatformStoryCamera? { base.makeStoryCamera() }
+    var mediaEditing: PlatformMediaEditing? { base.mediaEditing }
+    func makeMediaPlayer() -> PlatformMediaPlayer? { base.makeMediaPlayer() }
+    func makeLoopingVideoPlayer(url: URL, range: PlatformMediaRange?) -> PlatformLoopingVideoPlayer? { base.makeLoopingVideoPlayer(url: url, range: range) }
+    func displayClock(display: UInt32?, frame: @escaping (Double) -> Void) -> PlatformDisplayClock? { base.displayClock(display: display, frame: frame) }
     var fonts: PlatformFonts { base.fonts }
+    var formulaFonts: PlatformFormulaFonts { base.formulaFonts }
+    var textStyles: PlatformTextStyles { base.textStyles }
     var compositor: PlatformCompositor { base.compositor }
-    func isolatedService(_ helper: IsolatedHelper) -> IsolatedService { base.isolatedService(helper) }
+    func shaderLibraryContains(_ functionName: String, in bundle: Bundle) -> Bool { base.shaderLibraryContains(functionName, in: bundle) }
+    var pictures: PlatformPictures { base.pictures }
+    func tiffData(_ nativeImage: AnyObject) -> Data? { base.tiffData(nativeImage) }
+    func image(_ nativeImage: AnyObject) -> PlatformImage? { base.image(nativeImage) }
+    func jpegData(_ nativeImage: AnyObject, quality: Float) -> Data? { base.jpegData(nativeImage, quality: quality) }
+    func jpegData(_ nativeImage: AnyObject, quality: Float, preservingColorProfile: Bool) -> Data? { base.jpegData(nativeImage, quality: quality, preservingColorProfile: preservingColorProfile) }
+    func jpegData(_ nativeImage: AnyObject, quality: Double, maximumPixelSize: Int) -> Data? { base.jpegData(nativeImage, quality: quality, maximumPixelSize: maximumPixelSize) }
+    func pngData(_ nativeImage: AnyObject) -> Data? { base.pngData(nativeImage) }
+    func imageData(_ nativeImage: AnyObject, typeIdentifier: String) -> Data? { base.imageData(nativeImage, typeIdentifier: typeIdentifier) }
+    func nativeImage(_ image: PlatformImage) -> AnyObject? { base.nativeImage(image) }
     func pasteboard(named name: String) -> PlatformPasteboard { base.pasteboard(named: name) }
+    func isolatedService(_ helper: IsolatedHelper) -> IsolatedService { base.isolatedService(helper) }
+    func webHost(_ embed: PlatformWebEmbed) -> PlatformHost? { base.webHost(embed) }
+    func distanceString(meters: Double) -> String { base.distanceString(meters: meters) }
+    func multiplyColors(of nativeBitmap: AnyObject, by matrix: PlatformColorMatrix) -> Bool { base.multiplyColors(of: nativeBitmap, by: matrix) }
+    func makeVideoTransfer() -> PlatformVideoTransfer? { base.makeVideoTransfer() }
+    func makeVideoFramePool() -> PlatformVideoFramePool? { base.makeVideoFramePool() }
+    func makeSampleSynchronizer(videoDisplay: AnyObject?) -> (any PlatformSampleSynchronizer)? { base.makeSampleSynchronizer(videoDisplay: videoDisplay) }
+    var sampleBuffers: (any PlatformSampleBuffers)? { base.sampleBuffers }
+    func mapChroma8(from source: AnyObject, to target: AnyObject, table: [UInt8]) -> Bool { base.mapChroma8(from: source, to: target, table: table) }
+    func averageColor(of nativeImage: AnyObject, in space: PlatformColorSpace) -> PlatformColor? { base.averageColor(of: nativeImage, in: space) }
+    func pdf(of text: NSAttributedString, layout: PlatformPDFLayout) -> Data? { base.pdf(of: text, layout: layout) }
+    var geocoder: PlatformGeocoder { base.geocoder }
+    var biometricsAvailable: Bool { base.biometricsAvailable }
+    var passkeys: PlatformPasskeys { base.passkeys }
+    var store: PlatformStore? { base.store }
+    var network: PlatformNetwork { base.network }
+    var power: PlatformPower { base.power }
+    var memoryPressure: PlatformMemoryPressure { base.memoryPressure }
+    var searchIndex: PlatformSearchIndex { base.searchIndex }
+    var webViews: PlatformWebViews? { base.webViews }
+    func paymentPage(_ setup: PlatformPaymentPageSetup) -> PlatformPaymentPage? { base.paymentPage(setup) }
+    var languageRecognition: PlatformLanguageRecognition { base.languageRecognition }
+    var qrCodes: PlatformQRCodeReading { base.qrCodes }
+    var secrets: PlatformSecrets { base.secrets }
+    var verifiedSecrets: PlatformVerifiedSecrets { base.verifiedSecrets }
+    var processUsage: PlatformProcessUsage { base.processUsage }
+    var modelPreview: PlatformModelPreview? { base.modelPreview }
+    var codeSigning: PlatformCodeSigning { base.codeSigning }
 }
 
 extension ChatHistoryMediaModeTests {
@@ -102,7 +170,7 @@ extension ChatHistoryMediaModeTests {
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
             }
             let highlighted = host.list.drawnTarget(for: item)?.selectables.filter { $0.layout.hasSelectText }.map { $0.layout.selectedRange.range } ?? []
-            XCTAssertTrue(window.firstResponder === selectManager, "\(gesture)", file: file, line: line)
+            XCTAssertTrue(window.focusTarget === selectManager.focus, "\(gesture)", file: file, line: line)
             let expected = selectManager.renderSelectedText(copying: true)?.text ?? ""
             let platform = Platform.current
             let isolated = PrivatePasteboardPlatform(platform)
