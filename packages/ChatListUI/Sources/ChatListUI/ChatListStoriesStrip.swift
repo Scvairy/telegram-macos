@@ -103,7 +103,7 @@ final class ChatListStoriesStrip {
             entries = StoryStripEntry.all(item.state, account: item.displayedAccountItem, showsAddStory: item.showsAddStory, accountTitle: myStoryTitle, title: { $0.compactDisplayTitle })
             images.avatars.replacePeers(entries.map { $0.story.peer._asPeer() })
             if item.state.hasMoreToken != nil, CGFloat(entries.count) * 70 < self.size.width * 10 {
-                context.account.filteredStorySubscriptionsContext?.loadMore()
+                loadMoreStories(item)
             }
         }
         if progress < 1 || opening.map({ pending in !entries.contains(where: { $0.id == pending.id }) }) == true {
@@ -130,6 +130,11 @@ final class ChatListStoriesStrip {
                     self.render(animated: false)
                 }))
         }
+    }
+
+    // TIMGRAM: the archive has its own list; loading the main one left archived stories cut at the first page.
+    private func loadMoreStories(_ item: StoryListChatListRowItem) {
+        (item.isArchive ? context.account.hiddenStorySubscriptionsContext : context.account.filteredStorySubscriptionsContext)?.loadMore()
     }
 
     private var backingScale: CGFloat { view.window?.backingScaleFactor ?? System.backingScale }
@@ -192,7 +197,7 @@ final class ChatListStoriesStrip {
         expandedOffset = scrollView.offset.x
         render(animated: false, visibleRangeOnly: true)
         if let item, item.state.hasMoreToken != nil, scrollView.documentVisibleRect.maxX >= layout.width - 70 {
-            context.account.filteredStorySubscriptionsContext?.loadMore()
+            loadMoreStories(item)
         }
     }
 

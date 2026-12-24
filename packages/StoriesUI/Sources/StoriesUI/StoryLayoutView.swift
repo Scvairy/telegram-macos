@@ -501,15 +501,19 @@ class StoryImageView : StoryLayoutView {
             awaitingDisposable.set(nil)
             waitingForMedia = false
         }
-        delay(0.2, closure: { [weak self] in
+        // TIMGRAM: after 0.2 s the previous story gave way to a black page while a slower image was still loading.
+        delay(1, closure: { [weak self] in
             self?.ready.set(true)
         })
     }
 
     func handleImageCacheResult(hasImage: Bool) {
-        if hasImage {
-            self.ready.set(true)
-        }
+        guard hasImage else { return }
+        guard imageLayer.preventsCapture else { ready.set(true); return }
+        // TIMGRAM: the mask of a protected story arrives a moment after its picture; until then the story is see-through.
+        delay(0.1, closure: { [weak self] in
+            self?.ready.set(true)
+        })
     }
 
     func applyMediaStatus(_ status: MediaResourceStatus) {
@@ -645,8 +649,8 @@ class StoryVideoView : StoryImageView {
     }
     override func disappear() {
         super.disappear()
+        // TIMGRAM: no seek to the start, the video stays on screen until the next story is ready and its first frame flashed.
         mediaPlayer?.pause()
-        mediaPlayer?.seek(timestamp: 0)
     }
 
     required init(frame frameRect: NSRect) {

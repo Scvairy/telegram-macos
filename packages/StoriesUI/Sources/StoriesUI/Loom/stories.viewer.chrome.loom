@@ -473,7 +473,10 @@ component Header() {
 }
 
 func musicWidth() = min(8 + music.iconW + 4 + music.titleW + (music.artist ? music.dotW + music.artistW : 0) + 8, 280)
-func musicFrame() = [12, (cap.on ? -4 : height - 4) - 24, musicWidth(), 24]
+func repostHeight() = cap.repost.tall ? 36 : 20
+func captionTop() = captionY() - (cap.repost.on ? repostHeight() + (cap.revealed ? 10 : 0) : 0)
+// TIMGRAM: with a caption the badge sat above the top edge of the story; it belongs right over the caption.
+func musicFrame() = [12, (cap.on ? captionTop() : height) - 4 - 24, musicWidth(), 24]
 
 component MusicBadge() {
     if music.on {
@@ -590,7 +593,7 @@ component Areas() {
 }
 
 component CaptionRepost() {
-    let h = cap.repost.tall ? 36 : 20
+    let h = repostHeight()
     let w = max(6 + cap.repost.nameWidth, 8 + cap.repost.textWidth) + 5
     let y = captionY() - h - (cap.revealed ? 10 : 0)
     MediaPlate(kind: "strong", radius: cap.repost.tall ? 5 : h / 2) {

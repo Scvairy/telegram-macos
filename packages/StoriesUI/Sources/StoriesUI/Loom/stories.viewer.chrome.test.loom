@@ -842,12 +842,14 @@ test "header anchors use the native positions for case 24" {
     expect(element("mute").frame.height == 24)
 }
 
-test "the music badge reports its frame to the menu and moves above the story while a caption shows" {
+test "the music badge reports its frame to the menu and sits right over the caption while one shows" {
     set(music: ["on": true, "title": "Song title", "artistName": "", "iconW": 14, "iconH": 14, "titleSpans": [["text": "Song title"]], "dotSpans": [], "artistSpans": [], "artist": false, "titleW": 60, "titleH": 13, "dotW": 10, "dotH": 13, "artistW": 0, "artistH": 0], height: 428)
     tap("music")
     expectEvent("music", args: [[12, 400, 94, 24]])
     set(cap: ["on": true, "revealed": false, "animated": false, "h": 60, "textW": 336, "textH": 40, "text": [], "headers": [], "more": nil, "overflows": false, "serial": 0, "appear": false, "spoken": "", "repost": ["on": false]])
-    expect(element("music").frame.y == -28)
+    expect(element("music").frame.y == 340)
+    set(cap: ["on": true, "revealed": false, "animated": false, "h": 60, "textW": 336, "textH": 40, "text": [], "headers": [], "more": nil, "overflows": false, "serial": 0, "appear": false, "spoken": "", "repost": ["on": true, "border": false, "tall": false, "label": "Bob", "nameWidth": 40, "nameSpans": [["text": "Bob"]], "textHeight": 0, "textWidth": 0, "limit": 301, "textOn": false, "textSpans": []]])
+    expect(element("music").frame.y == 320)
 }
 
 test "the sound button mutes, and explains a story without sound" {
