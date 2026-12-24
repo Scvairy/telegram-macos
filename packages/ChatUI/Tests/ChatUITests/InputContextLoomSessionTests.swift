@@ -71,6 +71,29 @@ final class InputContextLoomSessionTests: XCTestCase {
         XCTAssertNil(session.preview("1:1"))
     }
 
+    func testPressFindsAPhotoDeepInTheTreeAtOnce() throws {
+        let photo = TelegramMediaImage(imageId: MediaId(namespace: 0, id: 7), representations: [], immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
+        let session = InputContextLoomMedia(chatInteraction: nil)
+        let row = InputMediaContextRow(entries: [.photo(image: photo)], results: [], sizes: [.init(width: 100, height: 100)])
+        _ = session.prepare(.init(value: .null, kind: "", entries: ["1": .contextMediaResult(1, nil, row)], peers: []), result: nil)
+        for depth in [2, 20] {
+            let media = "Media(\"\(InputContextLoomMedia.name("1:0"))\").frame(width: 100, height: 100).id(\"1:0.artwork\")"
+            let nested = (0 ..< depth).reduce(media) { inner, _ in "VStack { \(inner) }.background(\"#ffffff\")" }
+            let document = try Document(data: LoomCompiler.compile("ScrollView { \(nested) }").encoded())
+            let view = LoomView(document: document, frame: NSRect(x: 0, y: 0, width: 100, height: 100))
+            let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.contentView = view
+            view.updateNow()
+            session.view = view
+            let start = Date()
+            let target = InputContextLoomPressPreview(view: view, session: session).previewTarget(atWindowPoint: view.convert(NSPoint(x: 50, y: 50), to: nil))
+            XCTAssertEqual(target?.media.imageReference?.media.imageId, photo.imageId, "\(depth)")
+            XCTAssertLessThan(Date().timeIntervalSince(start), 0.1, "\(depth)")
+        }
+    }
+
     func testStickerArtworkBlankMaskRoundsLikeLegacyAndKeepsThumbnailSilhouettes() throws {
         UITestBootstrap.install()
         installImageDecodeFixture()

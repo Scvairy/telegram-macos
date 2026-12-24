@@ -127,7 +127,7 @@ final class InputContextLoomMedia: LoomSuggestionTarget {
             switch row.entries[cell] {
             case let .gif(_, file): media = .file(file, .gif)
             case let .sticker(_, file): media = InputContextLoomMedia.previewMedia(file, inline: true)
-            // TIMGRAM: a long press on a photo (@pic) showed nothing and swallowed the click.
+            // TIMGRAM: upstream previews only GIFs and stickers here.
             case let .photo(image): media = .image(.standalone(media: image))
             }
         default: return nil
@@ -419,7 +419,7 @@ final class InputContextThumbnailLayer: LoomHostedArtwork {
     }
 }
 
-private struct InputContextLoomPressPreview: QuickPreviewSource {
+struct InputContextLoomPressPreview: QuickPreviewSource {
     weak var view: LoomView?
     weak var session: InputContextLoomMedia?
 
@@ -430,7 +430,11 @@ private struct InputContextLoomPressPreview: QuickPreviewSource {
 
         func mediaKey(in element: Element) -> String? {
             if element.kind == .media, let key = InputContextLoomMedia.key(element.style.image), view.rect(of: element).contains(location) { return key }
-            return element.children.lazy.compactMap(mediaKey).first
+            // TIMGRAM: lazy.compactMap(…).first runs the search again for what it finds, so the time doubled with every level.
+            for child in element.children {
+                if let key = mediaKey(in: child) { return key }
+            }
+            return nil
         }
 
         return mediaKey(in: view.runtime.root).flatMap(session.preview)
