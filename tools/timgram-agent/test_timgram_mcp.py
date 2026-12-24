@@ -16,7 +16,9 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, HERE)
 import timgram_mcp
 
-SWIFT = os.path.join(HERE, "../../packages/AIAssistantUI/Sources/AIAssistantUI/TimgramAgentBridge.swift")
+SOURCES = os.path.join(HERE, "../../packages/AIAssistantUI/Sources/AIAssistantUI")
+SWIFT = os.path.join(SOURCES, "TimgramAgentBridge.swift")
+SENDING = os.path.join(SOURCES, "TimgramAgentMessage.swift")
 
 
 class ServerTests(unittest.TestCase):
@@ -86,6 +88,32 @@ class ServerTests(unittest.TestCase):
         for name, expected in (("readActions", timgram_mcp.READ), ("askActions", timgram_mcp.WRITE)):
             body = re.search(name + r": Set<String> = \[(.*?)\]", source, re.S).group(1)
             self.assertEqual(set(re.findall(r'"(\w+)"', body)), set(expected))
+
+    def test_sending_parameters_match_the_app(self):
+        with open(SENDING, encoding="utf-8") as handle:
+            body = re.search(r"static let parameters: .*? = \[\n(.*?)\n    \]", handle.read(), re.S).group(1)
+        app = {name: set(re.findall(r'"(\w+)"', names)) for name, names in re.findall(r'"(\w+)": \[(.*?)\]', body)}
+        listed = {tool["name"]: tool["inputSchema"] for tool in timgram_mcp.tools() if tool["name"] in timgram_mcp.WRITE}
+        self.assertEqual({name: set(schema["properties"]) for name, schema in listed.items()}, app)
+        for name, schema in listed.items():
+            self.assertLessEqual(set(schema["required"]), set(schema["properties"]), name)
+            self.assertNotRegex(json.dumps(schema), r'"@\w+"', name)
+            self.assertNotIn("VM", json.dumps(schema), name)
+
+    def test_own_catalog_is_complete_without_dictator(self):
+        for path in timgram_mcp.CATALOGS[:2]:
+            with open(path, encoding="utf-8") as handle:
+                catalog = json.load(handle)
+            self.assertEqual({tool["name"] for tool in catalog["tools"]}, set(timgram_mcp.READ + timgram_mcp.WRITE))
+        for tool in timgram_mcp.tools():
+            self.assertNotRegex(json.dumps(tool["inputSchema"]), r'"@\w+"', tool["name"])
+
+    def test_only_sending_is_offered(self):
+        for name in timgram_mcp.WRITE:
+            self.assertNotRegex(name, "delete|edit|remove|clear|join|leave|admin|manage|update")
+        listed = {tool["name"]: tool for tool in timgram_mcp.tools()}
+        self.assertFalse({"remove", "clear", "action"} & (set(listed["saved_stickers"]["inputSchema"]["properties"]) | set(listed["share_live_location"]["inputSchema"]["properties"])))
+        self.assertTrue(all(tool["annotations"]["readOnlyHint"] == (name in timgram_mcp.READ) for name, tool in listed.items()))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,19 @@
+--- a/Packages/LocalAgent/Sources/LocalAgent/LocalAgentCatalog.swift
++++ b/Packages/LocalAgent/Sources/LocalAgent/LocalAgentCatalog.swift
+@@ -28,6 +28,8 @@
+ 
+     private static let state = Atomic<Loaded?>(value: nil)
+     static let recheckInterval: Double = 30
++    // TIMGRAM: the actions of Timgram's agent bridge, for when Dictator isn't installed.
++    public static var fallbackURL: URL?
+ 
+     public static let assistantLoomTools: Set<String> = ["loom_docs", "loom_strings", "loom_list_screens", "loom_read_screen", "loom_read_components", "loom_check", "loom_render", "loom_write_screen", "loom_edit_screen", "loom_revert_screen", "loom_version", "loom_pending_changes", "loom_write_components", "loom_revert_components", "loom_current_screen", "loom_history", "loom_undo", "loom_redo", "loom_goto"]
+ 
+@@ -95,6 +97,7 @@
+         #if DEBUG
+         candidates.append(URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Resources/telegram-tools.json"))
+         #endif
++        if let fallbackURL { candidates.append(fallbackURL) }
+         return candidates.first(where: { FileManager.default.isReadableFile(atPath: $0.path) })
+     }
+ 

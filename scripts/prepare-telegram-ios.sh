@@ -16,3 +16,11 @@ for patch in "$scripts"/timgram-{ghostgram,recents,postbox-recovery}.patch; do
         git apply --whitespace=nowarn "$patch"
     fi
 done
+
+# TIMGRAM: the agent bridge works without Dictator. Dictator's package may be a plain export, so don't let git look above it.
+cd "$scripts/../tools/agent-harness"
+export GIT_CEILING_DIRECTORIES="$(cd .. && pwd -P)"
+patch="$scripts/timgram-agent-catalog.patch"
+if ! git apply --reverse --check "$patch" 2>/dev/null; then
+    git apply --whitespace=nowarn "$patch"
+fi
