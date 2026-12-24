@@ -242,7 +242,7 @@ on change(name) {
         statusFlying = statusEffect.rect != nil
         settingsRoot.statusFlight(statusEffect.fileId, statusEffect.rect)
     }
-    if name == "searchInput" || (name == "query" && searching && query != "" && searchInput != nil && searchInput.recentIds == nil) {
+    if name == "searchInput" {
         if searchInput == nil {
             recentOrder = []
             results = nil
@@ -256,6 +256,14 @@ on change(name) {
                 resultRounds = resultRounds + 1
             }
         }
+    }
+}
+
+// TIMGRAM: typing into a bound field never raises `change`, so the results stayed on the first letter; the field reports each edit here.
+on searchQuery() {
+    if searching && query != "" && searchInput != nil && searchInput.recentIds == nil && searchInput.items != nil {
+        results = matchedSearchInput(searchInput)
+        resultRounds = resultRounds + 1
     }
 }
 
@@ -801,7 +809,10 @@ component SettingsHeader() {
     SettingsRootHeader(title: l10n("AccountViewController.Title"), hasCover: data.header != nil, modal: data.modal, sidebar: sidebar, smooth: backingScale == 1, searching: searching || query != "", scrolled: settingsOffset > 0) {
         BorderedSearchInput(text: $query)
             .frame(height: 30).fillWidth().id("search")
-            .onChange { settingsRoot.search(searching, newValue, hasResponder) }
+            .onChange {
+                settingsRoot.search(searching, newValue, hasResponder)
+                emit("searchQuery")
+            }
             .onFocus {
                 if hasResponder != responder {
                     hasResponder = responder
