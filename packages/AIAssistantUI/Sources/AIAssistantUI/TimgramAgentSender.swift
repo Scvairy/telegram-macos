@@ -37,12 +37,18 @@ struct TimgramAgentSender {
                     let title = L.timgram.agentsSendTitle(TimgramAgentSending.label(chat))
                     let button = delivery.scheduleAt == nil ? L.timgram.agentsSendAction : L.timgram.agentsSendSchedule
                     return confirm(action, title: title, lines: lines, button: button, call: call, isAuthorized: isAuthorized).flatMap {
-                        guard enqueue(message.enqueued(to: peerId, delivery: delivery), to: peerId) else {
+                        let correlationId = message.done.isEmpty ? nil : Int64.random(in: 1 ... Int64.max)
+                        guard enqueue(message.enqueued(to: peerId, delivery: delivery, correlationId: correlationId), to: peerId) else {
                             return .failure(.failed("Timgram couldn't send the message"))
                         }
                         var result = message.result
                         result["sent"] = true
                         result["chat"] = chat.json
+                        if let correlationId {
+                            let ticked = tick(message.done, correlationId: correlationId)
+                            result["done_ticked"] = ticked
+                            if !ticked { result["note"] = "The checklist was sent, but its done tasks couldn't be ticked. Don't send it again." }
+                        }
                         if let date = delivery.scheduleAt {
                             result["scheduled_for"] = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(date)))
                         }
@@ -229,6 +235,21 @@ struct TimgramAgentSender {
         if let deliver { return deliver(messages, peerId) }
         guard let context, let ids = wait(enqueueMessages(account: context.account, peerId: peerId, messages: messages), timeout: 15) else { return false }
         return !ids.isEmpty && ids.allSatisfy { $0 != nil }
+    }
+
+    /// A new checklist can't carry ticks, so they follow once the server has given the message its id.
+    private func tick(_ tasks: [Int32], correlationId: Int64) -> Bool {
+        guard let context else { return false }
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline {
+            if let id = context.engine.messages.synchronouslyLookupCorrelationId(correlationId: correlationId) {
+                let update = context.engine.messages.requestUpdateTodoMessageItems(messageId: id, completedIds: tasks, incompletedIds: [])
+                let finished = update |> map { _ -> Bool in } |> then(.single(true)) |> `catch` { _ in Signal<Bool, NoError>.single(false) }
+                return wait(finished, timeout: 20) ?? false
+            }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return false
     }
 
     private func wait<T>(_ signal: Signal<T, NoError>, timeout: TimeInterval) -> T? {

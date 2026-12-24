@@ -116,6 +116,11 @@ final class TimgramAgentSenderTests: XCTestCase {
         let environment = SendingEnvironment()
         XCTAssertEqual(try TimgramAgentMessage.checklist(["title": "Trip", "items": ["Tent"], "others_can_add": true]).get().lines,
                        ["Checklist: Trip", "☐ Tent", "Others can add tasks", "Others can tick tasks"])
+        let ticked = try TimgramAgentMessage.checklist(["title": "Trip", "items": ["Tent", "Map"], "done": [2], "others_can_complete": false]).get()
+        XCTAssertEqual(ticked.lines, ["Checklist: Trip", "☐ Tent", "☑ Map"])
+        XCTAssertEqual(ticked.done, [2])
+        for bad: Any in [[0], [3], ["x"], 1] { XCTAssertNotNil(error(TimgramAgentMessage.checklist(["title": "Trip", "items": ["Tent", "Map"], "done": bad]))) }
+        XCTAssertNotNil(error(TimgramAgentMessage.checklist(["title": "Trip", "items": ["Tent"], "done": [1], "schedule_at": "2099-01-01"])))
         XCTAssertEqual(try TimgramAgentMessage.location(["latitude": 1.5, "longitude": 2, "title": "Cafe", "address": "Main St"], environment: environment).get().lines, ["Location: Cafe, Main St, 1.5, 2.0"])
         XCTAssertNotNil(error(TimgramAgentMessage.location(["latitude": 91, "longitude": 2], environment: environment)))
         XCTAssertNotNil(error(TimgramAgentMessage.dice(["emoji": "🐶"])))

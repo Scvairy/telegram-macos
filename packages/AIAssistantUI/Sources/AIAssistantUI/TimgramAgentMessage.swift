@@ -8,7 +8,7 @@ enum TimgramAgentSending {
         "send_message": ["chat", "text", "reply_to", "topic", "silent", "schedule_at", "quote", "effect", "when_online", "link_preview"],
         "send_file": ["chat", "path", "paths", "as", "caption", "reply_to", "topic", "silent", "schedule_at"],
         "send_poll": ["chat", "question", "options", "multiple", "anonymous", "correct", "reply_to", "topic", "silent", "schedule_at"],
-        "send_checklist": ["chat", "title", "items", "others_can_add", "others_can_complete", "reply_to", "topic", "silent", "schedule_at"],
+        "send_checklist": ["chat", "title", "items", "done", "others_can_add", "others_can_complete", "reply_to", "topic", "silent", "schedule_at"],
         "send_location": ["chat", "latitude", "longitude", "title", "address", "here", "reply_to", "topic", "silent", "schedule_at"],
         "send_sticker": ["chat", "emoji", "reply_to", "topic", "silent", "schedule_at"],
         "send_dice": ["chat", "emoji", "reply_to", "topic", "silent", "schedule_at"],
@@ -146,6 +146,7 @@ struct TimgramAgentMessage {
     var text = ""
     var entities: [MessageTextEntity] = []
     var result: [String: Any] = [:]
+    var done: [Int32] = []
 
     static let dice = ["🎲", "🎯", "🏀", "⚽", "🎳", "🎰"]
 
@@ -183,8 +184,13 @@ struct TimgramAgentMessage {
         guard let items = TimgramAgentSending.strings(params["items"]), (1 ... 30).contains(items.count), items.allSatisfy({ $0.count <= 255 }) else {
             return .failure(.invalid("items must list 1 to 30 tasks of at most 255 characters"))
         }
+        let done = params["done"] == nil ? [] : (params["done"] as? [Any])?.map { TimgramAgentSending.integer($0) ?? 0 }
+        guard let done, done.allSatisfy({ (1 ... items.count).contains($0) }) else {
+            return .failure(.invalid("done must list numbers of tasks in items, counted from 1"))
+        }
+        guard done.isEmpty || params["schedule_at"] == nil else { return .failure(.invalid("a scheduled checklist can't have done tasks")) }
         var flags: TelegramMediaTodo.Flags = []
-        var lines = [L.timgram.agentsSendChecklist(TimgramAgentSending.line(title))] + items.map { "☐ " + TimgramAgentSending.line($0) }
+        var lines = [L.timgram.agentsSendChecklist(TimgramAgentSending.line(title))] + items.enumerated().map { (done.contains($0.offset + 1) ? "☑ " : "☐ ") + TimgramAgentSending.line($0.element) }
         if params["others_can_add"] as? Bool ?? false {
             flags.insert(.othersCanAppend)
             lines.append(L.timgram.agentsSendChecklistAdd)
@@ -194,7 +200,7 @@ struct TimgramAgentMessage {
             lines.append(L.timgram.agentsSendChecklistComplete)
         }
         let tasks = items.enumerated().map { TelegramMediaTodo.Item(text: $0.element, entities: [], id: Int32($0.offset + 1)) }
-        return .success(TimgramAgentMessage(lines: lines, media: [TelegramMediaTodo(flags: flags, text: title, textEntities: [], items: tasks)]))
+        return .success(TimgramAgentMessage(lines: lines, media: [TelegramMediaTodo(flags: flags, text: title, textEntities: [], items: tasks)], done: Set(done).sorted().map(Int32.init)))
     }
 
     static func location(_ params: [String: Any], environment: LocalAgentEnvironment) -> Result<TimgramAgentMessage, LocalAgentActionError> {
@@ -240,14 +246,14 @@ struct TimgramAgentMessage {
         return TimgramAgentMessage(lines: lines, media: media, text: caption.text, entities: caption.entities, result: ["files": sent])
     }
 
-    func enqueued(to peerId: PeerId, delivery: TimgramAgentDelivery) -> [EnqueueMessage] {
+    func enqueued(to peerId: PeerId, delivery: TimgramAgentDelivery, correlationId: Int64? = nil) -> [EnqueueMessage] {
         let group = media.count > 1 ? Int64.random(in: 1 ... Int64.max) : nil
         let captioned = media.first.map { TimgramAgentMediaKind($0).isVisual } == true ? 0 : media.count - 1
         return media.enumerated().map { index, item in
             let caption = index == captioned ? text : ""
             let attributes = delivery.attributes + (caption.isEmpty || entities.isEmpty ? [] : [TextEntitiesMessageAttribute(entities: entities)])
             return .message(text: caption, attributes: attributes, inlineStickers: [:], mediaReference: .standalone(media: item), threadId: delivery.topic,
-                            replyToMessageId: delivery.reply(in: peerId), replyToStoryId: nil, localGroupingKey: group, correlationId: nil, bubbleUpEmojiOrStickersets: [])
+                            replyToMessageId: delivery.reply(in: peerId), replyToStoryId: nil, localGroupingKey: group, correlationId: correlationId, bubbleUpEmojiOrStickersets: [])
         }
     }
 }
