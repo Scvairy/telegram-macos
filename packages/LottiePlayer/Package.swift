@@ -15,6 +15,8 @@ let platform: [Package.Dependency] = [.package(name: "ImageDecodeXPC", path: "..
 let native: [Target.Dependency] = [.product(name: "ImageDecodeXPC", package: "ImageDecodeXPC")]
 #endif
 
+// TIMGRAM: Timgram runs Debug builds. Without -O each full-size reaction frame costs 100+ ms of pixel loops, so effects play in slow motion.
+let pixelLoopSettings: [SwiftSetting] = [.unsafeFlags(["-O"], .when(configuration: .debug))]
 let package = Package(
     name: "LottiePlayer",
     platforms: [.macOS(.v10_13)],
@@ -29,7 +31,7 @@ let package = Package(
         .package(name: "Loom", path: "../Loom"), .package(name: "PlatformServices", path: "../PlatformServices"),
     ] + platform,
     targets: [
-        .target(name: "LottieFrameStorage"),
+        .target(name: "LottieFrameStorage", swiftSettings: pixelLoopSettings),
         .testTarget(name: "LottieFrameStorageTests", dependencies: ["LottieFrameStorage"]),
     ] + (portableOnly ? [] : [
         .target(
@@ -42,7 +44,8 @@ let package = Package(
                 .product(name: "LoomCore", package: "Loom"), .product(name: "LoomUI", package: "Loom"), .product(name: "PlatformServices", package: "PlatformServices"),
                 .product(name: "MediaDecodeXPC", package: "MediaDecodeXPC"),
             ] + native,
-            path: "Sources/LottiePlayer"),
+            path: "Sources/LottiePlayer",
+            swiftSettings: pixelLoopSettings),
         .testTarget(
             name: "LottiePlayerTests",
             dependencies: [
