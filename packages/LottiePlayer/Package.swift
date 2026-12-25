@@ -13,6 +13,8 @@ let windowTests: [Target.Dependency] = isPortable ? ["LoomCompiler", "LoomCore",
 let portableTests = isPortable ? [] : ["LottieLoomLayerTests.swift"]
 let native: [Target.Dependency] = isPortable ? [.product(name: "ImageDecodeXPC", package: "ImageDecodeXPC")] : ["MacPixels", "MacVideoPixels"].map { .product(name: $0, package: "PlatformMac", condition: .when(platforms: [.macOS])) }
 
+// TIMGRAM: Timgram runs Debug builds. Without -O each full-size reaction frame costs 100+ ms of pixel loops, so effects play in slow motion.
+let pixelLoopSettings: [SwiftSetting] = [.unsafeFlags(["-O"], .when(configuration: .debug))]
 let package = Package(
     name: "LottiePlayer",
     platforms: [.macOS(.v10_13)],
@@ -28,7 +30,7 @@ let package = Package(
         .package(name: "TelegramXPC", path: "../TelegramXPC"),
     ] + platform),
     targets: [
-        .target(name: "LottieFrameStorage", dependencies: [.product(name: "TelegramRust", package: "TelegramRust")]),
+        .target(name: "LottieFrameStorage", dependencies: [.product(name: "TelegramRust", package: "TelegramRust")], swiftSettings: pixelLoopSettings),
         .testTarget(name: "LottieFrameStorageTests", dependencies: ["LottieFrameStorage"]),
     ] + (portableOnly ? [] : [
         .target(
@@ -43,7 +45,8 @@ let package = Package(
                 .product(name: "MediaDecodeXPC", package: "MediaDecodeXPC"),
                 .product(name: "LottieRenderXPC", package: "TelegramXPC"),
             ] + native,
-            path: "Sources/LottiePlayer"),
+            path: "Sources/LottiePlayer",
+            swiftSettings: pixelLoopSettings),
         .testTarget(
             name: "LottiePlayerTests",
             dependencies: [
