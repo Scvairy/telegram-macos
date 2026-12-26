@@ -8,7 +8,7 @@ url=git@github.com:telegramdesktop/libtgvoip
 [submodule "submodules/telegram-ios"]
 	path = submodules/telegram-ios
 	url = https://github.com/Scvairy/ghostgram.git
-	branch = timgram/macos
+	branch = main
 [submodule "submodules/tgcalls"]
 	path = submodules/tgcalls
 	url = git@github.com:TelegramMessenger/tgcalls.git

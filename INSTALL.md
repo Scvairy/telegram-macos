@@ -81,7 +81,7 @@ Run it with `--build` to continue straight into step 3.
 
 ## 3. Build the native libraries (once)
 
-Timgram pins the Mac-compatible core from the `timgram/macos` branch of [Ghostgram](https://github.com/Scvairy/ghostgram). It includes the Rust network engine, shared Ghostgram modules and Timgram hooks. The iOS app builds from Ghostgram’s `main` branch.
+Timgram and the iOS app share [Ghostgram’s main branch](https://github.com/Scvairy/ghostgram/tree/main). The Mac submodule pins a tested commit. To advance it, run `git submodule update --remote -- submodules/telegram-ios`, verify both builds and commit the updated submodule pointer.
 
 When upgrading an existing checkout, save any local changes inside the submodule first, then run:
 
