@@ -151,6 +151,8 @@ public class SVideoView: LoomHostView {
         hideScrubblerPreviewIfNeeded(live: true)
         hideScrubblerPreviewIfNeeded(live: false)
         self.mediaPlayer = mediaPlayer
+        // TIMGRAM: a quality change in full screen keeps the black background.
+        updatePlayerBackground()
         videoPlayback?.mediaPlayer = mediaPlayer
         videoPlayback?.refreshOptions()
         addSubview(mediaPlayer.view, positioned: .above, relativeTo: previous.view)
@@ -196,7 +198,11 @@ public class SVideoView: LoomHostView {
         }
         videoPlayback?.setStyle(.isFullscreen, enabled: isInFullScreen)
         background = isInFullScreen ? .black : .clear
+        updatePlayerBackground()
     }
+
+    // TIMGRAM: the gallery keeps the preview in this view's layer, where a full screen stretches it around the video. The player covers it with black.
+    private func updatePlayerBackground() { mediaPlayer.view.background = isInFullScreen ? .black : .clear }
 
     func set(adMessage: EngineRawMessage?, arguments: SVideoAdsArguments?) { videoPlayback?.setAd(message: adMessage, arguments: arguments) }
     func setCaptionSource(_ file: FileMediaReference?) { videoPlayback?.setCaptionSource(file) }
