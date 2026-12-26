@@ -53,6 +53,15 @@ final class GalleryNativePlayerTests: XCTestCase {
             video.layout()
             XCTAssertEqual(player.view.frame, video.bounds)
             XCTAssertEqual(player.view.surface.bounds.size, video.bounds.size)
+            video.layer?.contents = try solidImage(.red)
+            XCTAssertGreaterThan(try cornerRed(of: video), 200)
+            video.set(isInFullScreen: true)
+            XCTAssertEqual(try cornerRed(of: video), 0)
+            video.replace(mediaPlayer: NativeMediaPlayer(postbox: postbox, reference: reference))
+            XCTAssertEqual(try cornerRed(of: video), 0)
+            video.replace(mediaPlayer: player)
+            video.set(isInFullScreen: false)
+            XCTAssertGreaterThan(try cornerRed(of: video), 200)
             video.rotation = GalleryVideoRotation(degrees: 90)
             XCTAssertEqual(player.view.frameCenterRotation, 90)
             XCTAssertEqual(player.view.surface.bounds.size, CGSize(width: 180, height: 101))
@@ -61,5 +70,24 @@ final class GalleryNativePlayerTests: XCTestCase {
         let writes = postbox.transaction { _ in }.start(completed: { settled.fulfill() })
         wait(for: [settled], timeout: 15)
         writes.dispose()
+    }
+
+    private func bitmap(_ width: Int, _ height: Int) throws -> CGContext {
+        try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    }
+
+    private func solidImage(_ color: NSColor) throws -> CGImage {
+        let context = try bitmap(4, 4)
+        context.setFillColor(color.cgColor)
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        return try XCTUnwrap(context.makeImage())
+    }
+
+    private func cornerRed(of view: NSView) throws -> Int {
+        let context = try bitmap(Int(view.bounds.width), Int(view.bounds.height))
+        try XCTUnwrap(view.layer).render(in: context)
+        let image = NSBitmapImageRep(cgImage: try XCTUnwrap(context.makeImage()))
+        return Int((try XCTUnwrap(image.colorAt(x: 2, y: 2)).redComponent * 255).rounded())
     }
 }

@@ -1041,7 +1041,8 @@ ZStack(alignment: .topLeading) {
     if giftOrbit && header != nil {
         ProfileCornerFrame(topRadius: cardRadius, bottomRadius: cardRadius, curve: "continuous") {
             GiftOrbitPlane(plane: "front").fillWidth().fillHeight()
-        }.fillWidth().fillHeight().aboveNatives()
+        // TIMGRAM: the layer covers the whole page, so without this the shared media under it gets no clicks or scrolling. Upstream has the same fix.
+        }.fillWidth().fillHeight().aboveNatives().hitThrough()
     }
     ZStack {}.frame(width: 0, height: 0).accessibility(role: "none")
         .onChange(of: [pageScroll, headerAvatar.expanded == true, avatarToggling]) { headerScrollRules() }
