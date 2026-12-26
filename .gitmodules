@@ -4,7 +4,8 @@
 	branch = master
 [submodule "submodules/telegram-ios"]
 	path = submodules/telegram-ios
-url=git@gitlab.com:peter-iakovlev/telegram-ios.git
+	url = https://github.com/Scvairy/ghostgram.git
+	branch = timgram/macos
 [submodule "submodules/tgcalls"]
 	path = submodules/tgcalls
 	url = git@github.com:TelegramMessenger/tgcalls.git
