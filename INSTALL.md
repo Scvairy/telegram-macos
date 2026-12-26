@@ -81,7 +81,15 @@ Run it with `--build` to continue straight into step 3.
 
 ## 3. Build the native libraries (once)
 
-Timgram keeps the Loom Telegram-iOS pin. Framework preparation fetches the pinned Ghostgram modules and applies the Timgram patches. Run `bash scripts/prepare-telegram-ios.sh` before opening Xcode if reusing native builds. Copy `Telegram-Mac/Secrets.example.xcconfig` to `Telegram-Mac/Secrets.xcconfig` and set the local API credentials.
+Timgram pins the Mac-compatible core from the `timgram/macos` branch of [Ghostgram](https://github.com/Scvairy/ghostgram). It includes the Rust network engine, shared Ghostgram modules and Timgram hooks. The iOS app builds from Ghostgram’s `main` branch.
+
+When upgrading an existing checkout, save any local changes inside the submodule first, then run:
+
+```sh
+git submodule sync -- submodules/telegram-ios
+git submodule update --init -- submodules/telegram-ios
+```
+Run `bash scripts/prepare-telegram-ios.sh` before opening Xcode if reusing native builds. Copy `Telegram-Mac/Secrets.example.xcconfig` to `Telegram-Mac/Secrets.xcconfig` and set the local API credentials.
 
 For a signed Timgram Debug build, run `scripts/verify-timgram-build.sh .build/Debug/Build/Products/Debug` before installing. Substitute the actual build products directory if needed. This restores signed Swift module files that Xcode can strip while embedding nested helpers and verifies the full app signature.
 
