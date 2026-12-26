@@ -1581,6 +1581,13 @@
       "events": {}, "ids": [], "roles": [], "sizes": {},
       "sample": "source: \"\", side: 200, layout: nil"
     },
+    "RoundVideoOutline": {
+      "family": "chat", "version": 1, "protected": false,
+      "summary": "A round video message's outline and playback progress; raised above hosted views unless a second camera covers it.",
+      "parameters": ["a", "v", "shape", "raised"],
+      "events": {}, "ids": [], "roles": [], "sizes": {},
+      "sample": "a: nil, v: nil, shape: 0, raised: true"
+    },
     "RoundVideoPlayer": {
       "family": "chat", "version": 1, "protected": false,
       "summary": "A round video message: the player, the spoiler, the ring, mute badge, progress, status button, duration pill and transcription button. Taps emit chatAudio(id, \"player\" | \"button\").",

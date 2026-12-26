@@ -782,7 +782,13 @@ enum ChatListLoomRows {
                 let video = preview.media as? TelegramMediaFile
                 return .record([
                     "image": .string(previewMediaName(row: key, index: index, message: preview.message, media: preview.media)),
-                    "videoLayout": video?.videoMessageLayout.map { .list([.int(Int($0.shape.rawValue)), .double(Double($0.aspect))]) } ?? .null,
+                    // TIMGRAM: [dual-round-video] the third value is the opening camera's square (x, y, side) as parts of the frame's height, to cut the preview to it.
+                    "videoLayout": video.flatMap { file in
+                        file.videoMessageLayout.map { layout in
+                            let square = [layout.primary.x, layout.primary.y, layout.primary.w].map { Value.double(Double($0) / (Double(file.videoSize.height) * 10)) }
+                            return .list([.int(Int(layout.shape.rawValue)), .double(Double(layout.aspect)), .list(square)])
+                        }
+                    } ?? .null,
                     "play": .bool(video.map { !$0.isAnimated && !$0.isInstantVideo } ?? false),
                     "protected": .bool(preview.message.containsSecretMedia || preview.message.isCopyProtected() || preview.message.paidContent != nil),
                     "spoiler": .bool(preview.message.isMediaSpoilered),

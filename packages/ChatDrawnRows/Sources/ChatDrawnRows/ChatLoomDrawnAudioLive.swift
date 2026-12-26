@@ -690,7 +690,8 @@ public final class ChatLoomDrawnAudioLive: APDelegate {
               let entry = entry(stableId: id), let compact = entry.item as? any ChatDrawnRoundAudioRow, entry.kind == .round,
               Self.mountsRoundPlayer(entry.message) else { return nil }
         let layout = entry.file.videoMessageLayout
-        let output = (layout?.aspect ?? 1) > 1 ? mirrors.object(forKey: key as NSString) ?? GIFPlayerMirror(protected: entry.parameters.isProtected) : nil
+        // TIMGRAM: [dual-round-video] a square frame can hold both cameras too.
+        let output = layout?.dual == true ? mirrors.object(forKey: key as NSString) ?? GIFPlayerMirror(protected: entry.parameters.isProtected) : nil
         if let output { mirrors.setObject(output, forKey: key as NSString) }
         if mirror { return output }
         if players.count >= 512 { players.removeAll(keepingCapacity: true) }

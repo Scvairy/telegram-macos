@@ -13,7 +13,8 @@ public extension TelegramMediaFile {
         return true
     }
     
-    var videoMessageLayout: (shape: TelegramMediaVideoDisplayMetadata.Shape, aspect: CGFloat, events: [TelegramMediaVideoDisplayMetadata.Event])? {
+    // TIMGRAM: [dual-round-video] iPhones put both cameras in one square frame (848x848: the main one at 576, the other to its right, white below). The main camera need not fill the frame's height, and `dual` says whether there is a second camera, not the frame's aspect.
+    var videoMessageLayout: (shape: TelegramMediaVideoDisplayMetadata.Shape, aspect: CGFloat, dual: Bool, primary: TelegramMediaVideoDisplayMetadata.Rect, events: [TelegramMediaVideoDisplayMetadata.Event])? {
         for case let .Video(_, size, flags, _, _, _, metadata) in attributes where flags.contains(.instantRoundVideo) {
             guard let events = metadata?.events, events.count <= 1024, let first = events.first, first.pts == 0,
                   case let .trackMap(primary, secondary) = first.data, size.height > 0, size.width >= size.height,
@@ -22,10 +23,11 @@ public extension TelegramMediaFile {
             let side = Int64(size.height) * 10
             guard rect.w > 0, rect.w == rect.h, rect.x >= 0, rect.y >= 0,
                   Int64(max(rect.x, rect.y)) + Int64(rect.w) <= side,
-                  abs(Int64(rect.w) * 6 - side * 5) <= 60 else { return nil }
+                  Int64(rect.w) * 6 <= side * 5 + 60, Int64(rect.w) * 8 >= side else { return nil }
             if let secondary {
                 let small = primary == rect ? secondary : primary
-                guard small.w == small.h, small.w > 0, small.x >= side, small.y >= 0,
+                guard small.w == small.h, small.w > 0, small.x >= 0, small.y >= 0,
+                      Int64(small.x) >= Int64(rect.x) + Int64(rect.w) || Int64(small.y) >= Int64(rect.y) + Int64(rect.h),
                       Int64(small.x) + Int64(small.w) <= Int64(size.width) * 10,
                       Int64(small.y) + Int64(small.h) <= side, Int64(small.w) * 8 >= side else { return nil }
             }
@@ -35,9 +37,9 @@ public extension TelegramMediaFile {
             }
             let aspect = CGFloat(size.width) / CGFloat(size.height)
             for event in events.prefix(while: { $0.pts == 0 }).reversed() {
-                if case let .shape(shape) = event.data { return (shape, aspect, events) }
+                if case let .shape(shape) = event.data { return (shape, aspect, secondary != nil, primary, events) }
             }
-            return (.circle, aspect, events)
+            return (.circle, aspect, secondary != nil, primary, events)
         }
         return nil
     }

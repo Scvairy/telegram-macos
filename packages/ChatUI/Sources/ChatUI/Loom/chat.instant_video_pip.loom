@@ -87,12 +87,14 @@ on pointerUp(x, y, w, h) {
 ZStack {
     let frame = videoMessageFrameAt(videoLayout, eventIndex)
     let progress = playbackRing(ring)
-    VideoMessagePicture(source: videoSource, side: 200, layout: frame).id("video")
-    VideoPipProgress(progress: [...progress, "shape": frame.shape ?? 0])
-        .aboveNatives()
-        .accessibility(progress.visible ? l10n("VoiceOver.Common.Loading") : "",
-                       role: progress.visible ? "progressIndicator" : "none", value: "\(round(progress.progress * 100))%")
-        .id("progress")
+    // TIMGRAM: [dual-round-video] the progress goes under the small camera, so it is drawn inside the picture.
+    VideoMessagePicture(source: videoSource, side: 200, layout: frame) {
+        VideoPipProgress(progress: [...progress, "shape": frame.shape ?? 0])
+            .aboveNatives(frame.pip == nil)
+            .accessibility(progress.visible ? l10n("VoiceOver.Common.Loading") : "",
+                           role: progress.visible ? "progressIndicator" : "none", value: "\(round(progress.progress * 100))%")
+            .id("progress")
+    }.id("video")
 }
     .frame(width: 200, height: 200)
     .id("bubble")

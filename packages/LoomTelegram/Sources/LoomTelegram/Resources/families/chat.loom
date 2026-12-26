@@ -1504,6 +1504,8 @@ component VideoMessagePicture(source, side, layout) {
             Media(source).frame(width: side * (main.w ?? 1), height: side * (main.h ?? 1))
                 .offset(x: side * (main.x ?? 0), y: side * (main.y ?? 0))
         }
+        // TIMGRAM: [dual-round-video] the outline and the progress go over the main camera and under the small one.
+        content
         if layout.pip != nil && source {
             let pip = layout.pip
             let small = layout.other
@@ -1515,10 +1517,26 @@ component VideoMessagePicture(source, side, layout) {
         }
     }.frame(width: side, height: side)
 }
+component RoundVideoOutline(a, v, shape, raised) {
+    ZStack(alignment: .topLeading) {
+        if shape == 0 { Circle().border(a.ring, 1.5).frame(width: a.cw, height: a.ch) }
+        if v.ring != nil {
+            if shape == 0 {
+                RadialProgress("impossible", progress: v.ring, lineWidth: 3, twist: false, animated: false, force: v.ringForce == true).background("clear").color(a.rc)
+                    .frame(width: a.cw - 3, height: a.ch - 3).offset(x: 1.5, y: 1.5).aboveNatives(raised)
+            } else {
+                VideoMessageFrame(shape: shape, side: a.cw, progress: v.ring, tint: a.rc).aboveNatives(raised).hitThrough()
+            }
+        }
+    }.frame(width: a.cw, height: a.ch).hitThrough()
+}
 component RoundVideoPlayer(a, v, ins = 0, m = null) {
     ZStack(alignment: .topLeading) {
         let shape = a.spoiler ? 0 : (v.frame.shape ?? 0)
-        VideoMessagePicture(source: a.player, side: a.cw, layout: a.spoiler ? nil : v.frame)
+        let layered = !a.spoiler && v.frame != nil
+        VideoMessagePicture(source: a.player, side: a.cw, layout: a.spoiler ? nil : v.frame) {
+            if layered { RoundVideoOutline(a: a, v: v, shape: shape, raised: false) }
+        }
             .onTap { emit("chatAudio", a.id, "player") }
         if a.spoiler {
             ZStack(alignment: .topLeading) {
@@ -1526,21 +1544,13 @@ component RoundVideoPlayer(a, v, ins = 0, m = null) {
             }.frame(width: a.cw - 4, height: a.ch - 4).particles(style: "spoiler", revealed: false)
                 .cornerRadius((a.cw - 4) / 2).clip().offset(x: 2, y: 2).transition(ins ? "|fade" : "fade|fade").animation(duration: 0.2, curve: "easeOut")
         }
-        if shape == 0 { Circle().border(a.ring, 1.5).frame(width: a.cw, height: a.ch) }
+        if !layered { RoundVideoOutline(a: a, v: v, shape: shape, raised: true) }
         if v.mute {
             let side = a.muteSide ?? 30
             ZStack {
                 Circle().frame(width: side, height: side).fill(a.tbg)
                 Image(a.mute).frame(width: a.muteW, height: a.muteH)
             }.frame(width: side, height: side).offset(x: a.mx, y: a.my).aboveNatives()
-        }
-        if v.ring != nil {
-            if shape == 0 {
-                RadialProgress("impossible", progress: v.ring, lineWidth: 3, twist: false, animated: false, force: v.ringForce == true).background("clear").color(a.rc)
-                    .frame(width: a.cw - 3, height: a.ch - 3).offset(x: 1.5, y: 1.5).aboveNatives()
-            } else {
-                VideoMessageFrame(shape: shape, side: a.cw, progress: v.ring, tint: a.rc).aboveNatives().hitThrough()
-            }
         }
         if v.st {
             RadialProgress(v.st, progress: v.p ? v.p : 0, badge: v.badge ? [24, 19, 22, 22] : nil, animated: v.completeAt == nil).background(a.tbg).color(a.tfg)

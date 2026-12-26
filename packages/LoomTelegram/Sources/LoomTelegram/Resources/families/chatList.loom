@@ -414,11 +414,17 @@ component TopicIconFilterTag(selected = false) {
         .frame(width: 30, height: 26).accessibility(role: "none")
 }
 component ChatListPreviewThumb(image, spoiler = false, protected = false, play = false, videoLayout = nil) {
-    let aspect = videoLayout != nil ? videoLayout[1] : 1
+    // TIMGRAM: [dual-round-video] cut to the opening camera, as videoMessageLayout does: a square frame can hold both cameras.
+    let square = videoLayout != nil ? videoLayout[2] : nil
+    let padding = square != nil && square[2] * 1.2 <= 0.99 ? 1 : 1.2
+    let zoom = square != nil ? 1 / max(0.125, square[2] * padding) : 1
+    let aspect = (videoLayout != nil ? videoLayout[1] : 1) * zoom
+    let inset = square != nil ? square[2] * (padding - 1) / 2 : 0
     VideoMessageFrame(shape: videoLayout != nil ? videoLayout[0] : nil, side: 16) {
         ZStack {
             Rect().fill(color("secondary", opacity: 0.2)).fillWidth().fillHeight()
-            Image(image).frame(width: 16 * aspect, height: 16).cornerRadius(spoiler ? 0 : 2).preventsCapture(protected)
+            Image(image).frame(width: 16 * aspect, height: 16 * zoom).cornerRadius(spoiler || zoom > 1.01 ? 0 : 2).preventsCapture(protected)
+                .offset(x: square != nil ? 16 * zoom * (inset - square[0]) : 0, y: square != nil ? 16 * zoom * (inset - square[1]) : 0)
             if spoiler {
                 Rect().fillWidth().fillHeight().particles(style: "spoiler", revealed: false)
             }
@@ -508,11 +514,17 @@ component ChatListLoadingAvatar(area, at) {
         .gradient(type: "shimmer", colors: [color("secondary", 0.2), color("secondary", 0.5)], band: 180, duration: 2.0, within: area, at: at)
 }
 component ChatListMediaPreview(image, spoiler, protected, play, videoLayout = nil) {
-    let aspect = videoLayout != nil ? videoLayout[1] : 1
+    // TIMGRAM: [dual-round-video] cut to the opening camera, as videoMessageLayout does: a square frame can hold both cameras.
+    let square = videoLayout != nil ? videoLayout[2] : nil
+    let padding = square != nil && square[2] * 1.2 <= 0.99 ? 1 : 1.2
+    let zoom = square != nil ? 1 / max(0.125, square[2] * padding) : 1
+    let aspect = (videoLayout != nil ? videoLayout[1] : 1) * zoom
+    let inset = square != nil ? square[2] * (padding - 1) / 2 : 0
     VideoMessageFrame(shape: videoLayout != nil ? videoLayout[0] : nil, side: 16) {
         ZStack {
             InkRect(ink: color("#748391", opacity: 0.2)).fillWidth().fillHeight()
-            Image(image).frame(width: 16 * aspect, height: 16).cornerRadius(spoiler ? 0 : 2).preventsCapture(protected)
+            Image(image).frame(width: 16 * aspect, height: 16 * zoom).cornerRadius(spoiler || zoom > 1.01 ? 0 : 2).preventsCapture(protected)
+                .offset(x: square != nil ? 16 * zoom * (inset - square[0]) : 0, y: square != nil ? 16 * zoom * (inset - square[1]) : 0)
             if spoiler {
                 Rect().fillWidth().fillHeight().particles(style: "spoiler", revealed: false)
             }

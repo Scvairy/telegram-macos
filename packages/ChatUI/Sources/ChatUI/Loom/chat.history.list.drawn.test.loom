@@ -281,6 +281,20 @@ test "Video messages choose the same camera across file trades and replay layout
     expect(videoMessageLayout([["map", true, [0.083333, 0.083333, 0.833333], nil], ["layout", true, true, true]], 2, 1).pip == nil)
 }
 
+// TIMGRAM: [dual-round-video] the frame iPhones send, 848x848 with squares at (48, 48, 480) and (598.7, 22.7, 226.7).
+test "Video messages with both cameras in a square frame show each camera cut to its circle" {
+    set(live: ["video": [["map", true, [0.056604, 0.056604, 0.566038], [0.706014, 0.026769, 0.267335]], ["layout", true, false, true], ["layout", false, true, true], ["layout", false, true, false]]])
+    expect(abs(videoMessageLayout(state("live").video, 2, 1).main.w - 1.784511) < 0.0001)
+    expect(abs(videoMessageLayout(state("live").video, 2, 1).main.x + 0.106061) < 0.0001)
+    expect(abs(videoMessageLayout(state("live").video, 2, 1).main.y + 0.106061) < 0.0001)
+    expect(videoMessageLayout(state("live").video, 2, 1).pip.x > 0.6)
+    expect(abs(videoMessageLayout(state("live").video, 2, 1).other.w - 3.816964) < 0.001)
+    expect(abs(videoMessageLayout(state("live").video, 2, 1).other.x + 2.705034) < 0.001)
+    expect(videoMessageLayout(state("live").video, 3, 1).main.x < -2)
+    expect(abs(videoMessageLayout(state("live").video, 3, 1).other.x + 0.112245) < 0.0001)
+    expect(videoMessageLayout(state("live").video, 4, 1).pip == nil)
+}
+
 test "Transcript preview chips fit the voice message and grow with the translated label" {
     expect(transcriptChipWidth("Show transcript", 64) == 64)
     expect(transcriptChipWidth("Show transcript", 240) > transcriptChipWidth("Show", 240))
