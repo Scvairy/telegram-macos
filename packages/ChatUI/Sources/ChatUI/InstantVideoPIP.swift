@@ -190,7 +190,8 @@ final class InstantVideoPIP: APDelegate {
             let generation = presentationGeneration
             video.set(data: nil)
             let layout = media.videoMessageLayout
-            mirror = (layout?.aspect ?? 1) > 1 ? GIFPlayerMirror(protected: protected) : nil
+            // TIMGRAM: [dual-round-video] a square frame can hold both cameras too.
+            mirror = layout?.dual == true ? GIFPlayerMirror(protected: protected) : nil
             let surface = GIFPlayerSurface(mirror: mirror, ticks: layout?.events.map(\.pts) ?? []) { [weak self] index in
                 guard let self, self.presentationGeneration == generation else { return }
                 self.page?.handle("videoIndex", [.int(index)])

@@ -12,6 +12,9 @@ func videoMessagePlacement(position, reference) {
     return ["scale": scale, "x": max(0, min(1 - scale, x)), "y": max(0, min(1 - scale, y)), "duration": drag ? 0.04 : position[1] ? 0 : 0.25]
 }
 
+// TIMGRAM: [dual-round-video] a file whose main camera fills the frame's height shows the room around its circle too. In a square frame with both cameras that room can be white, so the picture is cut a little inside the circle, where the white does not bleed in.
+func videoMessagePadding(first, second) = max(first[2], second != nil ? second[2] : 0) * 1.2 > 0.99 ? 1.2 : 0.99
+
 func videoMessageLayout(events, index, aspect) {
     let active = slice(events, 0, index)
     let tracks = last(filter(active, event => event[0] == "map"))
@@ -19,9 +22,9 @@ func videoMessageLayout(events, index, aspect) {
     let position = last(filter(active, event => event[0] == "corner" || event[0] == "move"))
     let shape = last(filter(active, event => event[0] == "shape"))
     let swapped = tracks[3] != nil && layout[2]
-    let pip = tracks[3] != nil && layout[3] && aspect > 1
-    let main = videoMessageCrop(swapped ? tracks[3] : tracks[2], aspect, 1.2)
-    let other = pip ? videoMessageCrop(swapped ? tracks[2] : tracks[3], aspect, 1) : nil
+    let pip = tracks[3] != nil && layout[3]
+    let main = videoMessageCrop(swapped ? tracks[3] : tracks[2], aspect, videoMessagePadding(tracks[2], tracks[3]))
+    let other = pip ? videoMessageCrop(swapped ? tracks[2] : tracks[3], aspect, 0.98) : nil
     return ["main": main, "shape": shape[2] ?? 0, "other": other, "pip": pip ? videoMessagePlacement(position, events[0][2]) : nil]
 }
 
