@@ -18,13 +18,13 @@ test "compact reaction bars ignore the row offset and keep Mac placement in the 
 test "a tall picker reserves its submenu offset and raises near the lower edge" {
     handle("place", args: [rect(-540, 199, 312, 91), 312, 91, 24, true, rect(-1920, 0, 1920, 1080), false])
     expect(placement.window == rect(-550, 92, 360, 340) && placement.bar == rect(10, 5, 292, 71) && !placement.animateNew)
-    expect(pickerPlacement(rect(20, 400, 320, 91), 320, 91, nil, false, rect(0, 0, 1920, 1080), false).window == rect(10, 255, 360, 340))
+    expect(pickerPlacement(rect(20, 400, 320, 91), 320, 91, nil, false, rect(0, 0, 1920, 1080), false, nil).window == rect(10, 255, 360, 340))
 }
 
 test "the same anchor gives the same distance from the top in both y directions and raises near the bottom" {
-    expect(pickerPlacement(rect(100, 880, 300, 60), 300, 60, nil, false, rect(0, 48, 1920, 1032), false).window == rect(90, 704, 360, 340))
-    expect(pickerPlacement(rect(100, 140, 300, 60), 300, 60, nil, false, rect(0, 0, 1920, 1032), true).window == rect(90, 36, 360, 340))
-    expect(pickerPlacement(rect(100, 140, 300, 60), 300, 60, nil, false, rect(0, 0, 1920, 1032), true).animateNew)
+    expect(pickerPlacement(rect(100, 880, 300, 60), 300, 60, nil, false, rect(0, 48, 1920, 1032), false, nil).window == rect(90, 704, 360, 340))
+    expect(pickerPlacement(rect(100, 140, 300, 60), 300, 60, nil, false, rect(0, 0, 1920, 1032), true, nil).window == rect(90, 36, 360, 340))
+    expect(pickerPlacement(rect(100, 140, 300, 60), 300, 60, nil, false, rect(0, 0, 1920, 1032), true, nil).animateNew)
     handle("place", args: [rect(100, 220, 300, 60), 300, 60, nil, false, rect(0, 48, 1920, 1032), false])
     expect(!placement.animateNew && placement.window == rect(90, 144, 360, 340))
     handle("place", args: [rect(100, 800, 300, 60), 300, 60, nil, false, rect(0, 0, 1920, 1032), true])
@@ -32,11 +32,11 @@ test "the same anchor gives the same distance from the top in both y directions 
 }
 
 test "a non-zero work area keeps the picker inside every edge and handles a smaller area" {
-    expect(pickerPlacement(rect(1924, 340, 300, 60), 300, 60, nil, false, rect(1920, 300, 2560, 1392), true).window == rect(1920, 300, 360, 340))
-    expect(pickerPlacement(rect(4200, 1612, 300, 60), 300, 60, nil, false, rect(1920, 300, 2560, 1392), true).window == rect(4120, 1352, 360, 340))
-    expect(pickerPlacement(rect(100, 68, 300, 60), 300, 60, nil, false, rect(0, 48, 1920, 1032), false).window == rect(90, 48, 360, 340))
-    expect(pickerPlacement(rect(100, 100, 300, 60), 300, 60, nil, false, rect(10, 20, 300, 300), true).window == rect(10, 20, 360, 340))
-    expect(pickerPlacement(rect(100, 100, 300, 60), 300, 60, nil, false, rect(10, 20, 300, 300), false).window == rect(10, -20, 360, 340))
+    expect(pickerPlacement(rect(1924, 340, 300, 60), 300, 60, nil, false, rect(1920, 300, 2560, 1392), true, nil).window == rect(1920, 300, 360, 340))
+    expect(pickerPlacement(rect(4200, 1612, 300, 60), 300, 60, nil, false, rect(1920, 300, 2560, 1392), true, nil).window == rect(4120, 1352, 360, 340))
+    expect(pickerPlacement(rect(100, 68, 300, 60), 300, 60, nil, false, rect(0, 48, 1920, 1032), false, nil).window == rect(90, 48, 360, 340))
+    expect(pickerPlacement(rect(100, 100, 300, 60), 300, 60, nil, false, rect(10, 20, 300, 300), true, nil).window == rect(10, 20, 360, 340))
+    expect(pickerPlacement(rect(100, 100, 300, 60), 300, 60, nil, false, rect(10, 20, 300, 300), false, nil).window == rect(10, -20, 360, 340))
 }
 
 test "a clamped window starts the reveal morph over the strip" {

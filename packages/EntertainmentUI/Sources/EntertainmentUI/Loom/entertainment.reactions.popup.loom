@@ -26,7 +26,7 @@ func pickerPlacement(screen, anchorWidth, anchorHeight, rowY, moveTop, work, fli
     let height = pickerHeight(items)
     let fromBottom = flipped ? work.y + work.height - screen.y - screen.height : screen.y - work.y
     let raise = fromBottom < height - 100
-    let rawBottom = fromBottom + 2 * screen.height - 296 - extra + (raise ? 100 : 0)
+    let rawBottom = fromBottom + 2 * screen.height + 4 - height - extra + (raise ? 100 : 0)
     let top = clamp(work.height - rawBottom - height - 40, 0, max(0, work.height - height - 40))
     let x = clamp(screen.x - 10, work.x, work.x + max(0, work.width - 360))
     let y = flipped ? work.y + top : work.y + work.height - top - height - 40
