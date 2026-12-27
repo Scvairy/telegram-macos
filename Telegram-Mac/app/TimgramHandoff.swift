@@ -37,7 +37,7 @@ extension AppDelegate {
             if let threadId = target.threadId {
                 _ = ForumUI.openTopic(threadId, peerId: target.peerId, context: context, messageId: messageId).start()
             } else {
-                navigateToChat(navigation: context.bindings.rootNavigation(), context: context, chatLocation: .peer(target.peerId), focusTarget: .init(messageId: messageId))
+                context.openChat(.peer(target.peerId), focus: .init(messageId: messageId))
             }
         case .info:
             PeerInfoSession.push(navigation: context.bindings.rootNavigation(), context: context, peerId: target.peerId)

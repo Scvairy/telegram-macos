@@ -3826,7 +3826,7 @@ public final class AIAssistantChatContents: ChatCustomContentsProtocol, ChatCust
         if let map = media as? TelegramMediaMap, map.liveBroadcastingTimeout == nil {
             var address = map.venue?.address
             if address?.isEmpty != false, let geo = map.address {
-                address = nonEmptyJoined([geo.street, geo.city, geo.state, geo.country], ", ")
+                address = Self.nonEmptyJoined([geo.street, geo.city, geo.state, geo.country], ", ")
             }
             return (AIAssistantRecord.Location(latitude: map.latitude, longitude: map.longitude, title: map.venue?.title, address: address), nil)
         }

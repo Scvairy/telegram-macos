@@ -1,7 +1,7 @@
 import Foundation
 import TelegramCore
 import XCTest
-@testable import FeatureScreensUI
+@testable import NotificationsCore
 
 final class TimgramNotificationCustomEmojiTests: XCTestCase {
     private func customEmoji(_ range: Range<Int>, _ fileId: Int64) -> MessageTextEntity {

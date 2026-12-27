@@ -91,7 +91,7 @@ struct TimgramAgentFile {
     }
 
     private var videoNoteProblem: String? {
-        guard let video = Platform.current.mediaFiles.video(path: path) else { return "\(name) isn't a video" }
+        guard let video = Platform.current.mediaFiles?.video(path: path) else { return "\(name) isn't a video" }
         guard abs(video.size.width - video.size.height) < 1, video.size.width <= 640 else { return "a video message must be square, at most 640 by 640" }
         return video.duration <= 60.5 ? nil : "a video message is at most a minute long"
     }

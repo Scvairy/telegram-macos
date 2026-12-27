@@ -54,7 +54,7 @@ private final class PrivatePasteboardPlatform: PlatformServicing {
     func makeVideoEditSession(url: URL) -> PlatformVideoEditSession? { base.makeVideoEditSession(url: url) }
     var sharing: PlatformSharing { base.sharing }
     var mediaControls: PlatformMediaControls { base.mediaControls }
-    var mediaFiles: PlatformMediaFiles { base.mediaFiles }
+    var mediaFiles: PlatformMediaFiles? { base.mediaFiles }
     var capturePermissions: PlatformCapturePermissions { base.capturePermissions }
     var captureProtection: PlatformCaptureProtection { base.captureProtection }
     var captureDevices: PlatformCaptureDevices { base.captureDevices }

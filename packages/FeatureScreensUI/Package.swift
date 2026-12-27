@@ -49,7 +49,7 @@ let rules: [Target] = [
     .testTarget(name: "AppRecoveryTests", dependencies: ["AppRecovery", "SharedCore"] + markerChild),
     .target(name: "NotificationRules", dependencies: ["PlatformServices", "SharedCore"]),
     .testTarget(name: "NotificationRulesTests", dependencies: ["NotificationRules", .product(name: "AccountTestSupport", package: "TelegramContext"), "PlatformServices", "SharedCore"]),
-    .target(name: "NotificationsCore", dependencies: ["NotificationRules", "PlatformServices", .product(name: "LoomCore", package: "Loom")] + notificationDeps.map { .product(name: $0, package: $0) }),
+    .target(name: "NotificationsCore", dependencies: ["NotificationRules", "PlatformServices", .product(name: "LoomCore", package: "Loom"), .product(name: "LoomUI", package: "Loom")] + notificationDeps.map { .product(name: $0, package: $0) }),
     .testTarget(name: "NotificationsCoreTests", dependencies: ["NotificationsCore", .product(name: "AccountTestSupport", package: "TelegramContext"), "PlatformServices", .product(name: "LoomUI", package: "Loom")] + ["HiddenChats", "SharedCore", "TelegramContext", "TelegramTheme"].map { .product(name: $0, package: $0) }),
 ]
 let screens: [Target] = [

@@ -482,7 +482,7 @@ extension ChatLoomDrawnRichActions {
             return true
         }
         if let file = layout.media as? TelegramMediaFile, !file.isInstantVideo, let parameters = layout.parameters, opensWebpageVideo(file, parent: layout.parent) {
-            show(file, parent: layout.parent, parameters: parameters)
+            show(file, parent: layout.parent, parameters: parameters, context: layout.context)
             return true
         }
         return node(layout.media, parent: layout.parent, parameters: layout.parameters, context: layout.context)

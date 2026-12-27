@@ -94,6 +94,12 @@ public final class SpotlightRequests {
         openWaiting()
     }
 
+    // TIMGRAM: Handoff opens a chat of an account that is not active the same way.
+    public func open(recordId: AccountRecordId, peerId: PeerId) {
+        waiting = SpotlightIdentifier(recordId: recordId, peerId: peerId)
+        openWaiting()
+    }
+
     public func openWaiting() {
         guard let found = waiting, let context = context(), let shared = context.sharedContext as? AppShared,
               !shared.lock.deferUntilUnlock({ [weak self] in self?.openWaiting() }) else { return }
