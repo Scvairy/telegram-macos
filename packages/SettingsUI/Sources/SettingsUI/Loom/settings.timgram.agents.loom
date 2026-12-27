@@ -4,10 +4,10 @@ meta ready = "data"
 meta commandBackKeyPassThrough = true
 meta swipeBackUsesDistanceThreshold = true
 
+import dates from "telegram:dates"
 import time
 import timgramSettings
 import ui
-import "./settings.date-format.loom"
 
 state data = ["ready": false, "items": []] from timgramSettings.agents()
 state now = 0 from time.now(60000)
@@ -19,7 +19,7 @@ func itemFor(id, field) = find(data.items, item => rowId(item, field) == id)
 func rules(field, current) = map(field == "sending" ? ["ask", "never"] : ["ask", "allow", "never"], rule => ["title": ruleTitle(rule), "id": rule, "checked": rule == current])
 func about(item) = join([
     item.signer != nil ? l10n("Timgram.Settings.Agents.Signer", item.signer) : l10n("Timgram.Settings.Agents.Unsigned"),
-    l10n("Timgram.Settings.Agents.LastUsed", lastSeenDate(item.lastUsed, now, nil, nil))], "\n")
+    l10n("Timgram.Settings.Agents.LastUsed", dates.lastSeenIn(item.lastUsed, now, nil, nil))], "\n")
 
 on toggle(id) {
     let item = itemFor(id, "allowed")
