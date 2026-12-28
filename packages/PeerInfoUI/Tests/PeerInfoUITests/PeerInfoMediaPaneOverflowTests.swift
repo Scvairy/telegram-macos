@@ -91,22 +91,17 @@ final class PeerInfoMediaPaneOverflowTests: XCTestCase {
     }
 
     func testGiftLayerLeavesTheMediaPaneItsClicks() throws {
-        let size = NSMakeSize(480, 800)
-        let (window, page) = mountedPage(size)
-        defer { window.close() }
-        let block = try PaneBlock()
-        let pane = PeerMediaBlockRowItem(size, stableId: AnyHashable(2), controller: block, isVisible: true, viewType: .legacy)
-        page.peerInfoMerge(peerInfoInsert([StubHostedRow(1, height: 300, width: 480), pane]))
+        let block = try PaneBlock(), (page, _) = try mountedPage([300], block)
         let view = try XCTUnwrap(page.screen?.loomView)
         view.runtime.set("header", .record(["media": .string("none"), "width": .double(480), "height": .double(300)]))
         view.updateNow()
-        let root = try XCTUnwrap(window.contentView)
+        let root = try XCTUnwrap(view.window?.contentView)
         func paneTakesClick() -> Bool {
             let point = block.paneView.convert(NSMakePoint(240, 200), to: nil)
             return root.hitTest(root.convert(point, from: nil))?.isDescendant(of: block.paneView) == true
         }
         XCTAssertTrue(paneTakesClick())
-        let driver = ProfileGiftOrbitDriver(makeRim: { nil })
+        let driver = ProfileGiftOrbitDriver()
         driver.updateViewport(page.giftOrbitPlanes)
         view.updateNow()
         XCTAssertEqual(view.runtime.value(of: "giftOrbit"), .bool(true))

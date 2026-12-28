@@ -33,16 +33,15 @@ private final class PrivatePasteboardPlatform: PlatformServicing {
     var haptics: PlatformHaptics { base.haptics }
     var sounds: PlatformSounds { base.sounds }
     var audio: PlatformAudio { base.audio }
-    func makeVideoFrameDisplay<Sample>(for display: AnyObject, sample: Sample.Type) -> PlatformVideoFrameDisplay<Sample>? { base.makeVideoFrameDisplay(for: display, sample: sample) }
-    @discardableResult func drawGradient(_ colors: [PlatformColor], from start: CGPoint, to end: CGPoint, in nativeContext: AnyObject) -> Bool { base.drawGradient(colors, from: start, to: end, in: nativeContext) }
     func sampleVideoLayer(_ nativeLayer: AnyObject) -> PlatformSampleVideoLayer? { base.sampleVideoLayer(nativeLayer) }
     var speech: PlatformSpeech { base.speech }
+    var callSound: PlatformCallSound { base.callSound }
     var notifications: PlatformNotifications { base.notifications }
     var mapSnapshots: PlatformMapSnapshots { base.mapSnapshots }
     func makeMapView(accessibilityLabel: String) -> PlatformMapView? { base.makeMapView(accessibilityLabel: accessibilityLabel) }
     func makeWidgetStage(content: AnyObject, origin: CGPoint, canvasSize: CGSize, scale: CGFloat) -> PlatformWidgetStage? { base.makeWidgetStage(content: content, origin: origin, canvasSize: canvasSize, scale: scale) }
-    func makeRemoteWidgetHost(width: CGFloat, windowThreshold: @escaping () -> Double) -> PlatformRemoteWidgetHost? { base.makeRemoteWidgetHost(width: width, windowThreshold: windowThreshold) }
-    func makePreviewMap(showsPitchControl: Bool) -> PlatformPreviewMap? { base.makePreviewMap(showsPitchControl: showsPitchControl) }
+    func makeRemoteWidgetHost(width: CGFloat) -> PlatformRemoteWidgetHost? { base.makeRemoteWidgetHost(width: width) }
+    func makePreviewMap(showsPitchControl: Bool, showsBuildings: Bool) -> PlatformPreviewMap? { base.makePreviewMap(showsPitchControl: showsPitchControl, showsBuildings: showsBuildings) }
     var filePanels: PlatformFilePanels { base.filePanels }
     var filePreviews: PlatformFilePreviews? { base.filePreviews }
     func makeExternalVideoPlayer() -> PlatformExternalVideoPlayer? { base.makeExternalVideoPlayer() }
@@ -57,6 +56,7 @@ private final class PrivatePasteboardPlatform: PlatformServicing {
     var mediaFiles: PlatformMediaFiles? { base.mediaFiles }
     var capturePermissions: PlatformCapturePermissions { base.capturePermissions }
     var captureProtection: PlatformCaptureProtection { base.captureProtection }
+    var screenSharing: PlatformScreenSharing? { base.screenSharing }
     var captureDevices: PlatformCaptureDevices { base.captureDevices }
     func makeCameraSession(uniqueID: String) -> PlatformCameraSession? { base.makeCameraSession(uniqueID: uniqueID) }
     var location: PlatformLocation { base.location }
@@ -70,25 +70,23 @@ private final class PrivatePasteboardPlatform: PlatformServicing {
     var mediaEditing: PlatformMediaEditing? { base.mediaEditing }
     func makeMediaPlayer() -> PlatformMediaPlayer? { base.makeMediaPlayer() }
     func makeLoopingVideoPlayer(url: URL, range: PlatformMediaRange?) -> PlatformLoopingVideoPlayer? { base.makeLoopingVideoPlayer(url: url, range: range) }
-    func displayClock(display: UInt32?, frame: @escaping (Double) -> Void) -> PlatformDisplayClock? { base.displayClock(display: display, frame: frame) }
     var fonts: PlatformFonts { base.fonts }
     var formulaFonts: PlatformFormulaFonts { base.formulaFonts }
     var textStyles: PlatformTextStyles { base.textStyles }
     var compositor: PlatformCompositor { base.compositor }
-    func shaderLibraryContains(_ functionName: String, in bundle: Bundle) -> Bool { base.shaderLibraryContains(functionName, in: bundle) }
     var pictures: PlatformPictures { base.pictures }
     func tiffData(_ nativeImage: AnyObject) -> Data? { base.tiffData(nativeImage) }
     func image(_ nativeImage: AnyObject) -> PlatformImage? { base.image(nativeImage) }
     func jpegData(_ nativeImage: AnyObject, quality: Float) -> Data? { base.jpegData(nativeImage, quality: quality) }
     func jpegData(_ nativeImage: AnyObject, quality: Float, preservingColorProfile: Bool) -> Data? { base.jpegData(nativeImage, quality: quality, preservingColorProfile: preservingColorProfile) }
-    func jpegData(_ nativeImage: AnyObject, quality: Double, maximumPixelSize: Int) -> Data? { base.jpegData(nativeImage, quality: quality, maximumPixelSize: maximumPixelSize) }
+    func jpegData(_ nativeImage: AnyObject, quality: Double, maximumPixelSize: Int?) -> Data? { base.jpegData(nativeImage, quality: quality, maximumPixelSize: maximumPixelSize) }
     func pngData(_ nativeImage: AnyObject) -> Data? { base.pngData(nativeImage) }
     func imageData(_ nativeImage: AnyObject, typeIdentifier: String) -> Data? { base.imageData(nativeImage, typeIdentifier: typeIdentifier) }
     func nativeImage(_ image: PlatformImage) -> AnyObject? { base.nativeImage(image) }
     func pasteboard(named name: String) -> PlatformPasteboard { base.pasteboard(named: name) }
     func isolatedService(_ helper: IsolatedHelper) -> IsolatedService { base.isolatedService(helper) }
-    func webHost(_ embed: PlatformWebEmbed) -> PlatformHost? { base.webHost(embed) }
-    func distanceString(meters: Double) -> String { base.distanceString(meters: meters) }
+    func webEmbed(_ embed: PlatformWebEmbed) -> PlatformWebEmbedPage? { base.webEmbed(embed) }
+    func distanceString(meters: Double, locale: Locale) -> String { base.distanceString(meters: meters, locale: locale) }
     func multiplyColors(of nativeBitmap: AnyObject, by matrix: PlatformColorMatrix) -> Bool { base.multiplyColors(of: nativeBitmap, by: matrix) }
     func makeVideoTransfer() -> PlatformVideoTransfer? { base.makeVideoTransfer() }
     func makeVideoFramePool() -> PlatformVideoFramePool? { base.makeVideoFramePool() }
@@ -102,6 +100,7 @@ private final class PrivatePasteboardPlatform: PlatformServicing {
     var passkeys: PlatformPasskeys { base.passkeys }
     var store: PlatformStore? { base.store }
     var network: PlatformNetwork { base.network }
+    var systemProxy: PlatformSystemProxy { base.systemProxy }
     var power: PlatformPower { base.power }
     var memoryPressure: PlatformMemoryPressure { base.memoryPressure }
     var searchIndex: PlatformSearchIndex { base.searchIndex }
@@ -114,10 +113,15 @@ private final class PrivatePasteboardPlatform: PlatformServicing {
     var processUsage: PlatformProcessUsage { base.processUsage }
     var modelPreview: PlatformModelPreview? { base.modelPreview }
     var codeSigning: PlatformCodeSigning { base.codeSigning }
+    var blockCipher: PlatformBlockCipher? { base.blockCipher }
 }
 
 extension ChatHistoryMediaModeTests {
     private enum Gesture: CaseIterable { case drag, double, triple }
+
+    private func cardEntry(_ message: Message) -> ChatHistoryEntry {
+        .MessageEntry(message, message.index, false, .bubble, .Full(rank: nil, rankType: .none, header: .normal), nil, .init())
+    }
 
     private func selectAndCopy(_ message: (Peer) throws -> Message, gesture: Gesture, redraws: Bool, file: StaticString = #filePath, line: UInt = #line) throws -> String {
         applyMacEnglishStrings()

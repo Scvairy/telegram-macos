@@ -77,7 +77,7 @@ final class InputContextLoomSessionTests: XCTestCase {
         for depth in [2, 20] {
             let media = "Media(\"\(InputContextLoomMedia.name("1:0"))\").frame(width: 100, height: 100).id(\"1:0.artwork\")"
             let nested = (0 ..< depth).reduce(media) { inner, _ in "VStack { \(inner) }.background(\"#ffffff\")" }
-            let document = try Document(data: LoomCompiler.compile("ScrollView { \(nested) }").encoded())
+            let document = try LoomCompiler.compile("ScrollView { \(nested) }")
             let view = LoomView(document: document, frame: NSRect(x: 0, y: 0, width: 100, height: 100))
             let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false

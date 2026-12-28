@@ -59,8 +59,8 @@ final class InputRightToLeftSelectionTests: ComposerEditorTestCase {
             let input = ChatInputTextView(frame: NSMakeRect(0, 0, 300, 40))
             input.alignsCaretToText = alignsCaret
             let editor = input.loomEditor
-            let document = try XCTUnwrap(input.scrollView.documentView)
-            func layout() { input.updateLayout(size: NSMakeSize(300, 40), textHeight: input.textHeightForWidth(300), transition: .immediate) }
+            let document = input.containerView
+            func layout() { input.updateLayout(size: NSMakeSize(300, 40), textHeight: input.textHeightForWidth(300)) }
             func caretX() -> CGFloat { document.convert(editor.editor.caretRect(at: 0), from: editor.view).minX }
             layout()
             XCTAssertEqual(caretX(), 0, accuracy: 0.01, "empty, alignsCaret \(alignsCaret)")
@@ -78,7 +78,7 @@ final class InputRightToLeftSelectionTests: ComposerEditorTestCase {
 
     func testCaretOnAnEmptyLastLineStandsUnderTheText() throws {
         let input = ChatInputTextView(frame: NSMakeRect(0, 0, 300, 80))
-        input.updateLayout(size: NSMakeSize(300, 80), textHeight: input.textHeightForWidth(300), transition: .immediate)
+        input.updateLayout(size: NSMakeSize(300, 80), textHeight: input.textHeightForWidth(300))
         let editor = input.loomEditor
         editor.insertText("Abc\n", replacementRange: editor.selectedRange())
         let first = editor.editor.caretRect(at: 0), empty = editor.editor.caretRect(at: 4)
@@ -94,9 +94,9 @@ final class InputRightToLeftSelectionTests: ComposerEditorTestCase {
 
     func testEmptyRightToLeftComposerCaretStandsAtTheEdge() throws {
         let input = ChatInputTextView(frame: NSMakeRect(0, 0, 300, 40))
-        input.updateLayout(size: NSMakeSize(300, 40), textHeight: input.textHeightForWidth(300), transition: .immediate)
+        input.updateLayout(size: NSMakeSize(300, 40), textHeight: input.textHeightForWidth(300))
         input.rightToLeftInterface = true
-        let document = try XCTUnwrap(input.scrollView.documentView)
+        let document = input.containerView
         XCTAssertEqual(document.convert(input.loomEditor.editor.caretRect(at: 0), from: input.loomEditor.view).maxX, 300, accuracy: 0.01)
     }
 
