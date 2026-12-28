@@ -45,6 +45,11 @@ final class GalleryNativePlayerTests: XCTestCase {
                 video.set(isInFullScreen: isInFullScreen)
                 XCTAssertEqual(preview.contentsGravity, isInFullScreen ? .resizeAspect : .resize)
             }
+            // The layers of subviews join the tree only when their window draws.
+            let window = NSWindow(contentRect: video.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.contentView?.addSubview(video)
             video.layer?.contents = try solidImage(.red)
             XCTAssertGreaterThan(try cornerRed(of: video), 200)
             video.set(isInFullScreen: true)
@@ -79,6 +84,7 @@ final class GalleryNativePlayerTests: XCTestCase {
     }
 
     private func cornerRed(of view: NSView) throws -> Int {
+        view.window?.displayIfNeeded()
         let context = try bitmap(Int(view.bounds.width), Int(view.bounds.height))
         try XCTUnwrap(view.layer).render(in: context)
         let image = NSBitmapImageRep(cgImage: try XCTUnwrap(context.makeImage()))
