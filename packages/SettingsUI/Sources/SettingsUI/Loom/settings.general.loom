@@ -36,9 +36,6 @@ state groupedData = nil
 state touch = nil
 state focus = ""
 state ready = nil
-// TIMGRAM: settings search opens this screen at a row.
-state focus = ""
-on appear() { if focus != "" { ui.reveal(focus) } }
 
 func touchOnly() = touch ?? keyNames.touchOnly()
 

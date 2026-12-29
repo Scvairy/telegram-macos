@@ -95,7 +95,7 @@ public final class SpotlightRequests {
     }
 
     // TIMGRAM: Handoff opens a chat of an account that is not active the same way.
-    public func open(recordId: AccountRecordId, peerId: PeerId) {
+    public func open(recordId: AccountRecordId, peerId: EnginePeer.Id) {
         waiting = SpotlightIdentifier(recordId: recordId, peerId: peerId)
         openWaiting()
     }

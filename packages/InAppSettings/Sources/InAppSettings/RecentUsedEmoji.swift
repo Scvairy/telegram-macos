@@ -43,7 +43,8 @@ private func recentEmojiLegacyDisplayed(_ emoji: String, skinModifiers: [EmojiSk
     return displayed.unicodeScalars.contains("\u{fe0f}") ? displayed : displayed + "\u{fe0f}"
 }
 
-private func recentEmojiUsing(_ emoji: String, in emojies: [String]) -> [String] {
+// TIMGRAM: shared with the emoji sent from other devices.
+func recentEmojiUsing(_ emoji: String, in emojies: [String]) -> [String] {
     guard emoji.isRecentEmojiCandidate else {
         return emojies
     }
@@ -212,30 +213,4 @@ public func removeAnimatedUsedEmoji(_ id: EngineMedia.Id, engine: TelegramEngine
 
 public func recentUsedEmoji(engine: TelegramEngine) -> Signal<RecentUsedEmoji, NoError> {
     return engine.observeSetting(ApplicationSpecificPreferencesKeys.recentEmoji, default: RecentUsedEmoji.defaultSettings) |> deliverOn(.concurrentDefaultQueue())
-}
-
-// TIMGRAM: merge cross-device sends with the same canonicalization as the local picker.
-func timgramMergeEmoji(_ messages: [Message], transaction: Transaction) {
-    let plain = messages.flatMap { $0.text.recentEmojiCandidates }
-    var custom: [MediaId] = []
-    for message in messages {
-        for case let attribute as TextEntitiesMessageAttribute in message.attributes {
-            for entity in attribute.entities {
-                if case let .CustomEmoji(_, fileId) = entity.type {
-                    custom.append(MediaId(namespace: Namespaces.Media.CloudFile, id: fileId))
-                }
-            }
-        }
-    }
-    guard !plain.isEmpty || !custom.isEmpty else { return }
-    transaction.updatePreferencesEntry(key: ApplicationSpecificPreferencesKeys.recentEmoji) { entry in
-        let value = entry?.get(RecentUsedEmoji.self) ?? RecentUsedEmoji.defaultSettings
-        var emoji = value.emojies
-        for item in plain {
-            emoji = recentEmojiUsing(item, in: emoji)
-        }
-        var seen = Set<MediaId>()
-        let animated = (custom.reversed() + value.animated).filter { seen.insert($0).inserted }
-        return PreferencesEntry(RecentUsedEmoji(emojies: emoji, animated: Array(animated.prefix(32)), skinModifiers: value.skinModifiers))
-    }
 }

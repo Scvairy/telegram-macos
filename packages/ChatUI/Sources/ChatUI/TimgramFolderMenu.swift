@@ -22,7 +22,7 @@ func timgramFolderMenuItem(_ fields: LoomRecord, peer: Peer, context: any Accoun
     let submenu = LoomMenuHost()
     let create = fields["create"]?.text ?? ""
     submenu.asyncItemsProvider = { ready in
-        let choices: Signal<[PeerFolderChoice], NoError> = AppActions.perform(.featurePeerFolders, context, peer) ?? .single([])
+        let choices: Signal<[PeerFolderChoice], NoError> = AppActions.perform(.featurePeerFolders, context, EnginePeer(peer)) ?? .single([])
         return (choices |> take(1) |> deliverOnMainQueue).start(next: { ready(timgramFolderRows($0, create: create) {
             LoomScreens.open("settings.folders", context: context, native: ["environment": context], presentation: .push)
         }) })

@@ -1246,7 +1246,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSWindowDelegate {
     func application(_ application: NSApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([NSUserActivityRestoring]) -> Void) -> Bool {
         if let target = Handoff.target(from: userActivity) {
             // TIMGRAM: resume Handoff, using Spotlight routing when the account is not active.
-            self.continueHandoff(target, shared: sharedContextOnce) { [weak self] recordId in
+            self.continueHandoff(target, shared: sharedContextPromise.get() |> take(1)) { [weak self] recordId in
                 self?.searchRequests.open(recordId: recordId, peerId: target.peerId)
             }
         } else {
