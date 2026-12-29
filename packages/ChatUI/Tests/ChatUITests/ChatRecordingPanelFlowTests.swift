@@ -120,7 +120,7 @@ extension ChatHistoryMediaModeTests {
                 let recorder = present()
                 VideoRecorderModal.open = { _, _, _ in recorder }
                 let state = ChatRecordingVideoState(context: stage.context, liveUpload: false, autohold: false)
-                XCTAssertTrue(VideoRecorderModal.present(stage.context, state, { _, _ in }, nil, {}) === recorder)
+                XCTAssertTrue(VideoRecorderModal.present(stage.context, state, { _, _ in }, {}) === recorder)
                 XCTAssertTrue(LoomModals.find(LoomScreenModal.self) === recorder)
                 let other = covered ? present() : nil
                 defer { for modal in [recorder, other] { modal?.modal?.dismiss(.noneDelayed(duration: 0)) } }
