@@ -688,7 +688,7 @@ test "space stays in the query while no chat is highlighted" {
 
 test "space keeps the search while return clears it" {
     set(tokenText: "maya", query: "maya", highlighted: "300")
-    set(items: ["ready": true, "scope": "", "communityChildren": [:], "rows": [
+    set(items: ["ready": true, "query": "maya", "scope": "", "communityChildren": [:], "rows": [
         ["id": "300", "kind": "peer", "peerId": "300", "section": "", "title": "Maya", "tokenTitle": "Maya", "selectable": true, "countsTowardLimit": true]]])
     set(tokenText: "maya ")
     handle("tokenTextChanged", args: ["maya "])
@@ -705,7 +705,7 @@ test "space keeps the search while return clears it" {
 
 test "up from the first chat returns to the search field" {
     set(tokenText: "maya", query: "maya")
-    set(items: ["ready": true, "scope": "", "communityChildren": [:], "rows": [
+    set(items: ["ready": true, "query": "maya", "scope": "", "communityChildren": [:], "rows": [
         ["id": "1", "kind": "separator", "peerId": "", "section": "", "title": "Chats"],
         ["id": "300", "kind": "peer", "peerId": "300", "section": "", "title": "Maya", "tokenTitle": "Maya", "selectable": true, "countsTowardLimit": true],
         ["id": "301", "kind": "peer", "peerId": "301", "section": "", "title": "Maya B", "tokenTitle": "Maya B", "selectable": true, "countsTowardLimit": true]]])
@@ -751,8 +751,9 @@ test "arrows move the cursor to the search field so space can pick" {
 
 test "return in the comment sends while the search is kept" {
     set(tokenText: "maya", query: "maya", highlighted: "300")
-    set(items: ["ready": true, "scope": "", "communityChildren": [:], "rows": [
+    set(items: ["ready": true, "query": "maya", "scope": "", "communityChildren": [:], "rows": [
         ["id": "300", "kind": "peer", "peerId": "300", "section": "", "title": "Maya", "tokenTitle": "Maya", "selectable": true, "countsTowardLimit": true]]])
+    set(tokenText: "maya ")
     handle("tokenTextChanged", args: ["maya "])
     expect(count(tokens) == 1 && query == "maya")
     focus("comment")
