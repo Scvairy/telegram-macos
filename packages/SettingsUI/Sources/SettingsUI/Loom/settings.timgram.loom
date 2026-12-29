@@ -7,7 +7,7 @@ meta swipeBackUsesDistanceThreshold = true
 import timgramSettings
 import ui
 
-state data = ["ready": false, "ghostMode": false, "hideReadReceipts": false, "hideStoryViews": false, "hideOnline": false, "hideTyping": false, "antiDelete": false, "keepOwn": false, "keepSelfDestructing": false, "secretChats": false, "keepMedia": false, "editHistory": false, "excludeGroups": false, "excludeChannels": false, "excludeBots": false, "rememberLastFolder": false, "keepReadChats": false, "holdReadsOnReturn": false, "agentBridge": false] from timgramSettings.state()
+state data = ["ready": false, "ghostMode": false, "hideReadReceipts": false, "hideStoryViews": false, "hideOnline": false, "hideTyping": false, "antiDelete": false, "keepOwn": false, "keepSelfDestructing": false, "secretChats": false, "keepMedia": false, "editHistory": false, "excludeGroups": false, "excludeChannels": false, "excludeBots": false, "rememberLastFolder": false, "keepReadChats": false, "holdReadsOnReturn": false, "keepOneTimeMedia": false, "agentBridge": false] from timgramSettings.state()
 
 state agents = ["ready": false, "items": []] from timgramSettings.agents()
 
@@ -92,6 +92,11 @@ SettingsScreen {
             SwitchRow(title: l10n("Timgram.Settings.HoldReadsOnReturn"), on: data.holdReadsOnReturn, id: "holdReadsOnReturn")
         }
         Footer(text: l10n("Timgram.Settings.HoldReadsOnReturn.Info"))
+        SectionGap()
+        Card {
+            SwitchRow(title: l10n("Timgram.Settings.KeepOneTimeMedia"), on: data.keepOneTimeMedia, id: "keepOneTimeMedia")
+        }
+        Footer(text: l10n("Timgram.Settings.KeepOneTimeMedia.Info"))
         SectionGap()
         Header(text: l10n("Timgram.Settings.Agents.Header"))
         Card {

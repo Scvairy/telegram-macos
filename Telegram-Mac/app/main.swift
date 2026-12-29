@@ -29,6 +29,7 @@ import PlatformMac
 import TelegramTheme
 import ChatUI
 import ChatCore
+import TelegramContext
 
 MacPlatform.install()
 
@@ -89,6 +90,7 @@ GGCore.bootstrap(GGCoreEnvironment(appGroupPath: timgramProfile.path, process: .
 GGFeaturesShared.registerForApp()
 // TIMGRAM: self-destructing photos and videos open like ordinary media, unconsumed, as in Ghostgram for iOS.
 TimgramSecretMedia.register()
+TimgramKeepOneTimeMedia.register()
 GGCore.runGlobalMigrations()
 GGHookRegistry.freeze()
 #if DEBUG

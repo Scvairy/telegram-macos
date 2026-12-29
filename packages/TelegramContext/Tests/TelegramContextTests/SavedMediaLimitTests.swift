@@ -69,6 +69,10 @@ final class SavedMediaLimitTests: XCTestCase {
         XCTAssertEqual(stored.emojies.prefix(9), EnginePreferencesEntry(RecentUsedEmoji(emojies: ["👍"] + first, animated: [], skinModifiers: []))?.get(RecentUsedEmoji.self)?.emojies.prefix(9))
     }
 
+    // TIMGRAM: the cleanup works only with the owner's switch off.
+    override func setUp() { super.setUp(); TimgramKeepOneTimeMedia.setEnabled(false) }
+    override func tearDown() { TimgramKeepOneTimeMedia.setEnabled(true); super.tearDown() }
+
     func testAGifIsSavedAtTheLimitAndTheOldestLeaves() throws {
         let postbox = try OfflineAccount.database(at: root.path)
         let open = PremiumLimitConfig(appConfiguration: AppConfiguration(data: .dictionary(["premium_purchase_blocked": .bool(false)]), hash: 0))

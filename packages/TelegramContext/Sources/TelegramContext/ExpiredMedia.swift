@@ -19,6 +19,11 @@ public extension Postbox {
     /// Goes through the storage register page by page. Each page starts after the last one ended, so the stack does not grow with the register.
     func removeExpiredMedia(pageSize: Int = 200) -> Signal<Never, NoError> {
         Signal { subscriber in
+            // TIMGRAM: the owner can keep media that opens once.
+            guard !TimgramKeepOneTimeMedia.isEnabled else {
+                subscriber.putCompletion()
+                return EmptyDisposable
+            }
             let current = MetaDisposable()
             func remove(after page: Data?) {
                 let running = MetaDisposable()

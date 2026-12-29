@@ -38,6 +38,7 @@ func timgramScreenEntries() {
         timgramEntry(30, "Timgram.Folders.RememberLast", ["Folders", "Папки"], folders, "rememberLastFolder"),
         timgramEntry(31, "Timgram.Folders.KeepReadChats", ["Folders", "Папки"], folders, "keepReadChats"),
         timgramEntry(40, "Timgram.Settings.HoldReadsOnReturn", ["Unread", "Tap to read", "Непрочитанные"], [], "holdReadsOnReturn"),
+        timgramEntry(41, "Timgram.Settings.KeepOneTimeMedia", ["View once", "One-time", "Одноразовые", "Медиа"], [], "keepOneTimeMedia"),
         timgramEntry(50, "Timgram.Settings.Agents.Bridge", agentWords, agents, "agentBridge"),
         extra(51, "timgram", "Timgram.Settings.Agents.Programs", ["Timgram", "Permissions", "Разрешения"] + agentWords, ["Timgram.Settings.Title"] + agents, page("settings.timgram.agents"))
     ]

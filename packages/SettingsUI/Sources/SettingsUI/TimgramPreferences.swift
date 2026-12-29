@@ -52,10 +52,12 @@ final class TimgramPreferences: LoomBoundLibrary {
             let stopObservingKeepRead = TimgramKeepReadChats.observeEnabled { keepReadChats.set(.single($0)) }
             let holdReadsOnReturn = Promise<Bool>()
             let stopObservingHoldReads = TimgramHoldReadsOnReturn.observeEnabled { holdReadsOnReturn.set(.single($0)) }
+            let keepOneTimeMedia = Promise<Bool>()
+            let stopObservingOneTimeMedia = TimgramKeepOneTimeMedia.observeEnabled { keepOneTimeMedia.set(.single($0)) }
             let agentBridge = Promise<Bool>()
             let stopObservingAgentBridge = TimgramAgentBridgeSetting.observeEnabled { agentBridge.set(.single($0)) }
-            let disposable = (combineLatest(ghost, antiDelete, rememberLast.get(), keepReadChats.get(), holdReadsOnReturn.get(), agentBridge.get()) |> deliverOnMainQueue).start(next: { ghost, antiDelete, rememberLast, keepReadChats, holdReadsOnReturn, agentBridge in
-                let values = ghost + antiDelete + [("ready", true), ("rememberLastFolder", rememberLast), ("keepReadChats", keepReadChats), ("holdReadsOnReturn", holdReadsOnReturn), ("agentBridge", agentBridge)]
+            let disposable = (combineLatest(ghost, antiDelete, rememberLast.get(), keepReadChats.get(), holdReadsOnReturn.get(), keepOneTimeMedia.get(), agentBridge.get()) |> deliverOnMainQueue).start(next: { ghost, antiDelete, rememberLast, keepReadChats, holdReadsOnReturn, keepOneTimeMedia, agentBridge in
+                let values = ghost + antiDelete + [("ready", true), ("rememberLastFolder", rememberLast), ("keepReadChats", keepReadChats), ("holdReadsOnReturn", holdReadsOnReturn), ("keepOneTimeMedia", keepOneTimeMedia), ("agentBridge", agentBridge)]
                 update(Dictionary(uniqueKeysWithValues: values))
             })
             return {
@@ -63,6 +65,7 @@ final class TimgramPreferences: LoomBoundLibrary {
                 stopObserving()
                 stopObservingKeepRead()
                 stopObservingHoldReads()
+                stopObservingOneTimeMedia()
                 stopObservingAgentBridge()
             }
         }
@@ -73,6 +76,8 @@ final class TimgramPreferences: LoomBoundLibrary {
                 TimgramKeepReadChats.setEnabled(!TimgramKeepReadChats.isEnabled)
             } else if field == "holdReadsOnReturn" {
                 TimgramHoldReadsOnReturn.setEnabled(!TimgramHoldReadsOnReturn.isEnabled)
+            } else if field == "keepOneTimeMedia" {
+                TimgramKeepOneTimeMedia.setEnabled(!TimgramKeepOneTimeMedia.isEnabled)
             } else if field == "agentBridge" {
                 TimgramAgentBridgeSetting.setEnabled(!TimgramAgentBridgeSetting.isEnabled)
             } else if let setting = ghostSwitches[field] {
