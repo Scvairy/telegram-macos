@@ -52,6 +52,18 @@ final class HLSNativePartStoreTests: GalleryPlayerTestCase {
         XCTAssertEqual(store.parts(for: [buffered(1)]).count, 0)
     }
 
+    // TIMGRAM: a part knows the one before it, which its sound runs on from.
+    func testAPartKnowsThePartBeforeIt() {
+        let store = makeStore()
+        make(0, in: store)
+        wait("the first part is made") { outcomes.count == 1 }
+        make(1, in: store)
+        wait("the second part is made") { outcomes.count == 2 }
+        let parts = store.parts(for: [buffered(0), buffered(1)])
+        XCTAssertEqual(parts.map(\.content.previousPath), [nil, parts[0].content.file.path])
+        XCTAssertEqual(parts.map(\.content.headerSize), [100, 100])
+    }
+
     func testAPartMadeAgainReplacesTheFirst() {
         let store = makeStore()
         make(0, in: store)

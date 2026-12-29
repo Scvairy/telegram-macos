@@ -55,6 +55,8 @@ final class HLSNativePartStore: HLSNativePartMaker {
         }
         |> timeout(HLSNativePartStore.readTimeout, queue: queue, alternate: .single(nil))
 
+        // TIMGRAM: a part's sound runs on from the part before it.
+        let previousPath = self.parts[HLSSegmentKey(level: request.key.level, index: request.key.index - 1)]?.content.file.path
         let part: Signal<ChunkMediaPlayerPart?, NoError> = Signal { subscriber in
             let isCancelled = Atomic<Bool>(value: false)
             func finish(_ part: ChunkMediaPlayerPart?) {
@@ -80,7 +82,7 @@ final class HLSNativePartStore: HLSNativePartMaker {
                     finish(ChunkMediaPlayerPart(
                         startTime: timing.start,
                         endTime: timing.end,
-                        content: ChunkMediaPlayerPart.TempFile(file: tempFile, ignoreAudioEditList: true),
+                        content: ChunkMediaPlayerPart.TempFile(file: tempFile, ignoreAudioEditList: true, previousPath: initData.isEmpty ? nil : previousPath, headerSize: Int64(initData.count)),
                         codecName: trackTiming.videoCodecName,
                         offsetTime: 0.0
                     ))

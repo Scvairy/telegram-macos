@@ -9,7 +9,13 @@ public final class ChunkMediaPlayerPart {
         public let file: EngineTempBoxFile
         public let ignoreAudioEditList: Bool
 
-        public init(file: EngineTempBoxFile, ignoreAudioEditList: Bool = false) { (self.file, self.ignoreAudioEditList) = (file, ignoreAudioEditList) }
+        // TIMGRAM: the part before this one in the same stream, and the bytes of the header each part repeats.
+        public let previousPath: String?
+        public let headerSize: Int64
+
+        public init(file: EngineTempBoxFile, ignoreAudioEditList: Bool = false, previousPath: String? = nil, headerSize: Int64 = 0) {
+            (self.file, self.ignoreAudioEditList, self.previousPath, self.headerSize) = (file, ignoreAudioEditList, previousPath, headerSize)
+        }
     }
 
     public let startTime: Double

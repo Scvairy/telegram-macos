@@ -96,6 +96,10 @@ public final class ChunkMediaPlayerV2 {
                 let content = self.content
                 let ignoreEditList = self.ignoreEditList
                 self.reader = IsolatedChunkMediaDataReader(queue: queue, isVideo: isVideo, appliesContentFilter: params.appliesContentFilter, updated: updated) { completion in
+                    // TIMGRAM: sound runs on from the previous part.
+                    if !isVideo, let previous = content.previousPath {
+                        return openJoinedAudio(path: content.file.path, headerSize: content.headerSize, previous: previous, ignoreEditList: ignoreEditList, completion: completion)
+                    }
                     openIsolatedMedia(path: content.file.path, audio: !isVideo, ignoreEditList: ignoreEditList) { result in
                         completion(result.map { $0 as IsolatedMediaReaderStream })
                     }
