@@ -136,6 +136,15 @@ final class SavedMediaLimitTests: XCTestCase {
         XCTAssertEqual(try left(), [Set(kept).subtracting(["playing"]), Set(kept).subtracting(["playing"])])
     }
 
+    func testALongRegisterIsCleanedWithoutNestingItsPages() throws {
+        let postbox = try openStorage(), box = postbox.mediaBox, count = 1000
+        for index in 0 ..< count { box.storageBox.add(reference: .init(peerId: 0, messageNamespace: 0, messageId: 0), to: Data("file\(index)".utf8), contentType: 0) }
+        let preview = box.basePath + "/cache/secret-file-3-2:first-frame"
+        try Data([1]).write(to: URL(fileURLWithPath: preview))
+        _ = try value(postbox.removeExpiredMedia(pageSize: 1) |> map { _ in } |> then(.single(())))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: preview), "The last page was not reached")
+    }
+
     private func file(_ id: Int64, pack: StickerPackReference? = nil) -> TelegramMediaFile {
         TelegramMediaFile(fileId: MediaId(namespace: Namespaces.Media.CloudFile, id: id), partialReference: nil,
             resource: CloudDocumentMediaResource(datacenterId: 2, fileId: id, accessHash: id, size: 1, fileReference: nil, fileName: nil), previewRepresentations: [], videoThumbnails: [],
