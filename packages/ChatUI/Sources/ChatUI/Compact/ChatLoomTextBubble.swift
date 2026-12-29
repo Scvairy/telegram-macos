@@ -224,7 +224,7 @@ final class ChatLoomBubbleImages {
         }
     }
 
-    func sticker(_ file: TelegramMediaFile, account: Account, size: CGSize, message: Message? = nil, fallback: String = "", tint: PlatformColor? = nil) -> String? {
+    func sticker(_ file: TelegramMediaFile, account: Account, size: CGSize, message: Message? = nil, fallback: String = "", tint: PlatformColor? = nil, fillsBox: Bool = false) -> String? {
         let scale = System.backingScale
         let messageKey = message.map { ".\($0.id.peerId.toInt64()).\($0.id.namespace).\($0.id.id)" } ?? ""
         var name = "\(prefix)sticker.\(file.fileId.id).\(file.resource.id.stringRepresentation)\(messageKey).\(size.width).\(size.height).\(scale)"
@@ -245,7 +245,7 @@ final class ChatLoomBubbleImages {
         let dimensions = source.dimensions.width > 0 && source.dimensions.height > 0 ? source.dimensions : size
         let arguments = TransformImageArguments(corners: LoomImageOptions(), imageSize: dimensions.aspectFitted(size),
                                                 boundingSize: size, scale: scale)
-        let resource = ChatLoomImageResource(signal: source.signal, arguments: arguments, cached: .single(nil), cache: { _ in }, fetch: nil)
+        let resource = ChatLoomImageResource(signal: fillsBox ? ReactionIconFit.filling(source.signal) : source.signal, arguments: arguments, cached: .single(nil), cache: { _ in }, fetch: nil) // TIMGRAM: margins
         guard request(name: name, resource: resource) else { return nil }
         if !fallback.isEmpty { entries[name]?.placeholder = (fallback, tint) }
         return name
