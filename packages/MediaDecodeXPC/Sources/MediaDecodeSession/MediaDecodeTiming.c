@@ -92,6 +92,37 @@ static bool has_track_times(const AVFormatContext *format) {
     return true;
 }
 
+// TIMGRAM: FFmpeg reports a fragmented track's end as its duration, so a part cut from the middle of a film is measured by its packets.
+static bool is_fragment(const AVFormatContext *format, int64_t size) {
+    if (format->iformat != av_find_input_format("mov") || size > 64 << 20) return false;
+    for (unsigned int i = 0; i < format->nb_streams; i++) {
+        if (!(format->streams[i]->disposition & AV_DISPOSITION_ATTACHED_PIC) && format->streams[i]->nb_frames > 0) return false;
+    }
+    return format->nb_streams > 0;
+}
+
+static bool measure_fragment(AVFormatContext *format) {
+    int64_t ends[32];
+    for (int i = 0; i < 32; i++) ends[i] = AV_NOPTS_VALUE;
+    AVPacket *packet = av_packet_alloc();
+    if (!packet) return false;
+    while (av_read_frame(format, packet) >= 0) {
+        int64_t end, time = packet->pts == AV_NOPTS_VALUE ? packet->dts : packet->pts;
+        int index = packet->stream_index;
+        if (index >= 0 && index < 32 && time != AV_NOPTS_VALUE && packet->duration >= 0 &&
+            !__builtin_add_overflow(time, packet->duration, &end) && (ends[index] == AV_NOPTS_VALUE || end > ends[index])) ends[index] = end;
+        av_packet_unref(packet);
+    }
+    av_packet_free(&packet);
+    for (unsigned int i = 0; i < format->nb_streams && i < 32; i++) {
+        AVStream *stream = format->streams[i];
+        int64_t duration;
+        bool measured = ends[i] != AV_NOPTS_VALUE && stream->start_time != AV_NOPTS_VALUE && !__builtin_sub_overflow(ends[i], stream->start_time, &duration);
+        stream->duration = measured ? FFMAX(0, duration) : 0;
+    }
+    return true;
+}
+
 static void read_tag(const AVFormatContext *format, const char *const *names, char *text, size_t capacity) {
     const AVDictionaryEntry *found = NULL;
     for (; *names && !found; names++) {
@@ -137,6 +168,7 @@ static bool probe_input(MDTimingInput input, MDMediaFacts *facts, char *title, c
             av_dict_set(&probe[i], "thread_type", "0", 0);
         }
         if (avformat_find_stream_info(format, probe) < 0) goto done;
+        if (!capacity && is_fragment(format, input.size) && !measure_fragment(format)) goto done;
     }
     for (unsigned int i = 0; i < format->nb_streams; i++) {
         AVStream *stream = format->streams[i];

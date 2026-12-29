@@ -39,4 +39,17 @@ final class MediaDecodeValidationTests: XCTestCase {
             XCTAssertEqual(timing.audio?.duration ?? -1, 3, accuracy: 0.000001)
         }
     }
+
+    // TIMGRAM: a part cut from the middle of a stream lasts two seconds, not until its end in the stream.
+    func testTimingProbeGivesAPartFromTheMiddleOfAStreamItsOwnLength() throws {
+        for fragment in [true, false] {
+            let file = try FileHandle(forReadingFrom: fixtureURL("packages/MediaDecodeXPC/Tests/MediaDecodeSessionTests/media/middle-part.mp4"))
+            defer { file.closeFile() }
+            let timing = try XCTUnwrap(MediaDecodeTimingProbe.read(file: file, fragment: fragment).flatMap(MediaDecodeTiming.init(values:)))
+            XCTAssertEqual(timing.audio?.start ?? -1, 2, accuracy: 0.05)
+            XCTAssertEqual(timing.audio?.duration ?? -1, 2, accuracy: 0.05)
+            XCTAssertEqual(timing.video?.start ?? -1, 2.2, accuracy: 0.001)
+            XCTAssertEqual(timing.video?.duration ?? -1, 2, accuracy: 0.001)
+        }
+    }
 }
