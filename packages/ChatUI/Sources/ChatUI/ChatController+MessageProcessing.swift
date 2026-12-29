@@ -131,6 +131,7 @@ extension ChatController {
         if let newest = shown.first ?? partlyShown?.row.lastMessage {
             let local = newest.id.namespace == Namespaces.Message.Local ? shown.filter { $0.id.namespace == newest.id.namespace } : []
             advanceReadMark(to: MessageIndex(local.max { $0.id < $1.id } ?? newest))
+            updateTimgramReadButton() // TIMGRAM: it shows once unread messages come on screen.
         }
 
         translate(nearby.filter { $0.id.namespace == Namespaces.Message.Cloud })

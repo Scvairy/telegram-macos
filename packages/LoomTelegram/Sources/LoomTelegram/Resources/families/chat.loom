@@ -2307,7 +2307,8 @@ component ChatIconTarget() {
 }
 component ScrollToBottom(kind, count = 0) {
     ZStack(alignment: .topLeading) {
-        ZStack { Icon("icon.chatNavigation." + kind) }.frame(width: 40, height: 40)
+        // TIMGRAM: the read button of a held chat brings its own icon.
+        ZStack { Icon(kind == "timgramRead" ? "theme:Timgram_ReadChat:text" : "icon.chatNavigation." + kind) }.frame(width: 40, height: 40)
         ChatScreenBadge(count: count)
     }
         .frame(width: 40, height: 40)

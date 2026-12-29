@@ -300,6 +300,16 @@ on scroll(distance, end, empty, dragging) {
     }
 }
 
+// TIMGRAM: a held chat whose Unread Messages row is off screen offers to read it here (TimgramReadHold).
+state timgramRead = false
+
+on timgramReadButton(shown) {
+    if shown != timgramRead {
+        timgramRead = shown
+        repaintChrome(panelDuration())
+    }
+}
+
 on unread(value) {
     if value != badges {
         badges = value
@@ -543,14 +553,18 @@ func floatingPlacement(g) {
     let mentionsY = bottom - (g.scrollerHidden ? 0 : scrollerBadge ? 56 : 50)
     let reactionsY = mentionsY - (mentions ? 56 : 0)
     let votesY = reactionsY - (reactions ? 56 : 0)
-    let top = votes ? votesY : reactions ? reactionsY : mentions ? mentionsY : g.scrollerHidden ? nil : bottom
-    let badge = votes || reactions || mentions || scrollerBadge
+    // TIMGRAM: the read button tops the column, so the buttons below it never move for it.
+    let read = g.timgramRead == true
+    let readY = votesY - (votes ? 56 : 0)
+    let top = read ? readY : votes ? votesY : reactions ? reactionsY : mentions ? mentionsY : g.scrollerHidden ? nil : bottom
+    let badge = read ? false : votes || reactions || mentions || scrollerBadge
     return [
         "nav": filter([
             g.scrollerHidden ? nil : floatingButton("scroller", x, bottom, g.badges.messages, g.fadesIn),
             mentions ? floatingButton("mentions", x, mentionsY, g.badges.mentions, true) : nil,
             reactions ? floatingButton("reactions", x, reactionsY, g.badges.reactions, true) : nil,
-            votes ? floatingButton("pollVotes", x, votesY, g.badges.pollVotes, true) : nil
+            votes ? floatingButton("pollVotes", x, votesY, g.badges.pollVotes, true) : nil,
+            read ? floatingButton("timgramRead", x, readY, 0, true) : nil
         ], b => b != nil),
         "anchor": top == nil ? nil : top + navigationInset - (badge ? 6 : 0),
         "progress": g.loading ? ["x": round((g.w - 30 + topicGapInset(g.vertical, 0)) / 2), "y": round((g.h - 30) / 2) - inputHeight / 2, "blur": g.serviceBlur] : nil
@@ -660,7 +674,7 @@ func resolved(facts) {
     let head = barInputs.measured
     return [
         ...facts, "head": head, "inline": facts.inlines ? headerInlineAccessory(head) : nil, "pinned": headerInlinePin(head),
-        "stripMetrics": stripMetrics, "composer": !previewing, "themeSelector": picksTheme(), "vertical": column, "badges": badges, "ink": edgeInk(bg),
+        "stripMetrics": stripMetrics, "composer": !previewing, "themeSelector": picksTheme(), "vertical": column, "badges": badges, "timgramRead": timgramRead, "ink": edgeInk(bg),
         "loading": historyLoading, "scrollerHidden": scroller.hidden ?? true, "fadesIn": scroller.fadesIn == true
     ]
 }

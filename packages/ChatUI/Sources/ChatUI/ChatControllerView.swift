@@ -23,6 +23,11 @@ extension ChatControllerView {
         inputView.updateFloatingColumnAnchor(anchor, motion: duration > 0 ? ["duration": .double(duration), "curve": .string(curve)] : .null)
     }
 
+    // TIMGRAM: the read button of a held chat (TimgramReadHold).
+    func showTimgramReadButton(_ shown: Bool) {
+        screenHost.update("timgramReadButton", .bool(shown))
+    }
+
     func show(unread: ChatUnreadCounts) {
         screenHost.update("unread", unread.loomValue)
     }

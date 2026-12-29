@@ -232,7 +232,7 @@ final class ChatHistoryLoader {
             case let .Loading(initialData, type):
                 (answer.initialData, answer.change) = (initialData, .init(type: type))
             case let .HistoryView(view, type, scroll, initialData):
-                timgramReadHold?.noteHistoryView(view)
+                timgramReadHold?.noteHistoryView(view, threadId: input.chatLocation.threadId)
                 answer.initialData = initialData
                 answer.change = .init(type: type, scroll: scroll, side: input.content.side)
                 answer.view = view

@@ -30,6 +30,7 @@ extension ChatController: ChatHistoryHost {
         let removed = scheduledRemovals(step.transition)
         applyTransition(step)
         applyModePolicy(step.transition, removed: removed)
+        updateTimgramReadButton() // TIMGRAM: the Unread Messages row may have come or gone.
     }
 
     func performHistory(_ effect: ChatHistoryMachine.Effect) {

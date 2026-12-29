@@ -110,6 +110,7 @@ component EdgeEffect(e) {
 func navLabel(id) = id == "scroller" ? l10n("VoiceOver.Common.ScrollToBottom") :
     id == "mentions" ? l10n("VoiceOver.Common.Mentions") :
     id == "reactions" ? l10n("VoiceOver.Common.UnreadReactions") :
+    id == "timgramRead" ? l10n("Notification.MarkAsRead") :
     l10n("VoiceOver.Common.PollVotes")
 
 func navSpokenCount(button) = button.count <= 0 ? "" :
@@ -207,7 +208,7 @@ component ScreenChrome(nav, spinner, edges, toasts, stars, videos, motion) {
         for e in slice(edges, 0, 2) key e.id {
             EdgeEffect(e: e)
         }
-        for b in slice(nav, 0, 4) key b.id {
+        for b in slice(nav, 0, 5) key b.id {
             NavButton(b: b)
         }
         if spinner != nil {

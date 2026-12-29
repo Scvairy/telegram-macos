@@ -488,12 +488,11 @@ public final class ChatController<Context: AccountContextProtocol>: LoomPageSess
 
         loader.follow(search: searchState.get())
         // TIMGRAM: held chats show Unread Messages at the live read edge; tapping it reads what is on screen.
+        followTimgramGhostReads()
         loader.followTimgramReads(timgramReadHold) { [weak self] in
-            guard let self, self.timgramReadHold.isHeld else { return }
-            self.readMark.visible = nil
-            self.genericView.history.notifyScrollHandlers()
-            self.timgramReadHold.release()
+            self?.readTimgramHeldChat()
         }
+        installTimgramReadButton()
 
         let count = Self.initialHistoryCount
         let location:ChatHistoryLocation
