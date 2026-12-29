@@ -213,7 +213,7 @@ final class SelectManager {
         
         guard let (selectedText, copy) = renderSelectedText(copying: true) else { return logCopy("no text could be rendered") }
         if !selectedText.isEmpty {
-            let rich = copy?.write() == true
+            let rich = FastSettings.enableRTF && copy?.write() == true
             var written = rich
             if !rich {
                 written = Platform.current.pasteboard.copy(selectedText)
