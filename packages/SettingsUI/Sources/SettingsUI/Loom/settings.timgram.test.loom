@@ -1,0 +1,39 @@
+test "ghost mode parts show only while it is on" {
+    set(data: mergeRecord(data, ["ready": true]))
+    expect(element("ghostMode").exists && element("antiDelete").exists && element("keepOwn").exists)
+    expect(!element("hideReadReceipts").exists && !element("hideTyping").exists)
+    set(data: mergeRecord(data, ["ghostMode": true]))
+    expect(element("hideReadReceipts").exists && element("hideStoryViews").exists && element("hideOnline").exists && element("hideTyping").exists)
+}
+
+test "deleted message options show only while saving" {
+    set(data: mergeRecord(data, ["ready": true]))
+    expect(!element("keepMedia").exists && !element("secretChats").exists && !element("excludeGroups").exists && !element("excludeChannels").exists && !element("excludeBots").exists)
+    set(data: mergeRecord(data, ["antiDelete": true]))
+    expect(element("keepMedia").exists && element("secretChats").exists && element("excludeGroups").exists && element("excludeChannels").exists && element("excludeBots").exists)
+}
+
+test "each switch toggles its own setting" {
+    set(data: mergeRecord(data, ["ready": true, "ghostMode": true, "antiDelete": true]))
+    tap("ghostMode")
+    expectCall("timgramSettings.toggle", args: ["ghostMode"], count: 1)
+    tap("hideReadReceipts")
+    expectCall("timgramSettings.toggle", args: ["hideReadReceipts"], count: 1)
+    tap("hideTyping")
+    expectCall("timgramSettings.toggle", args: ["hideTyping"], count: 1)
+    tap("antiDelete")
+    expectCall("timgramSettings.toggle", args: ["antiDelete"], count: 1)
+    tap("keepMedia")
+    expectCall("timgramSettings.toggle", args: ["keepMedia"], count: 1)
+    scroll(100000)
+    tap("rememberLastFolder")
+    expectCall("timgramSettings.toggle", args: ["rememberLastFolder"], count: 1)
+    tap("keepReadChats")
+    expectCall("timgramSettings.toggle", args: ["keepReadChats"], count: 1)
+    tap("holdReadsOnReturn")
+    expectCall("timgramSettings.toggle", args: ["holdReadsOnReturn"], count: 1)
+    tap("keepOneTimeMedia")
+    expectCall("timgramSettings.toggle", args: ["keepOneTimeMedia"], count: 1)
+    tap("agentBridge")
+    expectCall("timgramSettings.toggle", args: ["agentBridge"], count: 1)
+}

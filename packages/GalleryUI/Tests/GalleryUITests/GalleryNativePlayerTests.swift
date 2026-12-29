@@ -54,7 +54,7 @@ final class GalleryNativePlayerTests: XCTestCase {
             XCTAssertGreaterThan(try cornerRed(of: video), 200)
             video.set(isInFullScreen: true)
             XCTAssertEqual(try cornerRed(of: video), 0)
-            video.replace(mediaPlayer: NativeMediaPlayer(postbox: postbox, reference: reference))
+            video.replace(mediaPlayer: NativeMediaPlayer(account: account, reference: reference))
             XCTAssertEqual(try cornerRed(of: video), 0)
             video.replace(mediaPlayer: player)
             video.set(isInFullScreen: false)

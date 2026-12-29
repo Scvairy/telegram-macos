@@ -1,0 +1,23 @@
+test "a program's rules can be changed and it can be switched off" {
+    set(data: ["ready": true, "items": []])
+    expect(!element("allowed:a").exists)
+    set(data: ["ready": true, "items": [
+        ["id": "a", "name": "Name a", "signer": "Dev", "remembered": true, "allowed": true, "savedMessages": "ask", "sending": "never", "lastUsed": 1700000000],
+        ["id": "b", "name": "Name b", "signer": nil, "remembered": true, "allowed": false, "savedMessages": "ask", "sending": "never", "lastUsed": 1700000000]]])
+    expect(element("savedMessages:a").exists && element("sending:a").exists && element("remove:a").exists)
+    expect(!element("savedMessages:b").exists && !element("sending:b").exists && element("remove:b").exists)
+    tap("allowed:a")
+    expectCall("timgramSettings.setAgent", args: ["a", "allowed", "no"], count: 1)
+    tap("allowed:b")
+    expectCall("timgramSettings.setAgent", args: ["b", "allowed", "yes"], count: 1)
+    tap("savedMessages:a")
+    handle("picked", args: ["never"])
+    expectCall("timgramSettings.setAgent", args: ["a", "savedMessages", "never"], count: 1)
+    tap("sending:a")
+    handle("picked", args: ["ask"])
+    expectCall("timgramSettings.setAgent", args: ["a", "sending", "ask"], count: 1)
+    tap("remove:b")
+    expectCall("timgramSettings.removeAgent", count: 0)
+    handle("removeConfirmed")
+    expectCall("timgramSettings.removeAgent", args: ["b"], count: 1)
+}

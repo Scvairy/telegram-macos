@@ -13,7 +13,9 @@ final class SavedMediaLimitTests: XCTestCase {
     private let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 
     private func value<T>(_ signal: Signal<T, NoError>) throws -> T { try OfflineAccount.first(signal, timeout: 10) }
-    override func tearDown() { OfflineAccount.removeAccountDirectory(root) }
+    // TIMGRAM: the cleanup works only with the owner's switch off.
+    override func setUp() { super.setUp(); TimgramKeepOneTimeMedia.setEnabled(false) }
+    override func tearDown() { TimgramKeepOneTimeMedia.setEnabled(true); OfflineAccount.removeAccountDirectory(root) }
 
     func testFolderAndStickerSettingsKeepTheOtherPreferences() throws {
         let engine = TelegramEngine(account: try OfflineAccount.open(at: root.path).account)
@@ -68,10 +70,6 @@ final class SavedMediaLimitTests: XCTestCase {
         XCTAssertEqual(stored.skinModifiers, [skin])
         XCTAssertEqual(stored.emojies.prefix(9), EnginePreferencesEntry(RecentUsedEmoji(emojies: ["👍"] + first, animated: [], skinModifiers: []))?.get(RecentUsedEmoji.self)?.emojies.prefix(9))
     }
-
-    // TIMGRAM: the cleanup works only with the owner's switch off.
-    override func setUp() { super.setUp(); TimgramKeepOneTimeMedia.setEnabled(false) }
-    override func tearDown() { TimgramKeepOneTimeMedia.setEnabled(true); super.tearDown() }
 
     func testAGifIsSavedAtTheLimitAndTheOldestLeaves() throws {
         let postbox = try OfflineAccount.database(at: root.path)
@@ -141,7 +139,7 @@ final class SavedMediaLimitTests: XCTestCase {
     }
 
     func testALongRegisterIsCleanedWithoutNestingItsPages() throws {
-        let postbox = try openStorage(), box = postbox.mediaBox, count = 1000
+        let postbox = try OfflineAccount.database(at: root.path), box = postbox.mediaBox, count = 1000
         for index in 0 ..< count { box.storageBox.add(reference: .init(peerId: 0, messageNamespace: 0, messageId: 0), to: Data("file\(index)".utf8), contentType: 0) }
         let preview = box.basePath + "/cache/secret-file-3-2:first-frame"
         try Data([1]).write(to: URL(fileURLWithPath: preview))
