@@ -19,7 +19,8 @@ import XCTest
 
 final class ScriptedRecorder: ChatRecordingState {
     let levels = ValuePipe<Float>(), statuses = ValuePromise<ChatRecordingStatus>(.recording(duration: 1)), trims = ValuePipe<Bool>(), files = Queue()
-    var stops = 0
+    var stops = 0, roundVideo = false
+    override var isRoundVideo: Bool { roundVideo }
     override var micLevel: Signal<Float, NoError> { levels.signal() }
     override var status: Signal<ChatRecordingStatus, NoError> { statuses.get() }
     override var canPause: Bool { true }
@@ -81,7 +82,7 @@ extension ChatHistoryMediaModeTests {
         }
     }
 
-    func recording(_ run: (Stage, () -> (sent: Int, cleared: Int)) throws -> Void) throws {
+    func recording(roundVideo: Bool = false, _ run: (Stage, () -> (sent: Int, cleared: Int)) throws -> Void) throws {
         UITestBootstrap.install()
         let shared = try sharedCardAccount(), context = LoomMediaTestContext(account: shared.account, accountManager: shared.accountManager)
         var counts = (sent: 0, cleared: 0)
@@ -90,6 +91,7 @@ extension ChatHistoryMediaModeTests {
         let window = UITestBootstrap.pointerWindow(size: CGSize(width: 504, height: 300))
         context.playbackWindow = window
         let interaction = ChatInteraction(chatLocation: .peer(context.peerId), context: context, mode: .history), recorder = ScriptedRecorder(autohold: false)
+        recorder.roundVideo = roundVideo
         let panel = ChatInputRecordingPanel(chatInteraction: interaction, recorder: recorder), content = try XCTUnwrap(window.contentView)
         let host = try ChatInputDocumentHost.inScene(LoomUIEnvironment { LoomUIContext(theme: .light, localize: { $0 }) }, size: content.bounds.size, frame: NSRect(x: 0, y: 248, width: 504, height: 52))
         content.addSubview(host.view)
@@ -100,6 +102,38 @@ extension ChatHistoryMediaModeTests {
         defer { panel.setWindow(nil); window.close() }
         stage.settle()
         try run(stage) { counts }
+    }
+
+    // TIMGRAM: the recorder of a round video is a modal, and a click on the send button of a locked recording was dropped because of it.
+    func testAClickSendsALockedRoundVideoUnderItsOwnRecorderButNotUnderAnotherModal() throws {
+        let usual = VideoRecorderModal.open
+        defer { VideoRecorderModal.open = usual }
+        for covered in [false, true] {
+            try recording(roundVideo: true) { stage, counts in
+                func present() -> LoomScreenModal {
+                    let modal = LoomScreenModal(UITestBootstrap.page(), size: CGSize(width: 100, height: 100))
+                    modal.handleAllEvents = false
+                    LoomScreens.present(modal, for: stage.window, style: .overlay.animated(false), replacesSameClass: false)
+                    stage.settle()
+                    return modal
+                }
+                let recorder = present()
+                VideoRecorderModal.open = { _, _, _ in recorder }
+                let state = ChatRecordingVideoState(context: stage.context, liveUpload: false, autohold: false)
+                XCTAssertTrue(VideoRecorderModal.present(stage.context, state, { _ in }, nil, {}) === recorder)
+                XCTAssertTrue(LoomModals.find(LoomScreenModal.self) === recorder)
+                let other = covered ? present() : nil
+                defer { for modal in [recorder, other] { modal?.modal?.dismiss(.noneDelayed(duration: 0)) } }
+                try stage.point(at: 0)
+                stage.panel.dragged(dx: 0, dy: 120)
+                stage.settle()
+                stage.release()
+                XCTAssertEqual(counts().sent, 0, "locking doesn't send")
+                stage.window.mouse(.mouseDown, at: stage.window.pointerLocation)
+                stage.release()
+                XCTAssertEqual(counts().sent, covered ? 0 : 1)
+            }
+        }
     }
 
     func testATrimmedRangeSurvivesAResizeAndIsSentOnce() throws {
